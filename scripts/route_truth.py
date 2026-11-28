@@ -28,7 +28,9 @@ Exit codes
 ----------
   0  the page and the origin agree
   1  a route is presented as hosted and is not, or a block is unmarked
-  2  could not run (origin unreachable)
+  2  could not run (origin unreachable). Against a node other than emem.dev,
+     an advertised emem.dev URL the run could not reach is a warning, not a 2:
+     the run judges that node, and production-truth.yml judges emem.dev.
 
 Usage
 -----
@@ -40,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import sys
@@ -83,6 +86,13 @@ def _believe_a_zero_only_after_retrying(attempt):
         time.sleep(RETRY_PAUSE_S * i)
         out = attempt()
     return out
+
+
+def annotate(level, text):
+    """A GitHub Actions annotation, which the checks API serves without a log
+    download. Nothing outside Actions."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::{level} title=route truth::{text}")
 
 
 def fetch(url, method="GET", body=None, timeout=45):
@@ -140,6 +150,11 @@ def main():
     origin = a.origin.rstrip("/")
     fails = []
     unreachable = []
+    # The emem.dev URLs the machine surfaces advertise, when the sweep could
+    # not reach them. Against emem.dev itself that is the origin being
+    # unreachable; against this commit's own node it says only that the runner
+    # could not reach production, which production-truth.yml checks hourly.
+    unreached_advertised = []
 
     status, raw = fetch(f"{origin}/.well-known/emem-guard.json")
     if status != 200:
@@ -335,10 +350,12 @@ def main():
         if code in (404, 405):
             dead.append((u, code, sorted(advertised[u])))
         elif code == 0:
-            unreachable.append(u)
-    if unreachable:
-        print(f"\n  ---- {len(unreachable)} of {len(advertised)} advertised URLs "
-              f"could not be reached at all; route truth NOT asserted this run")
+            unreached_advertised.append(u)
+    if unreached_advertised:
+        print(f"\n  ---- {len(unreached_advertised)} of {len(advertised)} advertised URLs "
+              f"could not be reached at all; route truth NOT asserted for them this run")
+        for u in unreached_advertised[:5]:
+            print(f"  ??   {u}")
     print(f"\n  {'ok  ' if not dead else 'FAIL'} {len(advertised)} emem.dev URLs "
           f"advertised in {len(surfaces)} machine surfaces, {len(dead)} dead")
     for u, c, where in pending:
@@ -444,10 +461,18 @@ def main():
             fails.append(f"{r} is routed but absent from openapi.json, so an agent "
                          f"reading the spec cannot find it")
 
+    if unreached_advertised and origin == DEFAULT_ORIGIN:
+        unreachable.extend(unreached_advertised)
+    elif unreached_advertised:
+        annotate("warning", f"{len(unreached_advertised)} advertised emem.dev URLs "
+                 f"could not be reached from here, so they were not checked: "
+                 + ", ".join(unreached_advertised[:5]))
+
     # Reported before any finding: a run that could not reach the origin has
     # not checked the origin, and must read as neither pass nor fail of it.
-    # Exit 2 is the code ci.yml already maps to a warning for exactly this.
     if unreachable:
+        annotate("error", f"could not reach {len(unreachable)} routes at {origin}: "
+                 + ", ".join(unreachable[:5]))
         print(f"\nroute truth: could not reach {len(unreachable)} of the routes it "
               f"probed at {origin}, so nothing was asserted about them this run. "
               f"A deploy restart refuses connections for about ninety seconds, "
