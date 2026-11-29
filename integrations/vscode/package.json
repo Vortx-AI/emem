@@ -1,0 +1,69 @@
+{
+  "name": "emem",
+  "displayName": "emem for Visual Studio Code",
+  "description": "Adds the emem MCP server to Copilot Chat: signed readings of the physical world, and a memory your agents share and can check.",
+  "version": "1.0.0",
+  "publisher": "vortx-ai",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "homepage": "https://emem.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Vortx-AI/emem",
+    "directory": "integrations/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/Vortx-AI/emem/issues"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Data Science"
+  ],
+  "keywords": [
+    "mcp",
+    "memory",
+    "earth observation",
+    "geospatial",
+    "verifiable"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "emem.servers",
+        "label": "emem"
+      }
+    ],
+    "configuration": {
+      "title": "emem",
+      "properties": {
+        "emem.node": {
+          "type": "string",
+          "default": "https://emem.dev",
+          "pattern": "^https?://[^/]+$",
+          "markdownDescription": "The emem node to connect to: `https://emem.dev`, or the address of a node you run yourself. Origin only, with no path."
+        },
+        "emem.allTools": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "List every emem tool at once (`/mcp/full`) instead of the core set (`/mcp`)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "emem.openAccount",
+        "title": "emem: Open my account"
+      },
+      {
+        "command": "emem.openVerify",
+        "title": "emem: Verify a token in the browser"
+      }
+    ]
+  }
+}
