@@ -9,6 +9,11 @@ one step.
     ememdev whoami
     ememdev sign  --verb create --path /memories/by_attester/<you>/n.md --stdin
     ememdev write --path /memories/by_attester/<you>/n.md --body-file n.md
+    ememdev rlvr verify-proof proof.json token.tsr --ca-file <roots.pem>
+
+`ememdev rlvr verify-proof` makes no network call and needs no identity: it
+prints when a logged entry existed by an RFC 3161 authority's clock, or the
+broken link (see `ememdev.rlvr.cli`).
 
 The identity comes from the standard location (see `ememdev.identity`):
 `EMEM_AGENT_KEY`, then `~/.emem/agent_ed25519.pem`, minted on first
@@ -206,7 +211,8 @@ def _add_body_args(p: argparse.ArgumentParser) -> None:
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="ememdev",
-        description="Sign and write emem memory notes with a standard ed25519 identity.",
+        description="Sign and write emem memory notes with a standard ed25519 identity, "
+        "and check RLVR time proofs offline.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -241,6 +247,10 @@ def main(argv: Optional[list] = None) -> int:
     )
     _add_body_args(p_write)
 
+    from .rlvr import cli as rlvr_cli
+
+    rlvr_cli.add_parser(sub)
+
     args = parser.parse_args(argv)
     if args.command == "whoami":
         return _cmd_whoami(args)
@@ -248,6 +258,8 @@ def main(argv: Optional[list] = None) -> int:
         return _cmd_sign(args)
     if args.command == "write":
         return _cmd_write(args)
+    if args.command == "rlvr":
+        return rlvr_cli.run(args)
     parser.error(f"unknown command {args.command!r}")
     return 2
 
