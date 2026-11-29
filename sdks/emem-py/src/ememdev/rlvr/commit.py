@@ -6,6 +6,9 @@ BLAKE3 of its content, so a verifier goes from these bytes to their leaf.
 The bytes are compact JSON exactly as `serde_json::to_vec` writes them
 (see `_json` for the float layout).
 
+`Commit.parse` takes only those exact bytes, so `content_hash` of a parsed
+commit is the hash of the note that was logged.
+
 One path per key and task: the first logged commit on a path is the one
 scored; later writes stay in the log and are shown, never scored.
 """
@@ -54,6 +57,7 @@ class CommitError(RustError, ValueError):
     Shape: type
     Version: type
     TaskCid: type
+    NotCanonical: type
 
 
 @variant(CommitError)
@@ -74,6 +78,14 @@ class _Version(CommitError):
 class _TaskCid(CommitError):
     def __init__(self) -> None:
         super().__init__("a task cid must be 52 base32 characters")
+
+
+@variant(CommitError)
+class _NotCanonical(CommitError):
+    def __init__(self) -> None:
+        super().__init__(
+            "the bytes are not the commit's canonical form, so their hash would not be the logged note's"
+        )
 
 
 @dataclass(frozen=True)
@@ -116,9 +128,15 @@ class Commit:
 
     @classmethod
     def parse(cls, data: bytes) -> "Commit":
-        """Read and check note content as a commit. Raises a CommitError."""
+        """Read and check note content as a commit. Raises a CommitError.
+
+        The bytes must be exactly the commit's canonical form (`to_bytes`):
+        JSON with extra fields, other spacing or another spelling of a number
+        (1e2 for 100.0) is refused, so `content_hash` is always the hash of
+        the bytes that were logged."""
+        raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
         try:
-            value = _json.loads(data)
+            value = _json.loads(raw)
             names = ["v", "kind", "task", "forecast", "track", "episode"]
             v, kind, task, forecast, track, episode = _serde.struct(value, names, "Commit")
             if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 0xFFFFFFFF:
@@ -138,6 +156,8 @@ class Commit:
         t = c.task.encode("utf-8")
         if not (len(t) == 52 and all(b in _B32 for b in t)):
             raise CommitError.TaskCid()
+        if c.to_bytes() != raw:
+            raise CommitError.NotCanonical()
         return c
 
     def content_hash(self) -> bytes:

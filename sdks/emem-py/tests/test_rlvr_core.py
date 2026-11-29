@@ -327,18 +327,42 @@ def test_anything_else_is_refused():
         Commit.parse(b"# a markdown note")
 
 
+def test_only_the_canonical_bytes_parse():
+    cid = era5_task().cid()
+    c = Commit.new(cid, Forecast.quantiles([100.0]), Track.CLOSED_BOOK, "")
+    canonical = c.to_bytes().decode("utf-8")
+    assert "[100.0]" in canonical
+    for other in (
+        canonical.replace("[100.0]", "[1e2]"),
+        canonical.replace('"episode":""', '"episode":"","extra":1'),
+        canonical.replace(",", ", "),
+    ):
+        with pytest.raises(CommitError.NotCanonical) as e:
+            Commit.parse(other.encode("utf-8"))
+        assert e.value == CommitError.NotCanonical(), other
+    assert Commit.parse(canonical.encode("utf-8")) == c
+    assert str(CommitError.NotCanonical()) == (
+        "the bytes are not the commit's canonical form, so their hash would not be the logged note's"
+    )
+
+
 def test_commit_json_is_read_as_serde_reads_it():
     cid = era5_task().cid()
     base = '{"v":1,"kind":"emem.rlvr.commit","task":"%s","forecast":%s,"track":%s,"episode":""}'
-    ok = [
+    # serde reads these as a commit, and they are refused only because they
+    # are not the bytes `to_bytes` writes (the check after the shape check).
+    readable = [
         ('{"quantiles":[1,2,3]}', '"tools"'),  # integers are f64s
         ('{"abstain":null}', '"tools"'),  # a unit variant in map form
         ('"abstain"', '{"closed_book":null}'),
     ]
-    for f, tr in ok:
-        Commit.parse((base % (cid, f, tr)).encode())
+    for f, tr in readable:
+        with pytest.raises(CommitError.NotCanonical):
+            Commit.parse((base % (cid, f, tr)).encode())
     extra = base.replace('"episode":""', '"episode":"","note":1') % (cid, '"abstain"', '"tools"')
-    assert Commit.parse(extra.encode()).episode == "", "unknown fields are ignored"
+    with pytest.raises(CommitError.NotCanonical):
+        Commit.parse(extra.encode())
+    assert Commit.parse((base % (cid, '"abstain"', '"tools"')).encode()).track == Track.TOOLS
     bad = [
         base % (cid, '"quantiles"', '"tools"'),  # a newtype variant as a string
         base % (cid, '{"quantiles":[1],"probability":0.5}', '"tools"'),
@@ -410,6 +434,19 @@ def test_the_seed_and_the_day_move_the_choice():
     other = replace(deck(), seed=8)
     assert cells(d, 20_792) != cells(other, 20_792)
     assert d.cid() != other.cid()
+
+
+def test_negative_zero_does_not_split_a_deck():
+    a = replace(deck(), form=Form.probability(Op.GE, 0.0))
+    b = replace(a, form=Form.probability(Op.GE, -0.0))
+    assert a.cid() == b.cid()
+    assert a.tasks_for_day(9) == b.tasks_for_day(9)
+    assert [t.cid() for t in a.tasks_for_day(9)] == [t.cid() for t in b.tasks_for_day(9)]
+    # The fold reaches the scale and the levels too, and nothing else moves.
+    q = deck()
+    assert replace(q, form=Form.quantiles([-0.0, 0.5])).cid() == replace(q, form=Form.quantiles([0.0, 0.5])).cid()
+    assert replace(q, scale=-0.0).cid() == replace(q, scale=0.0).cid()
+    assert replace(q, scale=1.0).cid() != q.cid()
 
 
 def test_a_small_list_gives_what_it_has():

@@ -14,7 +14,18 @@ from typing import Any, List, Tuple
 
 from . import _cbor, _json, _serde
 from ._common import b32, blake3, f64, i64, text, u32, u64
-from .task import VERSION, Form, Reference, Resolution, Task, _json_f64, _json_i64, _json_text, _json_u32
+from .task import (
+    VERSION,
+    Form,
+    Reference,
+    Resolution,
+    Task,
+    _fold_zero,
+    _json_f64,
+    _json_i64,
+    _json_text,
+    _json_u32,
+)
 
 __all__ = ["Deck", "PICK_DOMAIN"]
 
@@ -110,8 +121,16 @@ class Deck:
         return cls.from_value(_json.loads(data))
 
     def cid(self) -> str:
-        """BLAKE3 of the deck's CBOR (no negative-zero fold, as in Rust)."""
-        return b32(blake3(_cbor.encode(self.to_value())))
+        """Content id over canonical CBOR, with negative zero folded to zero
+        in every float, as `Task.canonical_cbor` does: two decks that issue
+        the same tasks get the same cid."""
+        value = self.to_value()
+        value["scale"] = _fold_zero(self.scale)
+        if self.form.kind == "quantiles":
+            value["form"]["quantiles"]["levels"] = [_fold_zero(x) for x in self.form.levels]
+        else:
+            value["form"]["probability"]["threshold"] = _fold_zero(self.form.threshold)  # type: ignore[arg-type]
+        return b32(blake3(_cbor.encode(value)))
 
     def tasks_for_day(self, day: int) -> List[Task]:
         """The tasks whose targets fall on the UTC day `day` (days since
