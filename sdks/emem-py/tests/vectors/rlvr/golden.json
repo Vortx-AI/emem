@@ -716,6 +716,18 @@
       "task_cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a"
     }
   ],
+  "seal": {
+    "note": "seal = blake3(\"emem.rlvr.seal.v1\\n\" || commit.bytes || salt); the log holds sealed_bytes, never the commit",
+    "salt_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "seal_b32": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
+    "sealed": {
+      "seal": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
+      "task": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q",
+      "v": "emem.rlvr.sealed.v1"
+    },
+    "sealed_bytes": "{\"v\":\"emem.rlvr.sealed.v1\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"seal\":\"akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q\"}",
+    "sealed_content_hash_b32": "6jkmrzqfiipnzmxfhudvdhdzdtdwhnsgebkueqyzlxyndizzyq6a"
+  },
   "skill": -2.606716509753246,
   "tasks": [
     {

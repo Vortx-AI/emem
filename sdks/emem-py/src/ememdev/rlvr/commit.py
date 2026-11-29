@@ -11,6 +11,12 @@ commit is the hash of the note that was logged.
 
 One path per key and task: the first logged commit on a path is the one
 scored; later writes stay in the log and are shown, never scored.
+
+The note the log holds is `Sealed`, never the commit itself: the task and a
+BLAKE3 seal over the commit's canonical bytes and a 32-byte salt. Only the
+seal is public before the task's lock. The node publishes the commit and the
+salt at the lock, and anyone checks with `Sealed.opens` that they are what
+was sealed.
 """
 
 from __future__ import annotations
@@ -20,14 +26,18 @@ from enum import Enum
 from typing import Any
 
 from . import _json, _serde
-from ._common import RustError, blake3, rust_debug_str, text, u32, variant
+from ._common import RustError, b32, blake3, rust_debug_str, text, u32, variant
 from .score import Forecast
 
-__all__ = ["KIND", "VERSION", "Track", "Commit", "CommitError", "path"]
+__all__ = ["KIND", "VERSION", "SEALED_V", "SEAL_DOMAIN", "Track", "Commit", "CommitError", "Sealed", "seal", "path"]
 
 KIND = "emem.rlvr.commit"
 """The `kind` every commit carries."""
 VERSION = 1
+SEALED_V = "emem.rlvr.sealed.v1"
+"""The `v` every sealed note carries."""
+SEAL_DOMAIN = b"emem.rlvr.seal.v1\n"
+"""The first bytes the seal hashes."""
 
 _B32 = frozenset(b"abcdefghijklmnopqrstuvwxyz234567")
 
@@ -58,6 +68,7 @@ class CommitError(RustError, ValueError):
     Version: type
     TaskCid: type
     NotCanonical: type
+    Seal: type
 
 
 @variant(CommitError)
@@ -86,6 +97,12 @@ class _NotCanonical(CommitError):
         super().__init__(
             "the bytes are not the commit's canonical form, so their hash would not be the logged note's"
         )
+
+
+@variant(CommitError)
+class _Seal(CommitError):
+    def __init__(self) -> None:
+        super().__init__("a seal must be 52 base32 characters")
 
 
 @dataclass(frozen=True)
@@ -168,3 +185,82 @@ class Commit:
 def path(pk8: str, deck: str, task: str) -> str:
     """The note path of a key's commit to a task: one path per key and task."""
     return f"/memories/by_attester/{pk8}/rlvr/{deck or 'single'}/{task}.json"
+
+
+def _is_cid(v: str) -> bool:
+    t = v.encode("utf-8")
+    return len(t) == 52 and all(b in _B32 for b in t)
+
+
+def _salt(salt: bytes) -> bytes:
+    salt = bytes(salt)
+    if len(salt) != 32:
+        raise ValueError("a salt is 32 bytes")
+    return salt
+
+
+def seal(c: Commit, salt: bytes) -> bytes:
+    """The 32-byte seal: BLAKE3 of the domain, the commit's canonical bytes
+    and the salt, in that order."""
+    return blake3(SEAL_DOMAIN, c.to_bytes(), _salt(salt))
+
+
+@dataclass(frozen=True)
+class Sealed:
+    """The note the log holds for a commit: the task and the seal, and no
+    forecast."""
+
+    v: str
+    task: str
+    """The task's cid."""
+    seal: str
+    """Base32 of `seal`."""
+
+    @classmethod
+    def new(cls, c: Commit, salt: bytes) -> "Sealed":
+        return cls(SEALED_V, c.task, b32(seal(c, salt)))
+
+    def to_value(self) -> Any:
+        return {"v": self.v, "task": self.task, "seal": self.seal}
+
+    def to_bytes(self) -> bytes:
+        """The note content: compact JSON, fields in declaration order."""
+        return _json.dumps(self.to_value()).encode("utf-8")
+
+    @classmethod
+    def parse(cls, data: bytes) -> "Sealed":
+        """Read and check note content as a sealed commit, in its canonical
+        form only. A plaintext `Commit` is not a sealed one and is refused."""
+        raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+        try:
+            v, task, sl = _serde.struct(_json.loads(raw), ["v", "task", "seal"], "Sealed")
+            for name, x in (("v", v), ("task", task), ("seal", sl)):
+                if not isinstance(x, str):
+                    raise ValueError(f"invalid type for {name}, expected a string")
+        except (ValueError, TypeError) as e:
+            raise CommitError.Shape(str(e)) from e
+        s = cls(v, task, sl)
+        if s.v != SEALED_V:
+            raise CommitError.Shape(f"v {rust_debug_str(s.v)}")
+        if not _is_cid(s.task):
+            raise CommitError.TaskCid()
+        if not _is_cid(s.seal):
+            raise CommitError.Seal()
+        if s.to_bytes() != raw:
+            raise CommitError.NotCanonical()
+        return s
+
+    def content_hash(self) -> bytes:
+        """The content hash the log finds the note by."""
+        return blake3(self.to_bytes())
+
+    def opens(self, c: Commit, salt: bytes) -> bool:
+        """Whether `c` and `salt` are what was sealed: the same task, and every
+        byte of the seal equal."""
+        want = b32(seal(c, salt)).encode("ascii")
+        got = self.seal.encode("utf-8")
+        diff = 0
+        for x, y in zip(got, want):
+            diff |= x ^ y
+        return c.task == self.task and len(got) == len(want) and diff == 0
+

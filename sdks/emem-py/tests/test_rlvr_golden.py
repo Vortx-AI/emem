@@ -181,6 +181,38 @@ def test_commit_bytes_hash_and_path():
     assert commit.path("k572x7go", "", qt.cid()) == want["path"]
 
 
+def test_seal_and_sealed_note():
+    want = GOLDEN["seal"]
+    qt = quantile_task()
+    c = commit.Commit.new(qt.cid(), Forecast.quantiles([272.0, 274.5, 277.25]), commit.Track.CLOSED_BOOK, "")
+    salt = bytes.fromhex(want["salt_hex"])
+    from ememdev.rlvr import b32
+
+    assert b32(commit.seal(c, salt)) == want["seal_b32"]
+    s = commit.Sealed.new(c, salt)
+    assert s.to_value() == want["sealed"]
+    assert s.to_bytes() == want["sealed_bytes"].encode("utf-8")
+    assert b32(s.content_hash()) == want["sealed_content_hash_b32"]
+    assert commit.Sealed.parse(want["sealed_bytes"].encode("utf-8")) == s
+    assert s.opens(c, salt)
+    # A changed salt byte, another forecast or another task does not open it.
+    assert not s.opens(c, bytes([salt[0] ^ 1]) + salt[1:])
+    other = commit.Commit.new(qt.cid(), Forecast.quantiles([272.0, 274.5, 277.5]), commit.Track.CLOSED_BOOK, "")
+    assert not s.opens(other, salt)
+    elsewhere = commit.Commit.new("a" * 52, c.forecast, c.track, "")
+    assert not commit.Sealed(s.v, "a" * 52, s.seal).opens(c, salt)
+    assert not s.opens(elsewhere, salt)
+    # The plaintext commit is not a sealed note, and only the canonical bytes parse.
+    with pytest.raises(commit.CommitError):
+        commit.Sealed.parse(GOLDEN["commit"]["bytes"].encode("utf-8"))
+    with pytest.raises(commit.CommitError.NotCanonical):
+        commit.Sealed.parse(want["sealed_bytes"].replace(",", ", ").encode("utf-8"))
+    with pytest.raises(commit.CommitError.Seal):
+        commit.Sealed.parse(commit.Sealed(s.v, s.task, s.seal[:51]).to_bytes())
+    with pytest.raises(ValueError):
+        commit.seal(c, salt[:31])
+
+
 def test_anchor_message_imprint_and_requests():
     want = GOLDEN["anchor"]
     msg = anchor.message(
@@ -197,4 +229,4 @@ def test_anchor_message_imprint_and_requests():
 
 def test_every_golden_section_is_covered():
     # A new section in the file must get a test here, not pass unread.
-    assert set(GOLDEN) == {"note", "tasks", "references", "rewards", "skill", "deck", "commit", "anchor"}
+    assert set(GOLDEN) == {"note", "tasks", "references", "rewards", "skill", "deck", "commit", "anchor", "seal"}
