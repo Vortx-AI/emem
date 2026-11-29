@@ -8,9 +8,10 @@ Anyone can check the receipt at https://emem.dev/verify and does not have to tru
 
 ## Setup
 
-Add the connector URL `https://emem.dev/mcp`. Reads need no key and no
-account. emem limits the rate of reads for each client. A client over the
-limit gets HTTP 429 with a `Retry-After` header.
+Add the connector URL `https://emem.dev/mcp`, and sign in with an
+emem.dev account when the connector asks: MCP on emem.dev needs a
+signed-in account. emem limits the rate of calls for each client. A client
+over the limit gets HTTP 429 with a `Retry-After` header.
 
 ## Example prompts
 
@@ -42,12 +43,14 @@ never overwrite a fact.
 
 ## Authentication
 
-Reads need no authentication. Two tools write shared identities:
-`emem_entity` and `emem_entity_link`. They need an attester block that the
-caller signs with their own Ed25519 key. Without that block, the REST route
-refuses with HTTP 403, and the error names the missing field. Over MCP, the
-same refusal comes back as a tool error. The connector does not send
-or store a user identity.
+Every call needs a signed-in emem.dev account: the access token the
+connector gets when it signs in, or an API key sent as
+`Authorization: Bearer emk_...`. A call without one gets HTTP 401, and the
+`WWW-Authenticate` header names where to sign in. Two tools write shared
+identities: `emem_entity` and `emem_entity_link`. They also need the publish
+scope and an attester block that the caller signs with an Ed25519 key the
+account holds or has linked. Without them the refusal names what is
+missing. Over MCP, the same refusal comes back as a tool error.
 
 ## Known limitations
 

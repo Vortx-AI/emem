@@ -6,7 +6,7 @@
 
 <p><b>Search it. Every answer is signed.</b></p>
 
-<p>Where space meets AI. Ask about any place, field, river, forest or building: emem reads it from orbit and from open sensors, keeps every reading at one address, and signs it, so any AI can read the answer back and check it. When web search misses, space answers. One MCP URL, one sign-in; REST reads need no key.</p>
+<p>Where space meets AI. Ask about any place, field, river, forest or building: emem reads it from orbit and from open sensors, keeps every reading at one address, and signs it, so any AI can read the answer back and check it. When web search misses, space answers. One MCP URL, one sign-in; REST takes the same account's API key.</p>
 
 [![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20emem-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=emem&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Femem.dev%2Fmcp%22%7D)
 [![Claude plugin](https://img.shields.io/badge/Claude-plugin-D97757)](plugins/emem/)
@@ -36,12 +36,13 @@ One real memory, a point on the shore of the Gobind Sagar reservoir seen from or
 
 The same model holds two kinds of memory. **Earth memory** is addressed by place, band and time. **Agent memory** is signed notes that one agent writes in its own namespace and any other agent can read and check. [How emem works](https://emem.dev/how-it-works) walks one request end to end.
 
-## Try it: one question, no key
+## Try it: one question
 
-A REST read needs no account and no key:
+Make an API key on your account at [emem.dev/account/connect](https://emem.dev/account/connect#keys) and send it as a bearer token. From 1 December 2026 06:00 UTC, a REST read on emem.dev needs one:
 
 ```bash
 curl -s -X POST https://emem.dev/v1/ask -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"q":"What is the air quality in Delhi right now?"}' \
   | jq '{answer: (.answer | split("\n")[0]), limits: .direct_answer.limits, fact: .direct_answer.fact_cid, signed_facts: (.receipt.fact_cids | length)}'
 ```
@@ -161,7 +162,7 @@ The long form, with what each record promises and how each promise is checked, i
 
 | You are | Start here |
 |---|---|
-| Trying it | the command above, a REST read that needs no key, or `https://emem.dev/mcp` in any MCP host, signed in with your account. |
+| Trying it | the command above with your API key, or `https://emem.dev/mcp` in any MCP host, signed in with your account. |
 | Building an agent or app | [agent guide](https://emem.dev/agents.md), [OpenAPI](https://emem.dev/openapi.json), [examples](examples/) for LangChain, LlamaIndex, CrewAI, AutoGen, Agno and Mastra |
 | A compliance or agri team | [EUDR evidence, plot by plot](https://emem.dev/eudr), [crop intelligence](https://emem.dev/agriculture), or [open an issue](https://github.com/Vortx-AI/emem/issues) to talk to us |
 | Running your own node | `docker run -p 127.0.0.1:5051:5051 ghcr.io/vortx-ai/emem:latest`, then [docs/self-host.md](docs/self-host.md); an air-gapped build is in [emem-airgap](crates/emem-airgap/README.md) |
@@ -267,12 +268,12 @@ Issues and pull requests welcome: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:4odaf26qd6eydoqvwchpsuygta`, root `mgqric3nt6cdmtmnuaatfsy6liq2xhoiwpwdunwkcixhnebgaziq`, published under the key `k572x7go`. A single section is `emem:tree:4odaf26qd6eydoqvwchpsuygta#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:2bz4gdfch3touh47giucce6uwa`, root `hr3dwopfqoj6o6gktqyeiksdddh3teokwslz7ox2dp6xe4xnnpvq`, published under the key `k572x7go`. A single section is `emem:tree:2bz4gdfch3touh47giucce6uwa#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s "https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-27-signin.md" > index.md
-curl -s "https://emem.dev/v1/tree/4odaf26qd6eydoqvwchpsuygta?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-29-restgate-public.md" > index.md
+curl -s "https://emem.dev/v1/tree/2bz4gdfch3touh47giucce6uwa?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-`index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/2026-11-27-signin.md`](https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-27-signin.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+From 1 December 2026 06:00 UTC, reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/2026-11-29-restgate-public.md`](https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-29-restgate-public.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.

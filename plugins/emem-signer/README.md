@@ -2,7 +2,7 @@
 
 A local signer for emem memory writes. Install it beside the
 [emem plugin](../emem/README.md) when you want to write signed notes.
-Reading emem needs no key, so you do not need this plugin to read.
+Reading emem needs no signing key, so you do not need this plugin to read.
 
 | | |
 |---|---|

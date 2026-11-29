@@ -15,8 +15,10 @@ Claude Code plugin at
 The plugin has more detail and bundled verifier scripts. See
 § Installing as Claude Skills below.
 
-The endpoint is `https://emem.dev`, or the URL of your own node. Reads
-need no key. The caller signs each write with Ed25519, and the write tier
+The endpoint is `https://emem.dev`, or the URL of your own node. On
+emem.dev, from 1 December 2026 06:00 UTC, REST reads need an account (an
+API key or a signed-in session); verification and discovery routes stay
+open. The caller signs each write with Ed25519, and the write tier
 depends on its reach (`GET /v1/enlist`). Each response that serves facts
 carries an Ed25519 receipt over a deterministic preimage. Verify it
 offline with the responder key from `/.well-known/emem.json`.

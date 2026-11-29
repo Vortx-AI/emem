@@ -1140,7 +1140,7 @@ These rules come from the `/v1/derive` entry in `/openapi.json` and from
 `post_derive` and `derive_response` in `crates/emem-api-rest/src/lib.rs`.
 
 To list the values that one key published, use `emem_derive_list`. It is a
-read and needs no key:
+read and needs no signing key:
 
 ```json
 {"name": "emem_derive_list", "arguments": {"attester_pubkey_b32": "xeww2uq3365aqwbx4ducorzifebccargxl7mfpi67a7cr5vdy6wq", "cell": "defi.zb55f.xuje.sOnU", "limit": 2}}
@@ -1325,7 +1325,7 @@ revision 2026-07-28, which has no `initialize`. For that revision, send
 `server/discover` with the header `MCP-Protocol-Version: 2026-07-28`. On
 7 November 2026 its `supportedVersions` listed all five versions. A
 self-hosted node listens on port 5051 by default. Set `EMEM_BIND` to
-change it. Reads need no key.
+change it.
 
 | Client | Config |
 |---|---|
@@ -1561,7 +1561,7 @@ utility modules: `cache_window`, `cog`, `connectors`, `latency`, `proj`,
 `stac`, `template` and `tile_store`. The other 28 read data sources. The
 minimum Rust version is 1.91.
 
-Reads need no key. Writes to notes (the `emem_memory_*` verbs) are MCP only.
+On emem.dev, from 1 December 2026 06:00 UTC, REST reads need an account (an API key or a signed-in session), and MCP needs a signed-in account; verification and discovery routes stay open. Writes to notes (the `emem_memory_*` verbs) are MCP only.
 A signed fact write is REST only (`POST /v1/attest`), and most keys cannot
 make one. See [Writes that MCP does not carry](#writes-that-mcp-does-not-carry).
 

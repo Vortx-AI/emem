@@ -2,8 +2,9 @@
 
 An n8n community node that calls one [emem](https://emem.dev) MCP tool per
 input item. Use it when an n8n workflow must read signed Earth-observation
-facts. Examples are the elevation or the surface-water record at a place. Reads
-need no key and no account.
+facts. Examples are the elevation or the surface-water record at a place. MCP
+on emem.dev needs a signed-in account, and this node sends no key yet, so it
+reads only from a node you run without accounts.
 
 Nobody has published the package yet. On 7 November 2026, the npm registry
 returns 404 for `n8n-nodes-emem`, so the **Settings > Community Nodes** search does

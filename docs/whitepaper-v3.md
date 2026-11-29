@@ -373,8 +373,10 @@ clients that would rather not hold a connection open.
 
 **REST.** 189 documented `/v1` paths, `/openapi.json` for the shapes.
 
-Reads are anonymous and free at every tier. There is no account, no bearer token
-that grants anything, and no payment anywhere in the ladder. Writes are tiered by
+No tier gates a read, and no account, bearer token or payment grants a tier.
+A node decides for itself whether reads need an account: emem.dev, the hosted
+node, asks for one on MCP and, from 1 December 2026, on most REST reads.
+Writes are tiered by
 reach: your own namespace stays free with a signature, the shared entity space
 asks for more, because it is the one surface where a bad write changes what every
 other agent resolves a name to.
