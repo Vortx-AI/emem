@@ -1,6 +1,7 @@
 """Check the authority's signature on an RFC 3161 token, in this process.
 
-The Rust crate leaves this check to `openssl ts -verify`. Without it a time
+The responder runs the same check in Rust (`emem_rlvr::cms`) before it keeps
+a token; this module lets anyone run it again offline. Without it a time
 proof shows only that some bytes name a time: anyone can write a TSTInfo.
 `verify_token` checks, with the `cryptography` package (the `signing`
 extra):
