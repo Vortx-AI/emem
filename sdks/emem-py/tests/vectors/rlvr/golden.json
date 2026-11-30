@@ -1,0 +1,800 @@
+{
+  "anchor": {
+    "imprint_hex": "b0f602d57e6b77e416c33732e2fd7948d21fee8a12c004dc1018f89c1f637405",
+    "message": "emem.anchor.v1\nlog 777er3yihgifqmv5hmc2wwmyszgddzderzhsx6rex4yoakwomvka\nsize 3487000\nroot sa27rh7hguhnsvnmqjytq7m2ewew7avhcjhmszw2yv4vbfw76owq\n",
+    "request_hex": "30390201013031300d060960864801650304020105000420b0f602d57e6b77e416c33732e2fd7948d21fee8a12c004dc1018f89c1f6374050101ff",
+    "request_nonce_hex": "30430201013031300d060960864801650304020105000420b0f602d57e6b77e416c33732e2fd7948d21fee8a12c004dc1018f89c1f637405020801020304050607080101ff"
+  },
+  "commit": {
+    "bytes": "{\"v\":1,\"kind\":\"emem.rlvr.commit\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"forecast\":{\"quantiles\":[272.0,274.5,277.25]},\"track\":\"closed_book\",\"episode\":\"\"}",
+    "commit": {
+      "episode": "",
+      "forecast": {
+        "quantiles": [
+          272.0,
+          274.5,
+          277.25
+        ]
+      },
+      "kind": "emem.rlvr.commit",
+      "task": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q",
+      "track": "closed_book",
+      "v": 1
+    },
+    "content_hash_b32": "dlnc5zyon3tyyc65d3foge7fpuwfb6yrg4fki7xxjs3iw4u3vyza",
+    "path": "/memories/by_attester/k572x7go/rlvr/single/ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q.json"
+  },
+  "deck": {
+    "cid": "ea6dowlautnr6io6ukrkeh4ogracppfjyrvnnikhhzomd2d6aavq",
+    "day": 20792,
+    "deck": {
+      "band": "era5.t2m",
+      "cells": [
+        "cell00",
+        "cell01",
+        "cell02",
+        "cell03",
+        "cell04",
+        "cell05",
+        "cell06",
+        "cell07",
+        "cell08",
+        "cell09",
+        "cell10",
+        "cell11"
+      ],
+      "family": "era5.t2m.nearest_hour",
+      "form": {
+        "quantiles": {
+          "levels": [
+            0.1,
+            0.5,
+            0.9
+          ]
+        }
+      },
+      "half_window_s": 1800,
+      "lead_hours": 72,
+      "per_day": 4,
+      "reader": "era5@1",
+      "reference": {
+        "climatology": {
+          "half_width_days": 7,
+          "years": 10
+        }
+      },
+      "scale": 1.8,
+      "seed": 20261129,
+      "target_hour": 12,
+      "v": 1
+    },
+    "tasks": [
+      {
+        "cell": "cell09",
+        "cid": "ucqjwxmmf63miy36kwcalfk3d4vzv7gyxfwtabjavu7tvjpj6t7q"
+      },
+      {
+        "cell": "cell04",
+        "cid": "4sxgm6qzuftnrmmxvzepl3psksh25hrexiiuxktr6t3k3pjieuuq"
+      },
+      {
+        "cell": "cell08",
+        "cid": "ac6o5pnjhndxowzt2oinieqi2zlttrpn7tva2bdn5iovx6cpz37q"
+      },
+      {
+        "cell": "cell10",
+        "cid": "o6c7vfhkqyv4acjhm3g3vkjvtoxpqcdcmcu3vmwjkqz25upptvpq"
+      }
+    ]
+  },
+  "note": "Written by crates/emem-rlvr/tests/golden.rs. The Python verifier must reproduce every value.",
+  "references": [
+    {
+      "history": [
+        {
+          "valid": 1764417600,
+          "value": 268.84
+        },
+        {
+          "valid": 1764763200,
+          "value": 270.08
+        },
+        {
+          "valid": 1764936000,
+          "value": 270.7
+        },
+        {
+          "valid": 1765195200,
+          "value": 271.63
+        },
+        {
+          "valid": 1765454400,
+          "value": 272.56
+        },
+        {
+          "valid": 1732881600,
+          "value": 269.53999999999996
+        },
+        {
+          "valid": 1733227200,
+          "value": 270.78
+        },
+        {
+          "valid": 1733400000,
+          "value": 271.4
+        },
+        {
+          "valid": 1733659200,
+          "value": 272.33
+        },
+        {
+          "valid": 1733918400,
+          "value": 273.26
+        },
+        {
+          "valid": 1701259200,
+          "value": 270.24
+        },
+        {
+          "valid": 1701604800,
+          "value": 271.48
+        },
+        {
+          "valid": 1701777600,
+          "value": 272.1
+        },
+        {
+          "valid": 1702036800,
+          "value": 273.03000000000003
+        },
+        {
+          "valid": 1702296000,
+          "value": 273.96000000000004
+        },
+        {
+          "valid": 1669723200,
+          "value": 270.94
+        },
+        {
+          "valid": 1670068800,
+          "value": 272.18
+        },
+        {
+          "valid": 1670241600,
+          "value": 272.8
+        },
+        {
+          "valid": 1670500800,
+          "value": 273.73
+        },
+        {
+          "valid": 1670760000,
+          "value": 274.66
+        },
+        {
+          "valid": 1638187200,
+          "value": 271.64
+        },
+        {
+          "valid": 1638532800,
+          "value": 272.88
+        },
+        {
+          "valid": 1638705600,
+          "value": 273.5
+        },
+        {
+          "valid": 1638964800,
+          "value": 274.43
+        },
+        {
+          "valid": 1639224000,
+          "value": 275.36
+        },
+        {
+          "valid": 1606651200,
+          "value": 272.34
+        },
+        {
+          "valid": 1606996800,
+          "value": 273.58
+        },
+        {
+          "valid": 1607169600,
+          "value": 274.2
+        },
+        {
+          "valid": 1607428800,
+          "value": 275.13
+        },
+        {
+          "valid": 1607688000,
+          "value": 276.06
+        },
+        {
+          "valid": 1575028800,
+          "value": 273.03999999999996
+        },
+        {
+          "valid": 1575374400,
+          "value": 274.28
+        },
+        {
+          "valid": 1575547200,
+          "value": 274.9
+        },
+        {
+          "valid": 1575806400,
+          "value": 275.83
+        },
+        {
+          "valid": 1576065600,
+          "value": 276.76
+        },
+        {
+          "valid": 1543492800,
+          "value": 273.74
+        },
+        {
+          "valid": 1543838400,
+          "value": 274.98
+        },
+        {
+          "valid": 1544011200,
+          "value": 275.6
+        },
+        {
+          "valid": 1544270400,
+          "value": 276.53000000000003
+        },
+        {
+          "valid": 1544529600,
+          "value": 277.46000000000004
+        },
+        {
+          "valid": 1511956800,
+          "value": 274.44
+        },
+        {
+          "valid": 1512302400,
+          "value": 275.68
+        },
+        {
+          "valid": 1512475200,
+          "value": 276.3
+        },
+        {
+          "valid": 1512734400,
+          "value": 277.23
+        },
+        {
+          "valid": 1512993600,
+          "value": 278.16
+        },
+        {
+          "valid": 1480420800,
+          "value": 275.14
+        },
+        {
+          "valid": 1480766400,
+          "value": 276.38
+        },
+        {
+          "valid": 1480939200,
+          "value": 277.0
+        },
+        {
+          "valid": 1481198400,
+          "value": 277.93
+        },
+        {
+          "valid": 1481457600,
+          "value": 278.86
+        },
+        {
+          "valid": 1796207400,
+          "value": 281.4
+        },
+        {
+          "valid": 1796211000,
+          "value": 999.0
+        },
+        {
+          "valid": 1796472000,
+          "value": 998.0
+        }
+      ],
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "history": [
+        {
+          "valid": 1764417600,
+          "value": 268.84
+        },
+        {
+          "valid": 1764763200,
+          "value": 270.08
+        },
+        {
+          "valid": 1764936000,
+          "value": 270.7
+        },
+        {
+          "valid": 1765195200,
+          "value": 271.63
+        },
+        {
+          "valid": 1765454400,
+          "value": 272.56
+        },
+        {
+          "valid": 1732881600,
+          "value": 269.53999999999996
+        },
+        {
+          "valid": 1733227200,
+          "value": 270.78
+        },
+        {
+          "valid": 1733400000,
+          "value": 271.4
+        },
+        {
+          "valid": 1733659200,
+          "value": 272.33
+        },
+        {
+          "valid": 1733918400,
+          "value": 273.26
+        },
+        {
+          "valid": 1701259200,
+          "value": 270.24
+        },
+        {
+          "valid": 1701604800,
+          "value": 271.48
+        },
+        {
+          "valid": 1701777600,
+          "value": 272.1
+        },
+        {
+          "valid": 1702036800,
+          "value": 273.03000000000003
+        },
+        {
+          "valid": 1702296000,
+          "value": 273.96000000000004
+        },
+        {
+          "valid": 1669723200,
+          "value": 270.94
+        },
+        {
+          "valid": 1670068800,
+          "value": 272.18
+        },
+        {
+          "valid": 1670241600,
+          "value": 272.8
+        },
+        {
+          "valid": 1670500800,
+          "value": 273.73
+        },
+        {
+          "valid": 1670760000,
+          "value": 274.66
+        },
+        {
+          "valid": 1638187200,
+          "value": 271.64
+        },
+        {
+          "valid": 1638532800,
+          "value": 272.88
+        },
+        {
+          "valid": 1638705600,
+          "value": 273.5
+        },
+        {
+          "valid": 1638964800,
+          "value": 274.43
+        },
+        {
+          "valid": 1639224000,
+          "value": 275.36
+        },
+        {
+          "valid": 1606651200,
+          "value": 272.34
+        },
+        {
+          "valid": 1606996800,
+          "value": 273.58
+        },
+        {
+          "valid": 1607169600,
+          "value": 274.2
+        },
+        {
+          "valid": 1607428800,
+          "value": 275.13
+        },
+        {
+          "valid": 1607688000,
+          "value": 276.06
+        },
+        {
+          "valid": 1575028800,
+          "value": 273.03999999999996
+        },
+        {
+          "valid": 1575374400,
+          "value": 274.28
+        },
+        {
+          "valid": 1575547200,
+          "value": 274.9
+        },
+        {
+          "valid": 1575806400,
+          "value": 275.83
+        },
+        {
+          "valid": 1576065600,
+          "value": 276.76
+        },
+        {
+          "valid": 1543492800,
+          "value": 273.74
+        },
+        {
+          "valid": 1543838400,
+          "value": 274.98
+        },
+        {
+          "valid": 1544011200,
+          "value": 275.6
+        },
+        {
+          "valid": 1544270400,
+          "value": 276.53000000000003
+        },
+        {
+          "valid": 1544529600,
+          "value": 277.46000000000004
+        },
+        {
+          "valid": 1511956800,
+          "value": 274.44
+        },
+        {
+          "valid": 1512302400,
+          "value": 275.68
+        },
+        {
+          "valid": 1512475200,
+          "value": 276.3
+        },
+        {
+          "valid": 1512734400,
+          "value": 277.23
+        },
+        {
+          "valid": 1512993600,
+          "value": 278.16
+        },
+        {
+          "valid": 1480420800,
+          "value": 275.14
+        },
+        {
+          "valid": 1480766400,
+          "value": 276.38
+        },
+        {
+          "valid": 1480939200,
+          "value": 277.0
+        },
+        {
+          "valid": 1481198400,
+          "value": 277.93
+        },
+        {
+          "valid": 1481457600,
+          "value": 278.86
+        },
+        {
+          "valid": 1796207400,
+          "value": 281.4
+        },
+        {
+          "valid": 1796211000,
+          "value": 999.0
+        },
+        {
+          "valid": 1796472000,
+          "value": 998.0
+        }
+      ],
+      "reference": {
+        "probability": 1.0
+      },
+      "task_cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a"
+    }
+  ],
+  "rewards": [
+    {
+      "forecast": {
+        "quantiles": [
+          272.0,
+          274.5,
+          277.25
+        ]
+      },
+      "outcome": 275.1,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "reference_score": 0.8334000000000023,
+        "reward": 0.15744444444444153,
+        "score": 0.5500000000000075,
+        "status": "scored"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": {
+        "quantiles": [
+          260.0,
+          261.0,
+          262.0
+        ]
+      },
+      "outcome": 275.1,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "reference_score": 0.8334000000000023,
+        "reward": -1.0,
+        "score": 13.56666666666669,
+        "status": "scored"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": {
+        "quantiles": [
+          275.1,
+          275.1,
+          275.1
+        ]
+      },
+      "outcome": 275.1,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "reference_score": 0.8334000000000023,
+        "reward": 0.46300000000000124,
+        "score": 0.0,
+        "status": "scored"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": "abstain",
+      "outcome": 275.1,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "reference_score": 0.8334000000000023,
+        "reward": 0.0,
+        "status": "abstained"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": {
+        "quantiles": [
+          3.0,
+          2.0,
+          1.0
+        ]
+      },
+      "outcome": 275.1,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "reward": -1.0,
+        "status": "malformed",
+        "why": "quantiles that decrease"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": {
+        "quantiles": [
+          272.0,
+          274.5,
+          277.25
+        ]
+      },
+      "outcome": null,
+      "reference": {
+        "quantiles": [
+          270.772,
+          273.85,
+          277.023
+        ]
+      },
+      "scored": {
+        "status": "void"
+      },
+      "task_cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q"
+    },
+    {
+      "forecast": {
+        "probability": 0.8
+      },
+      "outcome": 281.0,
+      "reference": {
+        "probability": 1.0
+      },
+      "scored": {
+        "reference_score": 0.0,
+        "reward": -0.15999999999999992,
+        "score": 0.03999999999999998,
+        "status": "scored"
+      },
+      "task_cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a"
+    },
+    {
+      "forecast": {
+        "probability": 0.8
+      },
+      "outcome": 279.0,
+      "reference": {
+        "probability": 1.0
+      },
+      "scored": {
+        "reference_score": 1.0,
+        "reward": 1.0,
+        "score": 0.6400000000000001,
+        "status": "scored"
+      },
+      "task_cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a"
+    },
+    {
+      "forecast": {
+        "probability": 1.2
+      },
+      "outcome": 279.0,
+      "reference": {
+        "probability": 1.0
+      },
+      "scored": {
+        "reward": -1.0,
+        "status": "malformed",
+        "why": "a probability outside [0, 1]"
+      },
+      "task_cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a"
+    }
+  ],
+  "seal": {
+    "note": "seal = blake3(\"emem.rlvr.seal.v1\\n\" || commit.bytes || salt); the log holds sealed_bytes, never the commit",
+    "salt_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "seal_b32": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
+    "sealed": {
+      "seal": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
+      "task": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q",
+      "v": "emem.rlvr.sealed.v1"
+    },
+    "sealed_bytes": "{\"v\":\"emem.rlvr.sealed.v1\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"seal\":\"akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q\"}",
+    "sealed_content_hash_b32": "6jkmrzqfiipnzmxfhudvdhdzdtdwhnsgebkueqyzlxyndizzyq6a"
+  },
+  "skill": -2.606716509753246,
+  "tasks": [
+    {
+      "cbor_hex": "ab617601646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e6468657261352e74326d66726561646572666572613540316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da1697175616e74696c6573a1666c6576656c7383fb3fb999999999999af93800fb3feccccccccccccd697265666572656e6365a16b636c696d61746f6c6f6779a26579656172730a6f68616c665f77696474685f6461797307657363616c65fb3ffccccccccccccd",
+      "cid": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q",
+      "task": {
+        "band": "era5.t2m",
+        "cell": "defi.zb64a.cAzU.zfa27",
+        "deck": "",
+        "form": {
+          "quantiles": {
+            "levels": [
+              0.1,
+              0.5,
+              0.9
+            ]
+          }
+        },
+        "lock": 1796211000,
+        "reader": "era5@1",
+        "reference": {
+          "climatology": {
+            "half_width_days": 7,
+            "years": 10
+          }
+        },
+        "resolution": {
+          "nearest": {
+            "target": 1796472000
+          }
+        },
+        "scale": 1.8,
+        "v": 1,
+        "window": [
+          1796470200,
+          1796473800
+        ]
+      }
+    },
+    {
+      "cbor_hex": "ab617601646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e6468657261352e74326d66726561646572666572613540316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da16b70726f626162696c697479a2626f70626765697468726573686f6c64f95c60697265666572656e63656b70657273697374656e6365657363616c65f93400",
+      "cid": "c5bmxmnmgqjdm3ul6lq5dcijslakb3mp4yenow5mryx5yyauto6a",
+      "task": {
+        "band": "era5.t2m",
+        "cell": "defi.zb64a.cAzU.zfa27",
+        "deck": "",
+        "form": {
+          "probability": {
+            "op": "ge",
+            "threshold": 280.0
+          }
+        },
+        "lock": 1796211000,
+        "reader": "era5@1",
+        "reference": "persistence",
+        "resolution": {
+          "nearest": {
+            "target": 1796472000
+          }
+        },
+        "scale": 0.25,
+        "v": 1,
+        "window": [
+          1796470200,
+          1796473800
+        ]
+      }
+    }
+  ]
+}

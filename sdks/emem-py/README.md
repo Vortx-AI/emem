@@ -196,6 +196,93 @@ the receipt, `POST /v1/verify_receipt` gives `reason:
 receipt_reshaped_after_signing` instead of `signature_invalid`. It never
 accepts the changed receipt.
 
+## Verify an RLVR reward offline
+
+emem's RLVR engine (Reinforcement Learning with Verifiable Rewards) scores
+forecasts of physical quantities, such as the 2 m temperature at a place at
+a time to come. `ememdev.rlvr` computes the same numbers in Python, so you
+can check a reward and a time proof without asking emem.dev. It is a port of
+the Rust crate `emem-rlvr`. The tests compare it with vectors that the crate
+wrote: task cids and their CBOR, reference forecasts, rewards, leaderboard
+skill, the tasks a deck issues, commit bytes, and RFC 3161 requests. Every
+value is the same, byte for byte or float for float.
+
+It needs the `signing` extra: BLAKE3 for content ids and log hashes, and
+`cryptography` for the authority's signature.
+
+Recompute a task's cid and a reward:
+
+```python
+from ememdev.rlvr import Forecast, Form, Reference, Resolution, Task, reward
+
+task = Task(
+    v=1, deck="", cell="defi.zb64a.cAzU.zfa27", band="era5.t2m", reader="era5@1",
+    window=(1796470200, 1796473800), resolution=Resolution.nearest(1796472000),
+    lock=1796211000, form=Form.quantiles([0.1, 0.5, 0.9]),
+    reference=Reference.climatology(10, 7), scale=1.8,
+)
+print(task.cid())
+ref = Forecast.quantiles([270.772, 273.85, 277.023])
+print(reward(task, Forecast.quantiles([272.0, 274.5, 277.25]), ref, 275.1))
+```
+
+This prints `ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q` and a
+`Scored` with `reward=0.15744444444444153`, the values in the Rust crate's
+vectors.
+
+A time proof shows that a log entry, such as an agent's commit, existed by
+an outside authority's clock. It has three links: the entry is in a tree
+head, an anchored head is a prefix of that head, and an RFC 3161 token from
+the authority stamps the anchored head. Check one from the command line:
+
+```bash
+ememdev rlvr verify-proof proof.json token.tsr --ca-file /etc/ssl/certs/ca-certificates.crt
+```
+
+With `proof-12345.json` and `anchor-3487000.digicert.tsr` from
+`sdks/emem-py/tests/vectors/rlvr/`, the first line is
+`existed by 2026-11-29T12:54:26Z (unix 1795956866), by the authority's clock`.
+The exit status is 0 when every link holds and the signature verified, 1
+when a link is broken (the output names it), and 3 when the links hold but
+the signature was not checked.
+
+In Python, `fixed_in_time(task, proof)` returns the stamped second, or
+raises a `ProofError` that names the broken link: `AfterAnchor`,
+`Inclusion`, `Consistency`, `Anchor` (the token stamps other bytes) or
+`Late` (the stamp is not strictly before the task's lock).
+
+```python
+from ememdev.rlvr import TimeProof, fixed_in_time, parse_response, verify_token
+
+with open("proof.json") as f, open("token.tsr", "rb") as t:
+    proof = TimeProof.from_json(f.read(), parse_response(t.read()))
+when = fixed_in_time(task, proof)
+v = verify_token(proof.token, "/etc/ssl/certs/ca-certificates.crt")
+print(when, v.ok, v.signer)
+```
+
+What the checks cover:
+
+- `fixed_in_time` does not check the authority's signature, as in the Rust
+  crate. `verify_token` does. It checks that the signed attributes bind the
+  token's content, that the signature verifies with the key of the signer's
+  certificate (RSA PKCS #1 v1.5, ECDSA or Ed25519), that the certificate is
+  for time-stamping only, and that it chains to a certificate in the CA file
+  you pass.
+- `v.ok` is `True` only when every check ran and passed. When a check cannot
+  run here, for example for an RSASSA-PSS signature or a SHA-1 digest,
+  `v.state` is `not_checked` and `v.ok` is `False`.
+- Certificates are checked at the token's genTime. Revocation, certificate
+  policies and name constraints are not checked.
+- `verify_with_openssl` runs `openssl ts -verify` instead. It runs only
+  when you call it, and openssl checks certificates at the current time.
+- On 29 November 2026 the DigiCert and Sectigo tokens in the test vectors
+  verified against `/etc/ssl/certs/ca-certificates.crt`. The FreeTSA token
+  verified against FreeTSA's own root, which is not in that file.
+- A valid proof shows when the forecast was fixed. It does not show that the
+  outcome reading is correct: a reward is only as sound as the signed
+  readings it is computed from.
+
 ## License
 
 Apache-2.0, the same license as the protocol.

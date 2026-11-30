@@ -51,6 +51,8 @@ dependencies = [
 # The base client is httpx-only. Signing memory writes needs ed25519 + blake3,
 # which are only pulled when you ask for them. `ememdev.signing` and the
 # `ememdev` CLI's sign/write commands raise a clear install hint without this.
+# `ememdev.rlvr` uses the same extra: blake3 for content ids and log hashes,
+# cryptography for the RFC 3161 authority's signature.
 [project.optional-dependencies]
 signing = [
     "blake3>=0.3",
