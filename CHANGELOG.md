@@ -7,6 +7,10 @@ to verify.
 
 ## [Unreleased]
 
+## [2.4.7] - 2026-11-30
+
+- `ememdev.rlvr`, the offline verifier of emem.dev's RLVR engine (Reinforcement Learning with Verifiable Rewards), in the Python SDK: tasks and decks by their content ids, sealed commits (`Sealed.parse`, `Sealed.opens`), the proper-score reward, the climatology and persistence references, and RFC 3161 time proofs. `ememdev rlvr verify-proof proof.json token.tsr --ca-file <roots>` checks a commit's inclusion, the log's consistency, the anchor and the authority's signature offline; it exits 0 when every link holds, 1 on a broken link and 3 when every link holds but no signature was checked. The golden vectors are the Rust core's, and this port matches each value exactly on Python 3.9 and 3.12.
+- An extension for Visual Studio Code, `integrations/vscode`: it adds the emem MCP server to Copilot Chat through VS Code's MCP server definition provider (VS Code 1.101 or later), with settings for a self-hosted node and the full tool list. It holds no credential.
 - Sentinel-1 reads work again. Planetary Computer moved its Sentinel-1 RTC items to the STAC projection extension v2, which names the CRS `proj:code` ("EPSG:32643") in place of `proj:epsg`, and emem read only `proj:epsg`, so every radar `field_series`, radar recall and radar raster failed with "scene has no proj:epsg". The STAC parser reads either, for every collection.
 - `band_raster`, `band_composite` and `band_cube` serve the Sentinel-2 red-edge bands `s2.B05`, `s2.B06`, `s2.B07` and `s2.B8A`, read at their native 20 m as `s2.B11` and `s2.B12` are, so a red-edge index can be computed per pixel from signed grids. The registry already listed the four bands; no manifest changes.
 - `field_series` records the `max_scenes` a caller sent in `max_scenes_asked`, and a caution says when it was outside 3 to 96 and the series read a clamped count. It recorded the clamped value as the one asked.
