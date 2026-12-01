@@ -46,13 +46,17 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.27,<1.0",
+    # `ememdev rlvr verify-proof` and the rest of ememdev.rlvr hash content
+    # ids and log entries with BLAKE3, so a plain install needs it.
+    "blake3>=0.3",
 ]
 
-# The base client is httpx-only. Signing memory writes needs ed25519 + blake3,
-# which are only pulled when you ask for them. `ememdev.signing` and the
-# `ememdev` CLI's sign/write commands raise a clear install hint without this.
-# `ememdev.rlvr` uses the same extra: blake3 for content ids and log hashes,
-# cryptography for the RFC 3161 authority's signature.
+# Signing memory writes needs ed25519 from cryptography, which is only pulled
+# when you ask for it. `ememdev.signing` and the `ememdev` CLI's sign/write
+# commands raise a clear install hint without this. `ememdev.rlvr` uses
+# cryptography for the RFC 3161 authority's signature, and reports that check
+# as not run without it. blake3 stays listed so the extra names everything
+# the signer imports.
 [project.optional-dependencies]
 signing = [
     "blake3>=0.3",

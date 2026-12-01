@@ -37,8 +37,9 @@ the standard library:
 The golden vectors in `tests/vectors/rlvr/golden.json` are written by the
 Rust crate, and the tests compare every value exactly.
 
-Content ids, deck picks and the log's hashes need BLAKE3, and the signature
-check needs `cryptography`: install the `signing` extra.
+Content ids, deck picks and the log's hashes need BLAKE3, which installs
+with the package. The signature check needs `cryptography`: install the
+`signing` extra.
 
     from ememdev import rlvr
     proof = rlvr.TimeProof.from_json(open("proof.json").read(),

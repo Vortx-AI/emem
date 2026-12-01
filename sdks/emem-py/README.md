@@ -49,10 +49,10 @@ To install from a checkout of this repository:
 pip install -e sdks/emem-py
 ```
 
-The client needs Python 3.9 or later. Its only runtime dependency is
-[`httpx`](https://www.python-httpx.org/). To sign memory writes or verify
-receipts offline, add the `signing` extra. It installs `blake3` and
-`cryptography`:
+The client needs Python 3.9 or later. Its runtime dependencies are
+[`httpx`](https://www.python-httpx.org/) and `blake3`, which `ememdev.rlvr`
+uses for content ids and log hashes. To sign memory writes or verify
+receipts offline, add the `signing` extra. It installs `cryptography`:
 
 ```bash
 pip install "ememdev[signing]"
@@ -240,8 +240,8 @@ wrote: task cids and their CBOR, reference forecasts, rewards, leaderboard
 skill, the tasks a deck issues, commit bytes, and RFC 3161 requests. Every
 value is the same, byte for byte or float for float.
 
-It needs the `signing` extra: BLAKE3 for content ids and log hashes, and
-`cryptography` for the authority's signature.
+BLAKE3 for content ids and log hashes installs with the package. The
+authority's signature check needs `cryptography`, from the `signing` extra.
 
 Recompute a task's cid and a reward:
 

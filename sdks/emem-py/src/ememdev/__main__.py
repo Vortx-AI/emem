@@ -47,6 +47,14 @@ def _read_body(args: argparse.Namespace) -> bytes:
     return b""
 
 
+# What to install when a command reaches a module this environment lacks.
+_OPTIONAL_MODULES = {
+    "blake3": "pip install blake3",
+    "cryptography": 'pip install "ememdev[signing]"',
+    "pyarrow": 'pip install "ememdev[parquet]"',
+}
+
+
 def _mcp_endpoint(base_url: str) -> str:
     return base_url.rstrip("/") + "/mcp"
 
@@ -278,7 +286,17 @@ def main(argv: Optional[list] = None) -> int:
     if args.command == "write":
         return _cmd_write(args)
     if args.command == "rlvr":
-        return rlvr_cli.run(args)
+        try:
+            return rlvr_cli.run(args)
+        except ImportError as e:
+            if e.name not in _OPTIONAL_MODULES:
+                raise
+            print(
+                f"ememdev rlvr needs the {e.name} package, which is not installed. "
+                f"Install it with: {_OPTIONAL_MODULES[e.name]}",
+                file=sys.stderr,
+            )
+            return 2
     parser.error(f"unknown command {args.command!r}")
     return 2
 

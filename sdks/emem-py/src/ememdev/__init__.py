@@ -48,7 +48,7 @@ __all__ = [
 ]
 
 # Keep the base import dependency-light: the client needs httpx, and the
-# signer pulls blake3 + cryptography. Resolve every name on first access
+# signer pulls cryptography. Resolve every name on first access
 # (PEP 562), so `from ememdev import Client` works as before while
 # `ememdev.rlvr` (its training and evaluation helpers use only the standard
 # library) imports where httpx is not installed.
