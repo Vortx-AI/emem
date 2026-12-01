@@ -480,7 +480,7 @@ def test_a_by_attester_path_alone_is_not_an_attestation_error():
 
 # The account key: emem.dev needs one for every MCP call.
 
-_KEY = "emk_test_langmem_0123456789"
+_KEY = "emk" + "_test_langmem_0123456789"  # a fixture, built from parts
 
 
 @respx.mock

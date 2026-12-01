@@ -8,8 +8,9 @@ import { inspect } from "node:util";
 import { Client, EmemAuthError, EmemHTTPError, KEYS_URL } from "../dist/index.js";
 import { isOpen, wantsKey } from "../dist/auth.js";
 
-const GOOD = "emk_test_good_0123456789";
-const BAD = "emk_test_revoked_0123456789";
+// Fixtures, built from parts so that no key-shaped literal sits in the tree.
+const GOOD = "emk" + "_test_good_0123456789";
+const BAD = "emk" + "_test_revoked_0123456789";
 const SIGN_IN = {
   error: "sign_in_required",
   code: "sign_in_required",

@@ -64,7 +64,7 @@ __all__ = [
 
 ROW_SCHEMA = "emem.rlvr.dataset_row.v1"
 REPLAY_SCHEMA = "emem.rlvr.replay_reward.v1"
-TASK_TOKEN = "emem:task:"
+TASK_TOKEN_PREFIX = "emem:task:"
 # The reward records cite hourly ERA5 facts: a fact's valid time is its
 # tslot times this (crates/emem-api-rest/src/rlvr_episode.rs, recheck_answer).
 HOUR_S = 3_600
@@ -272,7 +272,7 @@ def rows_from_trace(
                 "deck": row.get("deck"),
                 "deck_name": row.get("deck_name"),
                 "task": row.get("task"),
-                "task_token": row.get("task_token") or f"{TASK_TOKEN}{row.get('task')}",
+                "task_token": row.get("task_token") or f"{TASK_TOKEN_PREFIX}{row.get('task')}",
                 "task_json": task_json,
                 "task_cbor_hex": bundle.get("task_cbor_hex"),
                 "cell": row.get("cell"),
@@ -355,7 +355,7 @@ def rows_from_episode(
                 "deck": b.get("deck"),
                 "deck_name": view.get("deck"),
                 "task": b.get("task"),
-                "task_token": f"{TASK_TOKEN}{b.get('task')}",
+                "task_token": f"{TASK_TOKEN_PREFIX}{b.get('task')}",
                 "task_json": task_json,
                 "task_cbor_hex": b.get("task_cbor_hex"),
                 "cell": t.get("cell") or (task_json or {}).get("cell"),

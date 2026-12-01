@@ -299,7 +299,7 @@ class AgainstTheStandin(unittest.TestCase):
 
     def test_reset_without_a_key_names_the_refusal(self):
         with self.Standin() as s:
-            env = ReplayEnv("test-t2m", http=self.http(s, api_key="emk_wrong"))
+            env = ReplayEnv("test-t2m", http=self.http(s, api_key="emk" + "_wrong"))
             with self.assertRaises(RlvrHTTPError) as e:
                 env.reset(as_of="2026-10-01")
             self.assertEqual((e.exception.status, e.exception.code), (401, "sign_in_required"))

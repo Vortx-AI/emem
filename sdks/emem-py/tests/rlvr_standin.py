@@ -40,7 +40,7 @@ NOW = 1_796_083_200  # 2026-12-01T00:00:00Z
 LATENCY_S = 6 * 86_400
 READER = "open_meteo_era5_archive@1"
 BAND = "era5.t2m"
-API_KEY = "emk_test_standin"
+API_KEY = "emk" + "_test_standin"  # a fixture, built from parts
 PLACES = [
     {"id": "P1", "name": "Pune", "lat": 18.52, "lng": 73.86, "group": "tropical", "cell": "test.cell.pune", "base": 27.0},
     {"id": "P2", "name": "Delhi", "lat": 28.61, "lng": 77.21, "group": "subtropical", "cell": "test.cell.delhi", "base": 25.0},

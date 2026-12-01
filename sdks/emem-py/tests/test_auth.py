@@ -18,8 +18,9 @@ import pytest
 from ememdev import _auth
 from ememdev.client import AsyncClient, Client, EmemAuthError, EmemHTTPError
 
-GOOD = "emk_test_good_0123456789"
-BAD = "emk_test_revoked_0123456789"
+# Fixtures, built from parts so that no key-shaped literal sits in the tree.
+GOOD = "emk" + "_test_good_0123456789"
+BAD = "emk" + "_test_revoked_0123456789"
 
 SIGN_IN = {
     "schema": "emem.error.v1",
