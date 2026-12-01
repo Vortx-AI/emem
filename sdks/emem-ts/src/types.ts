@@ -8,8 +8,15 @@ export interface ClientOptions {
   timeoutMs?: number;
   /** Optional fetch implementation, e.g. for testing. Defaults to globalThis.fetch. */
   fetch?: typeof fetch;
-  /** Extra HTTP headers to merge into every request. */
+  /** Extra HTTP headers to merge into every request. An Authorization header here wins over `apiKey`. */
   headers?: Record<string, string>;
+  /**
+   * An emem API key, made at https://emem.dev/account/connect#keys. emem.dev
+   * needs one for most reads. Defaults to the `EMEM_API_KEY` env var where
+   * `process.env` exists; an empty string sends none. It is sent as
+   * `Authorization: Bearer` to `baseUrl` only.
+   */
+  apiKey?: string;
 }
 
 export interface LocateRequest {

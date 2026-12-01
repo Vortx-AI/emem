@@ -1,7 +1,7 @@
 {
   "name": "@vortxai/emem",
   "version": "2.4.7",
-  "description": "TypeScript client for emem: shared, verifiable memory for AI agents. One address per fact, one signature you can check. No key to read.",
+  "description": "TypeScript client for emem: shared, verifiable memory for AI agents. One address per fact, one signature you can check. emem.dev reads need an account key, sent from EMEM_API_KEY or the apiKey option.",
   "license": "Apache-2.0",
   "author": "Vortx AI Private Limited <avijeet@vortx.ai>",
   "homepage": "https://emem.dev",
@@ -50,6 +50,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test test/*.test.mjs",
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run clean && npm run build"
   },
