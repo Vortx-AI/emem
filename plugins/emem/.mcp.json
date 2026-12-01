@@ -1,8 +1,30 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "emem": {
-      "type": "http",
-      "url": "https://emem.dev/mcp/account"
+      "type": "streamable-http",
+      "url": "https://emem.dev/mcp/account",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": {
+              "mode": "dcr"
+            },
+            "authorizationUrl": "https://emem.dev/account/authorize",
+            "tokenUrl": "https://emem.dev/account/token",
+            "registrationUrl": "https://emem.dev/account/register",
+            "authorizationServerBase": "https://emem.dev/account",
+            "resource": "https://emem.dev/mcp/account",
+            "baseScopes": [
+              "memory.read",
+              "memory.write",
+              "share",
+              "offline_access"
+            ]
+          }
+        }
+      }
     }
   }
 }
