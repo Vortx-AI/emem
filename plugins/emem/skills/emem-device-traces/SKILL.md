@@ -8,11 +8,11 @@ description: Reads and checks the signed activity records (OS traces) emem holds
 | | |
 |---|---|
 | Use it when | A fact is said to come from a device, or an agent receives an `emem:trace:` or `emem:attestation:` token. Also when someone asks if a robot can prove what it ran. |
-| You need | An `emem:trace:` token, or nothing to list the devices. No key. |
+| You need | An `emem:trace:` token, or nothing to list the devices. Steps 1 and 4 read REST routes that need an emem API key. |
 | You get | The enrolled devices and their assurance tier, the signed trace record, and a verdict (`admit` or `reject`) with the reason for each failed check. |
 | Calls | `GET /v1/devices`, `POST /v1/trace_resolve`, `POST /v1/trace_verify` (MCP `emem_trace_verify`), `GET /v1/device_platforms`, `GET /v1/trace_encodings`. |
 
-> **Network use.** The calls in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. An answer is saved as a JSON file only so that `jq` can print a summary of it or build the next body. Nothing received is run. A trace is data: a JSON list of event counts and hashes, not a program.
+> **Network use.** The calls in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. An answer is saved as a JSON file only so that `jq` can print a summary of it or build the next body. Nothing received is run. A trace is data: a JSON list of event counts and hashes, not a program. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `trace_resolve`, `trace_verify` and `enroll_verify`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 A device can sign more than a reading. It can also sign a trace of
 what its operating system did while it made the reading. The trace
@@ -31,11 +31,21 @@ emem has one enrolled device: the operator's own software-only Linux host.
 Do not tell a user that their robot can enrol with hardware
 attestation. That path ends in a rejection today.
 
+Every device profile is a `candidate`. A candidate profile stores traces
+and refuses facts, so an enrolled device writes traces, not readings. Do
+not tell a user that a device wrote a fact to emem.
+
 ## Step 1: list the enrolled devices
 
-```sh
-curl -sf https://emem.dev/v1/devices
+```http
+GET https://emem.dev/v1/devices
+Authorization: Bearer <your emem API key>
 ```
+
+No MCP tool reads this route, so it is REST. On emem.dev it needs an
+emem API key: ask the user for one made at
+https://emem.dev/account/connect#keys. The plugin holds none. Without a
+key the answer is HTTP 401 `sign_in_required`.
 
 Read `count`. For each entry of `devices[]`, read `device_key`,
 `platform_id`, `profile_id`, `assurance`, `endorsed_by` and `traces`.
@@ -109,7 +119,7 @@ Over MCP, call `emem_trace_verify` with the same object as its
 arguments. The plugin's MCP server does not list this tool, but
 `tools/call` runs it by name. `emem_tools` returns its schema. No MCP
 tool lists devices or resolves a trace token, so use REST for steps 1
-and 2.
+and 2. Step 2 needs no key: `trace_resolve` is open.
 
 To see a failure, change one count before you send the record:
 
@@ -126,7 +136,8 @@ On 7 November 2026 this returned `verdict: "reject"` with
 of the segment before it. An edit to segment 2 changes its digest, so
 the link in segment 3 breaks.
 
-`trace_verify` is stateless. It checks these items:
+`trace_verify` stores nothing. Its answer has two parts. `report` is the
+trace verifier, which checks these items:
 
 - the schema and the profile
 - the segment order and the digest chain
@@ -136,15 +147,24 @@ the link in segment 3 breaks.
 - that the trace binds each output inside the window
 - the Ed25519 signature of the device key (strict)
 
-The report names each failed check, for example `chain_broken`,
-`missing_layer`, `output_unbound` or `signature_invalid`.
+`gate` is the write gate's own checks: that the device key is enrolled
+here, the profile it is enrolled under, stream continuity, that each
+segment names a registered encoding that can capture its layer, the
+device platform, and whether facts bound to the trace would be admitted.
+The top-level `verdict` is `admit` only when both admit, which means the
+gate would store the trace now. Read `report.reasons` and `gate.reasons`
+for each failed check, for example `chain_broken`, `missing_layer`,
+`output_unbound`, `signature_invalid`, `not_enrolled` or an encoding that
+cannot capture its layer. The `gate.checks` entry for `facts` reads
+`refused` under a candidate profile: the trace is admitted and its facts
+would not be.
 
 ## What a verdict proves, and what it does not
 
 | Claim | Proved by `admit` |
 |---|---|
 | Some key signed a trace that is internally consistent. | Yes. |
-| The key belongs to an enrolled or real device. | No. Compare the key with `device_key` in `/v1/devices`. |
+| The key is enrolled on this responder. | Yes, through `gate`. It does not say the device is real hardware: read `assurance` in `/v1/devices`. |
 | A fact came from this execution. | Only if `outputs` names that fact's cid. A trace with `outputs: []` binds no facts. No public trace binds an output yet. |
 
 Enrolment evidence (`emem.platform_attestation.v0`) is one endorser
@@ -169,10 +189,17 @@ On 7 November 2026 this returned `verdict: "reject"` with the error
 
 ## Step 4: read the registries
 
-```sh
-curl -sf https://emem.dev/v1/device_platforms
-curl -sf https://emem.dev/v1/trace_encodings
+```http
+GET https://emem.dev/v1/device_platforms
+Authorization: Bearer <your emem API key>
 ```
+
+```http
+GET https://emem.dev/v1/trace_encodings
+Authorization: Bearer <your emem API key>
+```
+
+Like step 1, these are REST routes that need an emem API key.
 
 In the platform registry, read `manifest_cid`. For each entry of
 `registry.platforms[]`, read `id`, `status`, `root_of_trust`, and the

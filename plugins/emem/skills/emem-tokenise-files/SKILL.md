@@ -12,7 +12,7 @@ description: Turns a file into signed, resolvable tokens with emem. Cuts the fil
 | You get | An `emem:tree:<file_cid>` token for the file, a `#row=<i>` token for each unit, and for each row its leaf, its audit path and the root. |
 | Calls | `POST /v1/tree/path` (the root over your rows), `emem_memory_create` (signed write), `GET /v1/tree/<file_cid>?row=<i>` (MCP `emem_tree`). For a unit at a public URL: `emem_range_hash`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the `/v1/tree` routes, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 > **Signed in.** `emem_files` does this for you. To keep a file on your machine, hash it there and send only the index (`action: index`), or import the note the offline encoder prints (`action: import`); emem signs the root and never receives the bytes. To let your agents read the text through emem, use `action: add`. Then `read` returns one section with its proof, and `search` finds sections. For a scanned page or a photo of text, `action: ocr` reads the text from the image and keeps it as a text file; the image is not kept, and OCR text can be wrong, so check it against the image. The steps below publish a tree in public under your own key, and need the publish scope.
 
@@ -38,10 +38,12 @@ path and returns `409 root_mismatch`.
 ## Step 1: cut the file and hash each unit
 
 This plugin does not build the index for you. It ships no code. You cut
-the file and hash each unit. The tokeniser on the home page at
-`https://emem.dev` does the same work in a browser. It has more
-cutters: code by definition, safetensors by tensor, zip and pptx by
-entry, and PDF by page. Its key stays in the browser.
+the file and hash each unit. Signed in, the Files page at
+`https://emem.dev/account/files` does the same work in a browser. It has
+more cutters: code by definition, safetensors and GGUF by tensor, zip
+files (Word, Excel, PowerPoint) by entry, and PDF by byte range, because a
+PDF page is not a byte range of the file. A file it hashes
+on the device stays on the device. The home page has no tokeniser.
 
 Any cut works, because the route reads only the rows. These rules let
 another agent cut the same file the same way:

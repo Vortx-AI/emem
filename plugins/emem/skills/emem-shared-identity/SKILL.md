@@ -1,6 +1,6 @@
 ---
 name: emem-shared-identity
-description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing: a field, a corridor, an asset, a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads are open; writing to the shared identity space needs a key and tier T3.
+description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing: a field, a corridor, an asset, a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads need an account on emem.dev; writing to the shared identity space needs a key and tier T3.
 ---
 
 # emem-shared-identity
@@ -12,7 +12,7 @@ description: Makes two agents refer to the same object. Finds an existing canoni
 | You get | Ranked candidate identities with their attribution, or one `emem:entity:<cid>` token. |
 | Calls | `emem_entity_resolve` (read), `emem_entity_link` and `emem_entity` (writes). REST: `/v1/entity/*`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key or credential. They read only local files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/entity/<entity_cid>`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 This skill covers the words half of referential drift. The values half
 is [`emem-referential-drift`](../emem-referential-drift/SKILL.md). That
@@ -176,9 +176,15 @@ need `T3_declared`.
 
 Ask the responder which tiers it computes:
 
-```sh
-curl -sf https://emem.dev/v1/enlist
+```http
+GET https://emem.dev/v1/enlist
+Authorization: Bearer <your emem API key>
 ```
+
+No MCP tool reads this route, so it is REST. On emem.dev it needs an
+emem API key: ask the user for one made at
+https://emem.dev/account/connect#keys. The plugin holds none. Without a
+key the answer is HTTP 401 `sign_in_required`.
 
 Read `computed_here`, and the `surface` and `min_tier` of each entry of
 `write_surfaces[]`.

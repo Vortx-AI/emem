@@ -8,11 +8,11 @@ description: Produces a signed, Annex II shaped Due Diligence Statement under th
 | | |
 |---|---|
 | Use it when | A supplier, importer or auditor asks if a plot of an EUDR commodity is deforestation-free, or needs per-cell evidence for an Article 12 record. |
-| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. No key. |
+| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. No key for the MCP tools; a REST call needs an API key. |
 | You get | A verdict for each plot and for the statement, a TRACES NT shaped envelope, one signed fact for each plot (or for each cell on the sampled method), and an Ed25519 receipt. |
 | Calls | `POST /v1/eudr_dds` (MCP `emem_eudr_dds`). To warm a cold plot first: `POST /v1/locate`, `POST /v1/recall`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key or credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, the schema and content by its cid, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 The endpoint tests each plot against the forest definition of the
 Regulation: 10 % canopy, 0.5 ha and 5 m. It returns a signed envelope

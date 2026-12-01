@@ -8,11 +8,11 @@ description: Prepares emem facts for use in research. A reviewer must know what 
 | | |
 |---|---|
 | Use it when | You cite emem values in a paper, report, thesis or dataset, or a reviewer asks how you got a figure. |
-| You need | A `cell64` and the bands you cite. No key. |
+| You need | A `cell64` and the bands you cite. No key for the MCP tools; a REST call needs an API key. |
 | You get | The fields that define each value, an estimand sentence for each band, and a methods and data-availability text with tokens. |
 | Calls | `emem_recall`, then `emem_change_attribution` if a value changed (MCP). Or `POST /v1/recall`, `GET /v1/materializers` and `POST /v1/change_attribution`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key or credential. They read only local files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except token resolution, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 A signed fact proves which responder served which bytes. It does not
 say which quantity those bytes estimate. A reviewer needs both: the

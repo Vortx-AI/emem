@@ -8,11 +8,11 @@ description: Turns a scanned document into signed, checkable evidence with emem.
 | | |
 |---|---|
 | Use it when | An agent must read fields from a residue lab report or a land record, and must show which image and text each field came from. |
-| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. No key. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
+| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. No key for the MCP tools; a REST call needs an API key. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
 | You get | The OCR text with a signed receipt, the parsed fields with a second signed receipt, and the line and byte offset of each value. |
 | Calls | `POST /v1/ocr` (MCP `emem_ocr`), `POST /v1/lab_report_parse`, `POST /v1/land_record_parse`, and `GET /.well-known/emem.json` for the published key. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key or credential. They read only the image or text that you give them, and responses that an earlier step saved.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only the image or text that you give them, and responses that an earlier step saved. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/.well-known/emem.json`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 Each call signs its output. A hash chains each call to the call before it:
 

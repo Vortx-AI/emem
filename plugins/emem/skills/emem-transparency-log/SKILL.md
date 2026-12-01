@@ -12,7 +12,7 @@ description: Audits emem's append-only transparency log, an RFC 6962 tree built 
 | You get | A signed tree head, an inclusion proof and a consistency proof as JSON, the witness counts, and the rules to check each proof offline. |
 | Calls | `GET /v1/log/*` (or the `emem_log_*` MCP tools). The checks run in your own code. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. Its REST routes answer without an account, so they need no key.
 
 A receipt proves that the responder signed some fact cids. It does not
 prove that the responder showed every reader the same history. The
@@ -196,6 +196,7 @@ three levels of independence:
 | `head_is_witnessed` | Any co-signature, including the node's own liveness canary. It is false when any entry came after the last co-signature. At 01:34 UTC on 7 November 2026 it was false: the freshest co-signature was 13 entries behind. |
 | `head_is_independently_witnessed`, `independent_witness_count` | Keys other than the node's own. Keys are free, so many fresh keys can raise this count. |
 | `head_is_witnessed_by_independent_operator`, `independent_operator_count` | Keys with fresh DNS or well-known evidence under a domain that is not the node's own. This count costs something to move. |
+| `operator_relation` (on each witness) | `same_operator`, `partner` or `unknown`, from a table the operator keeps. A domain shows who controls a key. It does not show that its operator is independent of emem. Read this field before you count a domain as a second party. |
 
 On 7 November 2026 at 02:33 UTC the log had 112 independent witness
 keys. Only one independent operator domain had fresh evidence:

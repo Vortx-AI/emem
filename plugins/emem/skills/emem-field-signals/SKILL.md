@@ -8,11 +8,11 @@ description: Answers agronomy questions about one farm field with signed evidenc
 | | |
 |---|---|
 | Use it when | The user asks about one farm field: its edges, a residue burn, the crop water use, or the look of the plot. |
-| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. No key. |
+| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. No key for the MCP tools; a REST call needs an API key. |
 | You get | Field polygons with a licence, a burn verdict, an evapotranspiration total in mm, or a PNG. The burn, water and series answers also give the fact cids that they used and a signed `receipt`. |
 | Calls | `POST /v1/field_boundaries`, `POST /v1/field_burn_scar`, `POST /v1/field_actual_et`, `GET /v1/scene.png`, `POST /v1/field_series`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key or credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 ## Pick the call
 

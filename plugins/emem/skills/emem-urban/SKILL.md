@@ -8,11 +8,11 @@ description: Answers urban-analysis questions with signed emem facts and says wh
 | | |
 |---|---|
 | Use it when | The user asks how built-up, dense, connected or lit a place is, compares districts, or needs an area total for roads or buildings. |
-| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). No key. |
+| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). No key for the MCP tools; a REST call needs an API key. |
 | You get | One signed fact for each band, each with an `emem:fact:` token and the source release. An area call also gives the sample size and the coverage fraction. |
 | Calls | `POST /v1/recall` (MCP `emem_recall`), `POST /v1/recall_polygon` (MCP `emem_recall_polygon`). |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key or credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/bands`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 emem answers for each cell. A cell is about 10 m across. Most urban
 sources are much coarser than that. Thus, for each urban number, first

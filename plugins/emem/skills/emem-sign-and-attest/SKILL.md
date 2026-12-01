@@ -12,13 +12,14 @@ description: Writes to emem with the agent's own Ed25519 key. It writes a signed
 | You get | A note at `/memories/by_attester/<pubkey8>/...` with an authorship block, or a derivation that returns an `emem:fact:` token. |
 | Calls | `signer_whoami`, `signer_sign_write`, `signer_sign_digest`, `emem_memory_create`, `emem_derive` (REST `POST /v1/derive`), `GET /v1/verifier_spec`, `GET /v1/enlist`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key or credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/verifier_spec`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 > **Signed in.** The plugin connects to `https://emem.dev/mcp/account`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
 
-Reading emem needs nothing. Writing needs one thing, and it is not an
-API key. It is an Ed25519 signature from your own key. Nobody issues
-the key, and nobody can revoke it. The responder sees only signatures.
+Reading emem through the plugin needs only your signed-in connection.
+Publishing under your own key needs one more thing: an Ed25519
+signature from your own key. Nobody issues that key, and nobody can
+revoke it. The responder sees only its signatures.
 
 Every write in this skill is public and permanent. The commands that
 this page shows as runnable are reads or local computations. The
@@ -37,7 +38,7 @@ not test with a temporary key. Nobody can take down a note that a
 discarded key signed. Test with your own key, under a path such as
 `.../scratch/`. Delete what you do not need.
 
-This plugin holds no key, reads no key and asks for no key. The
+This plugin holds no signing key and reads none. The
 optional `emem-signer` plugin from the same marketplace does the
 signing. Its
 [README](https://github.com/Vortx-AI/emem/tree/main/plugins/emem-signer#readme)
@@ -225,9 +226,15 @@ enums, absences, `trend` and `anomaly`.
 
 `GET /v1/enlist` gives the tiers:
 
-```sh
-curl -sf https://emem.dev/v1/enlist
+```http
+GET https://emem.dev/v1/enlist
+Authorization: Bearer <your emem API key>
 ```
+
+No MCP tool reads this route, so it is REST. On emem.dev it needs an
+emem API key: ask the user for one made at
+https://emem.dev/account/connect#keys. The plugin holds none. Without a
+key the answer is HTTP 401 `sign_in_required`.
 
 Read the `surface` and `min_tier` of each entry of `write_surfaces[]`.
 

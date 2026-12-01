@@ -8,11 +8,11 @@ description: Returns the top-K places most similar to a seed place by cosine ove
 | | |
 |---|---|
 | Use it when | The user asks for places that look like a seed place, for example "find cities like Bangalore". |
-| You need | A place name or a coordinate for the seed. No key. |
+| You need | A place name or a coordinate for the seed. No key for the MCP tools; a REST call needs an API key. |
 | You get | Up to `k` neighbour cells, each with a cosine `score`, a place label and a coordinate. You also get a signed `receipt` and an `interpretation` block. If the seed has no stored vector, you get `cid_not_found`. |
 | Calls | `emem_locate`, then `emem_find_similar`. Over REST: `POST /v1/locate`, then `POST /v1/find_similar`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key or credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 The skill runs a nearest-neighbour search over a stored 128-D
 embedding of surface texture. The embedding comes from Sentinel-1 SAR
