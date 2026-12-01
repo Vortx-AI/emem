@@ -184,6 +184,31 @@ def _real_token(tries: int = 3, wait_s: int = 20) -> tuple[str, str] | None:
     return None
 
 
+def _error_text(r: dict) -> str:
+    return " ".join(c.get("text", "") for c in (r.get("content") or []) if isinstance(c, dict))
+
+
+def _upstream_failed(r: dict) -> bool:
+    """An isError result whose cause is the tool's upstream source, not the tool.
+
+    A fresh node reads every source live. On CI that read runs from shared runner
+    addresses, which a free upstream tier can throttle for a whole day; the
+    server says so with the typed `source_fetch_failed` code.
+    """
+    return bool(r.get("isError")) and "source_fetch_failed" in _error_text(r)
+
+
+def _call_with_retry(name: str, args: dict, tries: int = 3, wait_s: int = 20) -> dict:
+    """Retry a call only while its upstream source is what fails."""
+    r = _rpc("tools/call", {"name": name, "arguments": args})["result"]
+    for _ in range(tries - 1):
+        if not _upstream_failed(r):
+            break
+        time.sleep(wait_s)
+        r = _rpc("tools/call", {"name": name, "arguments": args})["result"]
+    return r
+
+
 def main() -> int:
     check = "--check" in sys.argv
     try:
@@ -240,6 +265,7 @@ def main() -> int:
         ARGS.pop("fetch", None)
 
     problems: list[str] = []
+    unchecked: list[str] = []
     # A fixture for a tool that no longer declares a schema is a decision about
     # a file nobody can look at: it stops being exercised and stops being read,
     # and the next person takes its presence as evidence the tool is covered.
@@ -261,13 +287,18 @@ def main() -> int:
                             f"success-path call for it, so the promise is unverified")
             continue
         try:
-            r = _rpc("tools/call", {"name": name, "arguments": args})["result"]
+            r = _call_with_retry(name, args)
         except Exception as e:
             problems.append(f"{name}{label}: call failed: {str(e)[:80]}")
             continue
+        if _upstream_failed(r):
+            # Not a schema verdict either way: the success path never ran. Printed, not hidden.
+            unchecked.append(f"{name}{label}: its upstream source failed on every try: "
+                             f"{_error_text(r)[:200]}")
+            continue
         if r.get("isError"):
-            problems.append(f"{name}{label}: test call returned isError; fix the args in "
-                            f"this script so the SUCCESS path is what gets checked")
+            problems.append(f"{name}{label}: test call returned isError ({_error_text(r)[:160]}); "
+                            f"fix the args in this script so the SUCCESS path is what gets checked")
             continue
         size = _result_bytes(r)
         if size > BUDGET:
@@ -289,6 +320,13 @@ def main() -> int:
             problems.append(f"{name}{label}: structuredContent violates its own schema "
                             f"at {where or '(root)'}: {e.message[:90]}")
 
+    if unchecked:
+        print("\nNOT CHECKED (the upstream source failed, so the success path never ran):")
+        for u in unchecked:
+            print(f"  ? {u}")
+    # An upstream outage excuses one tool, not the gate: past that, nothing much was checked.
+    if len(unchecked) > 1:
+        problems.append(f"{len(unchecked)} tools could not be checked because their upstream failed")
     if problems:
         print("\nVIOLATIONS:")
         for p in problems:
