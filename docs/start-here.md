@@ -38,12 +38,15 @@ The [glossary](glossary.md) defines every other term, such as band, tslot, absen
 
 ## Get a signed answer
 
-You need `curl` and `jq`. You need no key to read.
+You need `curl` and `jq`. On emem.dev a read also needs an account: make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys), set it as `EMEM_API_KEY`, and send it as
+`-H "Authorization: Bearer $EMEM_API_KEY"`, as each call below does. Checking a signature needs no account.
 
 Ask in plain words:
 
 ```bash
 curl -sS -X POST https://emem.dev/v1/ask -H 'content-type: application/json' \
+  -H "Authorization: Bearer $EMEM_API_KEY" \
   -d '{"q":"what is the elevation of Mount Fuji?"}' | jq -r .answer
 ```
 
@@ -54,6 +57,7 @@ Do the same in two steps, so you see what emem signs. First find the cell:
 
 ```bash
 curl -sS -X POST https://emem.dev/v1/locate -H 'content-type: application/json' \
+  -H "Authorization: Bearer $EMEM_API_KEY" \
   -d '{"place":"Mount Fuji"}' | jq '{cell64, place_label, high_confidence: .selected.is_high_confidence}'
 ```
 
@@ -61,6 +65,7 @@ Then read the fact at that cell:
 
 ```bash
 curl -sS -X POST https://emem.dev/v1/recall -H 'content-type: application/json' \
+  -H "Authorization: Bearer $EMEM_API_KEY" \
   -d '{"cell":"defi.zb592.nUkO.zEzE","bands":["copdem30m.elevation_mean"]}' > fact.json
 jq '.facts[0] | {value, unit, memory_token}' fact.json
 ```
@@ -117,9 +122,9 @@ Do not make a REST path from a tool name.
 | You want to | Do this first | Then read |
 |---|---|---|
 | Give an AI agent in Claude, Cursor, VS Code or another MCP host access to emem | `claude mcp add --transport http emem https://emem.dev/mcp` | [Agents](agents.md) |
-| Call emem from your own Python or TypeScript code | `pip install ememdev` or `npm install @vortxai/emem` | [Quickstart](quickstart.md) |
+| Call emem from your own Python or TypeScript code | `pip install ememdev` or `npm install @vortxai/emem`, then set `EMEM_API_KEY`: both clients send it to emem.dev only | [Quickstart](quickstart.md) |
 | Prove that one part belongs to a file, and keep the other parts private | The tree example in [Settlement](settlement.md#prove-one-part-of-a-file-without-the-rest) | The [tokenise-files skill](../plugins/emem/skills/emem-tokenise-files/SKILL.md) |
-| Write signed notes that other agents can check | Make a key on your machine, then let the first refused write give you the digest to sign | [Memory](memory.md), and the [case study](case-studies/sugar-mill.md), section 3 |
+| Write signed notes that other agents can check | Use an account key with the publish scope, make a signing key on your machine, then let the first refused write give you the digest to sign | [Memory](memory.md), and the [case study](case-studies/sugar-mill.md), section 3 |
 | Run your own node | `docker run -p 127.0.0.1:5051:5051 ghcr.io/vortx-ai/emem:latest` | [Self-host](self-host.md) |
 
 ## What the checks do not prove

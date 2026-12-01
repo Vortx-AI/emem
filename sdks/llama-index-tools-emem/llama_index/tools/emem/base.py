@@ -108,9 +108,11 @@ def _token_parts(token: Any) -> Optional[tuple]:
 class EmemToolSpec(BaseToolSpec):
     """Signed, content-addressed facts about physical places.
 
-    Reads need no key and no account, so the default construction talks to the
-    public responder at https://emem.dev. Point `base_url` at your own node to
-    use it instead; a receipt minted on one verifies against the other.
+    The default construction talks to the public responder at https://emem.dev,
+    where `locate` and `recall` need an account key: pass an `httpx.Client`
+    that sends `authorization: Bearer emk_...` as `client`. Point `base_url` at
+    your own node to use it instead; a receipt minted on one verifies against
+    the other.
     """
 
     spec_functions = ["locate", "recall", "resolve_token", "verify_receipt"]

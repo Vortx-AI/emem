@@ -2,8 +2,10 @@
 
 `llama-index-tools-emem` gives a LlamaIndex agent four tools over the
 [emem.dev](https://emem.dev) Earth memory protocol. Use it when a LlamaIndex
-agent must read signed facts about a place and cite them. Reads need no key
-and no account.
+agent must read signed facts about a place and cite them. On emem.dev,
+`locate` and `recall` need an account key: pass
+`client=httpx.Client(headers={"authorization": "Bearer emk_..."})`.
+`resolve_token` and `verify_receipt` need no account.
 
 The package is not on PyPI (checked on 7 November 2026). Install it from the
 repository:

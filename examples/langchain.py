@@ -4,10 +4,15 @@ Copy this file next to your agent code as `langchain_emem.py`. Do not keep
 the name `langchain.py`: it would shadow the `langchain` package. The nine
 tools wrap the emem REST API with the LangChain `@tool` decorator. Any
 LangChain or LangGraph agent can call them. The hosted responder at
-https://emem.dev uses HTTPS only. Reads need no key.
+https://emem.dev uses HTTPS only. On emem.dev a read needs an account key:
+make one at https://emem.dev/account/connect#keys and set EMEM_API_KEY. The tools send it as
+`Authorization: Bearer` on the POST routes, to EMEM_URL only. The two GET
+routes (bands, agent card) answer without an account. A node you run from
+the emem repository has no accounts and needs no key.
 
 Install (langchain-openai is for the model in the usage example):
     pip install langchain langchain-core requests langchain-openai
+    export EMEM_API_KEY=emk_...   # your emem key
 
 Usage:
     from langchain_emem import emem_tools
@@ -30,9 +35,15 @@ from langchain_core.tools import tool
 
 EMEM = os.environ.get("EMEM_URL", "https://emem.dev")
 TIMEOUT = 30
+# Every request here goes to EMEM, so the key reaches no other host.
+_KEY = os.environ.get("EMEM_API_KEY", "").strip()
+HEADERS = {"Authorization": f"Bearer {_KEY}"} if _KEY else {}
 
 def _post(path: str, body: dict[str, Any]) -> dict[str, Any]:
-    r = requests.post(f"{EMEM}{path}", json=body, timeout=TIMEOUT)
+    r = requests.post(f"{EMEM}{path}", json=body, headers=HEADERS, timeout=TIMEOUT)
+    if r.status_code == 401:
+        raise RuntimeError(f"{path} needs an emem account: make an API key at "
+                           "https://emem.dev/account/connect#keys and set EMEM_API_KEY")
     r.raise_for_status()
     return r.json()
 

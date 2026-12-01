@@ -1,9 +1,13 @@
 # Connect an agent runtime to emem
 
 emem is a Streamable HTTP MCP server at `https://emem.dev/mcp`. Any MCP host can use it as a long-term memory for
-facts about places. You need no SDK, no API key and no account to read. The same handlers also answer plain REST,
-described at `/openapi.json`. To use your own node, start it with [Self-host](self-host.md) and change the
-URL in each config.
+facts about places. You need no SDK. On emem.dev every MCP endpoint and every REST data read needs an emem
+account: OAuth from the host, or an API key sent as `Authorization: Bearer emk_...`, made at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys). The receipt verifier, token resolution, content by its content id and the
+transparency log answer with no account. The same handlers also answer plain REST, described at `/openapi.json`.
+The `curl` examples on this page read the key from `EMEM_API_KEY`. To use your own node, start it with
+[Self-host](self-host.md) and change the URL in each config. A node you run from this repository has no accounts
+and needs no key.
 
 This page gives the smallest config for each runtime and a link to a runnable example in `examples/`. Then it shows
 the calls an agent makes after it connects. The requests and responses on this page ran on emem.dev on 7 November
@@ -27,6 +31,12 @@ For a host with native Streamable HTTP, the config has one entry:
 ```
 
 `"type": "http"` is the MCP name of the Streamable HTTP transport. The URL itself is HTTPS.
+
+Every MCP endpoint on emem.dev needs a signed-in emem account. A host that supports MCP authorization signs in on
+its first call: the HTTP 401 names `https://emem.dev/.well-known/oauth-protected-resource/mcp`, the host opens the
+emem sign-in page, and the person chooses on the consent page what the host may do. Any other host sends an API key
+from [emem.dev/account/connect](https://emem.dev/account/connect#keys) as `Authorization: Bearer emk_...`, for example with
+`"headers": {"Authorization": "Bearer emk_..."}` in the entry. Hosts differ in whether they read that field.
 
 `/mcp` advertises the 18 core tools in `tools/list`, so the host registers about 75 KB of descriptors
 rather than about 345 KB for all 120. The first size is from 7 November 2026 and the second from 14 November
@@ -80,25 +90,25 @@ Older hosts speak stdio only. Use the `mcp-remote` bridge:
 
 | Runtime | Surface | Auth | Example |
 |---|---|---|---|
-| Claude Code | MCP (`http`) | none | [`examples/claude-code.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/claude-code.mcp.json) |
-| Claude Desktop | MCP (custom connector) | none | Go to Settings, then Connectors, then Add custom connector, and enter `https://emem.dev/mcp`. The config file starts stdio servers only. For a file, use the `mcp-remote` bridge in [`examples/claude-desktop.json`](https://github.com/Vortx-AI/emem/blob/main/examples/claude-desktop.json). |
-| Cursor 0.42 and later | MCP (`url` only) | none | [`examples/cursor.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/cursor.mcp.json) |
-| Cline (VS Code) | MCP (`streamableHttp`) | none | [`examples/cline.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/cline.mcp.json). Keep `"type": "streamableHttp"`. Without it Cline uses legacy SSE. A `GET /mcp` that asks for `text/event-stream` returns 405, because the server offers no SSE stream. A plain `GET /mcp` returns a discovery document. |
-| Gemini CLI | extension install | none | Run `gemini extensions install https://github.com/Vortx-AI/emem`. It reads [`gemini-extension.json`](https://github.com/Vortx-AI/emem/blob/main/gemini-extension.json) at the repository root. |
-| OpenAI Custom GPT Action | OpenAPI 3.1 | none | Steps below. [`examples/openai-gpt-action.json`](https://github.com/Vortx-AI/emem/blob/main/examples/openai-gpt-action.json) holds the setup URLs and the GPT instructions text. It is not an OpenAPI document. |
-| LangChain | MCP through an adapter | none | [`examples/langchain/`](https://github.com/Vortx-AI/emem/tree/main/examples/langchain) |
-| LlamaIndex | MCP through an adapter | none | [`examples/llamaindex/`](https://github.com/Vortx-AI/emem/tree/main/examples/llamaindex) |
-| AutoGen | MCP tool | none | [`examples/autogen/`](https://github.com/Vortx-AI/emem/tree/main/examples/autogen) |
-| CrewAI | MCP tool | none | [`examples/crewai/`](https://github.com/Vortx-AI/emem/tree/main/examples/crewai) |
-| Semantic Kernel | MCP tool | none | [`examples/semantic-kernel/`](https://github.com/Vortx-AI/emem/tree/main/examples/semantic-kernel) |
-| Mastra (TypeScript) | MCP tool | none | [`examples/mastra/`](https://github.com/Vortx-AI/emem/tree/main/examples/mastra) |
-| Agno | MCP tool | none | [`examples/agno/`](https://github.com/Vortx-AI/emem/tree/main/examples/agno) |
-| Pydantic AI | MCP tool | none | No example yet. Use the standard MCP client config with `https://emem.dev/mcp`. |
-| Dify | MCP (`http`) | none | No example yet. Add `https://emem.dev/mcp` as an MCP server in the tool settings of the workspace. |
-| OpenAI Codex | MCP | none | No example yet. Use native Streamable HTTP if the build has it, or the `mcp-remote` bridge. |
-| Any stdio-only host | `mcp-remote` | none | The bridge config above. |
-| Plain REST | `POST /v1/*` | none | The quick reference in [`docs/agents.md`](agents.md). |
-| Any runtime, as a guardrail | `POST /v1/guard/verdict` | none | [Check a draft before you publish it](#check-a-draft-before-you-publish-it) |
+| Claude Code | MCP (`http`) | emem account | [`examples/claude-code.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/claude-code.mcp.json) |
+| Claude Desktop | MCP (custom connector) | emem account | Go to Settings, then Connectors, then Add custom connector, and enter `https://emem.dev/mcp`. The config file starts stdio servers only. For a file, use the `mcp-remote` bridge in [`examples/claude-desktop.json`](https://github.com/Vortx-AI/emem/blob/main/examples/claude-desktop.json). |
+| Cursor 0.42 and later | MCP (`url` only) | emem account | [`examples/cursor.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/cursor.mcp.json) |
+| Cline (VS Code) | MCP (`streamableHttp`) | emem account | [`examples/cline.mcp.json`](https://github.com/Vortx-AI/emem/blob/main/examples/cline.mcp.json). Keep `"type": "streamableHttp"`. Without it Cline uses legacy SSE. A `GET /mcp` that asks for `text/event-stream` returns 405, because the server offers no SSE stream. A plain `GET /mcp` returns a discovery document. |
+| Gemini CLI | extension install | emem account | Run `gemini extensions install https://github.com/Vortx-AI/emem`. It reads [`gemini-extension.json`](https://github.com/Vortx-AI/emem/blob/main/gemini-extension.json) at the repository root. |
+| OpenAI Custom GPT Action | OpenAPI 3.1 | API key (Bearer) | Steps below. [`examples/openai-gpt-action.json`](https://github.com/Vortx-AI/emem/blob/main/examples/openai-gpt-action.json) holds the setup URLs and the GPT instructions text. It is not an OpenAPI document. |
+| LangChain | MCP through an adapter | emem account | [`examples/langchain/`](https://github.com/Vortx-AI/emem/tree/main/examples/langchain) |
+| LlamaIndex | MCP through an adapter | emem account | [`examples/llamaindex/`](https://github.com/Vortx-AI/emem/tree/main/examples/llamaindex) |
+| AutoGen | MCP tool | emem account | [`examples/autogen/`](https://github.com/Vortx-AI/emem/tree/main/examples/autogen) |
+| CrewAI | MCP tool | emem account | [`examples/crewai/`](https://github.com/Vortx-AI/emem/tree/main/examples/crewai) |
+| Semantic Kernel | MCP tool | emem account | [`examples/semantic-kernel/`](https://github.com/Vortx-AI/emem/tree/main/examples/semantic-kernel) |
+| Mastra (TypeScript) | MCP tool | emem account | [`examples/mastra/`](https://github.com/Vortx-AI/emem/tree/main/examples/mastra) |
+| Agno | MCP tool | emem account | [`examples/agno/`](https://github.com/Vortx-AI/emem/tree/main/examples/agno) |
+| Pydantic AI | MCP tool | emem account | No example yet. Use the standard MCP client config with `https://emem.dev/mcp`. |
+| Dify | MCP (`http`) | emem account | No example yet. Add `https://emem.dev/mcp` as an MCP server in the tool settings of the workspace. |
+| OpenAI Codex | MCP | emem account | No example yet. Use native Streamable HTTP if the build has it, or the `mcp-remote` bridge. |
+| Any stdio-only host | `mcp-remote` | emem account | The bridge config above. |
+| Plain REST | `POST /v1/*` | API key (Bearer) | The quick reference in [`docs/agents.md`](agents.md). |
+| Any runtime, as a guardrail | `POST /v1/guard/verdict` | API key (Bearer) | [Check a draft before you publish it](#check-a-draft-before-you-publish-it) |
 
 For a Custom GPT, import `https://emem.dev/openapi.action.json`, not `/openapi.json`. On 7 November 2026 the full
 document was 405,695 bytes and the action document was 126,810 bytes. A Custom GPT cannot hold the full document.
@@ -109,19 +119,24 @@ this page:
 
 1. In the GPT builder, open Actions and select Add.
 2. Select Import from URL and enter `https://emem.dev/openapi.action.json`.
-3. Set Authentication to None.
+3. Set Authentication to API Key, Auth Type Bearer, and paste an emem API key made at
+   [emem.dev/account/connect](https://emem.dev/account/connect#keys). The action document marks each operation that needs it with the bearer
+   scheme `emem_account`; the verifier and token resolution are open.
 4. Set the privacy policy URL to `https://emem.dev/privacy`.
 5. Paste the `custom_gpt_instructions` text from the example file into the GPT instructions.
 
 The instructions text tells the model which tool to call and to cite emem tokens. It has 3,108 characters.
 
-A host that has no row here reaches the same 120 tools at the same URL. The rows are the runtimes with a checked-in
-example or a known config.
+A host that has no row here reaches the same tools at the same URL, after the same sign-in. The rows are the
+runtimes with a checked-in example or a known config.
 
 ### Run a framework example
 
 Each framework folder has a README and one script. The script connects over Streamable HTTP and asks one question
-about a place. emem needs no key, but each script uses an OpenAI model, so set `OPENAI_API_KEY` first.
+about a place. Each script uses an OpenAI model, so set `OPENAI_API_KEY` first. The scripts send no emem
+credential, because they were written when MCP needed none. Against emem.dev, where every MCP endpoint needs a
+signed-in account, add `Authorization: Bearer <your emem API key>` to the headers of the MCP client in the script,
+or point `EMEM_MCP_URL` at a node you run from this repository, which has no accounts.
 
 ```bash
 cd examples/langchain
@@ -163,7 +178,8 @@ Set `EMEM_MCP_URL` to point a script at your own node (see
 
 To use REST instead of MCP, `examples/langchain.py` wraps nine routes as LangChain tools and `examples/llamaindex.py`
 wraps six as LlamaIndex tools. Copy `langchain.py` to a new name, such as `langchain_emem.py`, before you import it.
-The name `langchain.py` hides the `langchain` package. Set `EMEM_URL` to use a node other than emem.dev.
+The name `langchain.py` hides the `langchain` package. Both send `EMEM_API_KEY` as a bearer token when it is
+set. Set `EMEM_URL` to use a node other than emem.dev.
 
 ### Timeouts and retries
 
@@ -234,6 +250,7 @@ The old prefixes `memt:`, `memb:` and `meme:` still resolve.
 ```bash
 curl -sX POST https://emem.dev/v1/memory_token \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{
     "cell":     "defi.zb4d7.ze56c.zf24c",
     "fact_cid": "4qakixs4xcax3bm2ntlw6ue47bvg4ry5wwa7oog4h6kfp7lvk5ma"
@@ -323,6 +340,7 @@ over all the citations of a finished task as one token.
 ```bash
 curl -sX POST https://emem.dev/v1/memory_bundle \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{
     "triples": [
       {"cell":"defi.zb4d7.ze56c.zf24c","band":"copdem30m.elevation_mean"},
@@ -353,6 +371,7 @@ says which slots have a measured value, a signed absence, or no value yet.
 ```bash
 curl -sX POST https://emem.dev/v1/state \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"cell":"Colaba, Mumbai","view":"cube"}'
 ```
 
@@ -499,6 +518,7 @@ can then repeat an old query and get the same answer.
 ```bash
 curl -sX POST https://emem.dev/v1/recall \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"cell":"defi.zb4d7.ze56c.zf24c","bands":["copdem30m.elevation_mean"],"as_of_signed_at":"2026-05-01T00:00:00Z"}' \
   | jq '.receipt.as_of'
 # {"transaction_time":"2026-05-01T00:00:00Z"}
@@ -518,7 +538,8 @@ vendor.
 | Advise | `POST https://emem.dev/v1/guard/verdict`, or the MCP tool `emem_guard_verdict` (core tier) | Nobody. emem.dev answers what a guard would say over its own data, and blocks nothing. |
 | Enforce | Your own `emem-guard` node | You. It makes its own signing key and adds every verdict to a log that anyone can audit offline. |
 
-To get the setup steps for your own node, run `curl -s https://emem.dev/v1/guard/selfhost | jq -r .skill`, or call
+To get the setup steps for your own node, run
+`curl -s -H "authorization: Bearer $EMEM_API_KEY" https://emem.dev/v1/guard/selfhost | jq -r .skill`, or call
 the MCP tool `emem_guard_selfhost`.
 
 ### Send the body your framework already has
@@ -529,6 +550,7 @@ The `?shape=` parameter accepts the payload of your framework as it is.
 # Any HTTP client.
 curl -sS -X POST https://emem.dev/v1/guard/verdict \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"texts":["Canopy height in Sumatra reached 31 m on 2026-08-05."]}'
 ```
 
@@ -563,6 +585,7 @@ if (!v.allow) return v.result;
 # An OPA-compatible policy client, or Envoy external authorization.
 curl -sS -X POST 'https://emem.dev/v1/guard/verdict?shape=policy' \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"input":{"prompt":"...","tool":"publish"}}'
 # -> {"result":{"allow":true,"deny":[],"verdict":{...}},"advisory":true,...}
 ```
@@ -578,6 +601,7 @@ cites the South Mumbai elevation token but writes 50 m. The signed value is 10 m
 ```bash
 curl -sS -X POST https://emem.dev/v1/guard/verdict \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -d '{"texts":["South Mumbai elevation is 50 m (emem:fact:defi.zb4d7.ze56c.zf24c:4qakixs4xcax3bm2ntlw6ue47bvg4ry5wwa7oog4h6kfp7lvk5ma)."]}' \
   | jq '{action, code, fix, checked, reason}'
 ```
