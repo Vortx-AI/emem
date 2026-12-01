@@ -24,7 +24,7 @@
   "interface": {
     "displayName": "emem",
     "shortDescription": "Signed Earth facts and shared memory that another agent can verify offline.",
-    "longDescription": "emem gives every place one address (a cell64) and every observation one signed fact. Agents recall satellite, weather, elevation, soil and land-cover facts with Ed25519 receipts, cite them with tokens, and write their own signed notes. A second agent checks any fact, note or receipt offline, without trusting the first. Reads need no key.",
+    "longDescription": "emem gives every place one address (a cell64) and every observation one signed fact. Agents recall satellite, weather, elevation, soil and land-cover facts with Ed25519 receipts, cite them with tokens, and write their own signed notes. A second agent checks any fact, note or receipt offline, without trusting the first. You sign in with an emem account when you connect.",
     "developerName": "Vortx AI",
     "category": "Research",
     "capabilities": [
