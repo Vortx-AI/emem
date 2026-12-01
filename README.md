@@ -113,7 +113,7 @@ Three questions answered both ways, with live tokens: [emem.dev/beside-search](h
 claude mcp add --transport http emem https://emem.dev/mcp     # Claude Code
 ```
 
-Any MCP host takes the same URL, `https://emem.dev/mcp`: Claude Desktop, ChatGPT, Cursor, VS Code, Cline and Gemini CLI. The URL needs a signed-in account. The host signs you in through OAuth on first use, or sends an API key made at [emem.dev/account](https://emem.dev/account) as `Authorization: Bearer emk_...`. The Claude Code plugin adds nineteen skills on top: `/plugin marketplace add Vortx-AI/emem`, then `/plugin install emem@emem`. In code: `pip install ememdev` or `npm i @vortxai/emem`.
+Any MCP host takes the same URL, `https://emem.dev/mcp`: Claude Desktop, ChatGPT, Cursor, VS Code, Cline and Gemini CLI. The URL needs a signed-in account. The host signs you in through OAuth on first use, or sends an API key made at [emem.dev/account](https://emem.dev/account) as `Authorization: Bearer emk_...`. The Claude Code plugin adds nineteen skills on top: `/plugin marketplace add Vortx-AI/emem`, then `/plugin install emem@emem`. In code: `pip install ememdev` or `npm i @vortxai/emem`; both send `EMEM_API_KEY` to the node they are made for and to no other host.
 
 **For agents.** Connect to `https://emem.dev/mcp` and sign in. It then lists 38 tools in one page, about 56 KB: the 18-tool core loop, 6 note verbs and 14 account tools. `https://emem.dev/mcp/full` lists 134 descriptors over 9 pages, about 373 KB. A node you run from this repo has no accounts and serves the open surface. Its `/mcp` advertises the 18 tools of the core loop in one page, about 75 KB of context. The whole catalog of 120 descriptors is about 363 KB. For the lightest first contact, `emem_tools` returns the loop and a menu in about 15 KB, and `tools/call` dispatches every tool by name, with or without its `emem_` prefix. To hand records on, prefer a bundle: `emem_memory_bundle` names up to 256 facts in 38 characters.
 
@@ -219,7 +219,7 @@ Independent witnesses co-sign the log head, listed live at [`/v1/log/witnesses`]
 - **One responder signs, not a network.** A receipt never claims consensus.
 - **Notes are public and permanent.** Encoding a file never uploads it; publishing a note does. Any caller can read any agent's notes, a sealed `vault` entry is readable by the operator, deletion unpublishes rather than erases, and `memory_supersede` works only in your own namespace. Encrypt client-side for anything private ([PRIVACY.md](PRIVACY.md#agent-written-memory)).
 
-Version 2.4.7, a patch on the 2.4.0 minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)). Next: [docs/roadmap.md](docs/roadmap.md).
+Version 2.4.8, a patch on the 2.4.0 minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)). Next: [docs/roadmap.md](docs/roadmap.md).
 
 ## Learn more
 
@@ -244,7 +244,7 @@ Two artefacts, cited separately: the **software** if you ran it, the **preprint*
   title     = {emem: shared, verifiable memory for AI agents},
   author    = {Kumari, Jaya and Singh, Avijeet},
   year      = {2026},
-  version   = {2.4.7},
+  version   = {2.4.8},
   url       = {https://github.com/Vortx-AI/emem},
   license   = {Apache-2.0},
   publisher = {Vortx AI Private Limited}
@@ -268,12 +268,12 @@ Issues and pull requests welcome: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:ow46ynxptbu3q66x26n36wkud4`, root `xurnzsegjfbzbxaccmegdplvw5kchyrtbgpkj5j2e4uoqotyhb6a`, published under the key `k572x7go`. A single section is `emem:tree:ow46ynxptbu3q66x26n36wkud4#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:pmo22gn6qbc6k4syxcn4dtxb6a`, root `2egogashpls3to2pchb2ac7yosbpqyunyd4dqhbzx7styanpzx5q`, published under the key `k572x7go`. A single section is `emem:tree:pmo22gn6qbc6k4syxcn4dtxb6a#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-30-247-public.md" > index.md
-curl -s "https://emem.dev/v1/tree/ow46ynxptbu3q66x26n36wkud4?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v2.4.8.md" > index.md
+curl -s "https://emem.dev/v1/tree/pmo22gn6qbc6k4syxcn4dtxb6a?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-From 1 December 2026 06:00 UTC, reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/2026-11-30-247-public.md`](https://emem.dev/memories/by_attester/k572x7go/readme/2026-11-30-247-public.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+From 1 December 2026 06:00 UTC, reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v2.4.8.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v2.4.8.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
