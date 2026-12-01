@@ -20,8 +20,8 @@ authors:
 repository-code: "https://github.com/Vortx-AI/emem"
 url: "https://emem.dev"
 license: Apache-2.0
-version: 2.4.7
-date-released: 2026-11-30
+version: 2.4.8
+date-released: 2026-12-01
 keywords:
   - verifiable-memory
   - content-addressing

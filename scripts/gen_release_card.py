@@ -117,13 +117,13 @@ def build():
     s.text(78, 274, "verifiable memory for", 25, M.INK, font=M.MONO)
     s.text(78, 308, "agents and machines.", 25, M.INK, font=M.MONO)
 
-    s.text(78, 366, "+ field outlines: net areas, pixel support", 15, M.INK_SOFT, font=M.MONO)
-    s.text(78, 392, "+ whole-plot EUDR checks in one call", 15, M.INK_SOFT, font=M.MONO)
-    s.text(78, 418, "\u00b7 log repair with a signed erratum", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 366, "+ SDKs send EMEM_API_KEY to their base URL only", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 392, "+ RLVR training kit in ememdev.rlvr", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 418, "\u00b7 skills say where a key is needed", 15, M.INK_SOFT, font=M.MONO)
 
     s.seal(90, 486, 10, fill=M.LEAF)
     s.text(112, 492, "emem.dev", 22, M.INK, font=M.MONO, weight="bold")
-    s.text(78, 536, f"{_canon('mcp_tools')} tools \u00b7 {_canon('algorithms')} algorithms \u00b7 no key to read", 14, M.INK_SOFT, font=M.MONO)
+    s.text(78, 536, f"{_canon('mcp_tools')} tools \u00b7 {_canon('algorithms')} algorithms \u00b7 one account key", 14, M.INK_SOFT, font=M.MONO)
     return s
 
 
