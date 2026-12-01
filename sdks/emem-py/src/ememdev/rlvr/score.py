@@ -39,6 +39,10 @@ __all__ = [
 MALFORMED = -1.0
 """The reward a malformed forecast earns."""
 
+MAX_ABS_QUANTILE = 1.0e9
+"""The largest quantile magnitude a forecast may hold, as the server's
+`MAX_ABS_QUANTILE`; a larger one makes the forecast malformed."""
+
 
 @dataclass(frozen=True)
 class Forecast:
@@ -193,6 +197,8 @@ def malformed(task: Task, f: Forecast) -> Optional[str]:
             return f"{len(q)} quantiles for {len(form.levels)} levels"
         if not all(math.isfinite(v) for v in q):
             return "a quantile that is not a finite number"
+        if any(abs(v) > MAX_ABS_QUANTILE for v in q):
+            return "a quantile beyond 1e9 in magnitude"
         if not all(a <= b for a, b in zip(q, q[1:])):
             return "quantiles that decrease"
         return None

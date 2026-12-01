@@ -154,3 +154,68 @@ def encode(value: Any) -> bytes:
     out = bytearray()
     _enc(value, out)
     return bytes(out)
+
+
+def decode(data: bytes) -> Any:
+    """Read one CBOR item with definite lengths, as a signed fact or a log
+    entry holds it: maps become dicts, byte strings bytes, tags are dropped.
+    Raises ValueError on an indefinite length, a reserved code, or bytes
+    after the item."""
+    b = bytes(data)
+
+    def head(i: int):
+        if i >= len(b):
+            raise ValueError("the item ends early")
+        ib = b[i]
+        major, ai = ib >> 5, ib & 31
+        i += 1
+        if ai < 24:
+            return major, ai, ai, i
+        n = {24: 1, 25: 2, 26: 4, 27: 8}.get(ai)
+        if n is None or i + n > len(b):
+            raise ValueError("an indefinite length, a reserved code or a short head")
+        return major, ai, int.from_bytes(b[i : i + n], "big"), i + n
+
+    def item(i: int, depth: int):
+        if depth > 64:
+            raise ValueError("nested deeper than 64")
+        major, ai, v, i = head(i)
+        if major == 0:
+            return v, i
+        if major == 1:
+            return -1 - v, i
+        if major in (2, 3):
+            if i + v > len(b):
+                raise ValueError("a string runs past the end")
+            raw = b[i : i + v]
+            return (raw if major == 2 else raw.decode("utf-8")), i + v
+        if major == 4:
+            out = []
+            for _ in range(v):
+                x, i = item(i, depth + 1)
+                out.append(x)
+            return out, i
+        if major == 5:
+            m = {}
+            for _ in range(v):
+                k, i = item(i, depth + 1)
+                x, i = item(i, depth + 1)
+                m[tuple(k) if isinstance(k, list) else k] = x
+            return m, i
+        if major == 6:
+            return item(i, depth + 1)
+        if ai == 25:
+            return struct.unpack(">e", v.to_bytes(2, "big"))[0], i
+        if ai == 26:
+            return struct.unpack(">f", v.to_bytes(4, "big"))[0], i
+        if ai == 27:
+            return struct.unpack(">d", v.to_bytes(8, "big"))[0], i
+        simple = {20: False, 21: True, 22: None, 23: None}
+        if v not in simple:
+            raise ValueError(f"simple value {v}")
+        return simple[v], i
+
+    value, end = item(0, 0)
+    if end != len(b):
+        raise ValueError("bytes after the item")
+    return value

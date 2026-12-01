@@ -218,7 +218,18 @@ class Sealed:
 
     @classmethod
     def new(cls, c: Commit, salt: bytes) -> "Sealed":
-        return cls(SEALED_V, c.task, b32(seal(c, salt)))
+        return cls.from_seal(c.task, seal(c, salt))
+
+    @classmethod
+    def from_seal(cls, task: str, sl: bytes) -> "Sealed":
+        """The note for a seal its agent made: byte for byte the note `new`
+        makes from the commit and the salt. An agent that seals itself sends
+        `sl.hex()` as `seal` to POST /v1/rlvr/commit, and the node writes
+        this note without seeing the commit."""
+        sl = bytes(sl)
+        if len(sl) != 32:
+            raise ValueError("a seal is 32 bytes")
+        return cls(SEALED_V, task, b32(sl))
 
     def to_value(self) -> Any:
         return {"v": self.v, "task": self.task, "seal": self.seal}

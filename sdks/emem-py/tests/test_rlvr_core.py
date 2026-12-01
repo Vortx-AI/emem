@@ -200,6 +200,8 @@ def test_a_malformed_forecast_costs_the_most_and_a_void_task_nothing():
         (q([1.0, 2.0]), "2 quantiles for 3 levels"),
         (q([3.0, 2.0, 1.0]), "quantiles that decrease"),
         (q([0.0, math.nan, 1.0]), "a quantile that is not a finite number"),
+        (q([-1.7e308, 0.0, 1.7e308]), "a quantile beyond 1e9 in magnitude"),
+        (q([0.0, 0.0, 1.0e10]), "a quantile beyond 1e9 in magnitude"),
         (Forecast.probability(0.5), "the task asks for quantiles"),
     ]:
         s = score.reward(t, bad, reference, 1.0)

@@ -20,6 +20,20 @@ third party does not need to trust emem.dev for them:
 - `proof`: that a logged entry existed by the authority's time;
 - `tsa`: the authority's signature on the token, checked against a CA file.
 
+And the training kit, for multi-agent systems that train, evaluate and do
+research against emem (https://emem.dev/docs/train-and-evaluate.html), on
+the standard library:
+
+- `env`: a Gymnasium-style environment over replay episodes, and a batch
+  runner that keeps within the server's caps;
+- `export`: a key's trace and a replay episode's records as dataset rows
+  that keep their provenance (JSONL, Parquet), and `verify`, which
+  re-checks the rows offline;
+- `evals`: a deck's open tasks as an evaluation set, scored by the
+  server's result route;
+- `residual`: a forecast's residual and PIT (rule `emem.rlvr.pit.v1`), the
+  error signal a learned simulator is corrected with.
+
 The golden vectors in `tests/vectors/rlvr/golden.json` are written by the
 Rust crate, and the tests compare every value exactly.
 
@@ -37,6 +51,7 @@ check needs `cryptography`: install the `signing` extra.
 from __future__ import annotations
 
 from ._common import b32
+from ._http import Http, McpToolError, RlvrHTTPError
 from .anchor import AnchorError, Token, parse_response
 from .baseline import reference
 from .commit import Commit, CommitError, Track
@@ -75,4 +90,7 @@ __all__ = [
     "SignatureVerdict",
     "verify_token",
     "verify_with_openssl",
+    "Http",
+    "RlvrHTTPError",
+    "McpToolError",
 ]

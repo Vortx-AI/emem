@@ -32,9 +32,6 @@ Quick start:
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
-from .client import AsyncClient, Client, EmemAuthError, EmemError, EmemHTTPError
-from .verify import Verdict, verify_receipt_offline
-
 __all__ = [
     "verify_receipt_offline",
     "Verdict",
@@ -50,11 +47,19 @@ __all__ = [
     "load_or_create_signer",
 ]
 
-# Keep the base import dependency-light: the client is httpx-only, and the
-# signer pulls blake3 + cryptography. Resolve the signing names on first
-# access (PEP 562) so `from ememdev import EmemSigner` works when the extra
-# is installed and gives a clear install hint when it is not.
-_SIGNING_EXPORTS = {
+# Keep the base import dependency-light: the client needs httpx, and the
+# signer pulls blake3 + cryptography. Resolve every name on first access
+# (PEP 562), so `from ememdev import Client` works as before while
+# `ememdev.rlvr` (its training and evaluation helpers use only the standard
+# library) imports where httpx is not installed.
+_LAZY_EXPORTS = {
+    "AsyncClient": ("ememdev.client", "AsyncClient"),
+    "Client": ("ememdev.client", "Client"),
+    "EmemAuthError": ("ememdev.client", "EmemAuthError"),
+    "EmemError": ("ememdev.client", "EmemError"),
+    "EmemHTTPError": ("ememdev.client", "EmemHTTPError"),
+    "Verdict": ("ememdev.verify", "Verdict"),
+    "verify_receipt_offline": ("ememdev.verify", "verify_receipt_offline"),
     "EmemSigner": ("ememdev.signing", "EmemSigner"),
     "load_signer": ("ememdev.identity", "load_signer"),
     "load_or_create_signer": ("ememdev.identity", "load_or_create_signer"),
@@ -62,7 +67,7 @@ _SIGNING_EXPORTS = {
 
 
 def __getattr__(name: str):
-    target = _SIGNING_EXPORTS.get(name)
+    target = _LAZY_EXPORTS.get(name)
     if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     import importlib

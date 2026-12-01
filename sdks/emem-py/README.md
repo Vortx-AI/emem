@@ -316,6 +316,41 @@ What the checks cover:
   outcome reading is correct: a reward is only as sound as the signed
   readings it is computed from.
 
+## Train, evaluate and research with RLVR
+
+Three modules connect a multi-agent system to the RLVR engine. They use only
+the Python standard library, so they run without httpx. The account key comes
+from `$EMEM_API_KEY` (or `api_key=`) and follows the client's rule: it goes to
+the base URL only, and not on the open routes (decks, tasks, results, traces,
+transcripts, facts). Opening and closing an episode and a commit need it,
+with the `publish` scope. An episode's own MCP address needs no key.
+
+- `ememdev.rlvr.env`: `ReplayEnv`, a Gymnasium-style environment over replay
+  episodes. `reset(as_of=...)` opens one and returns its tasks and its
+  bounded tool address; `step({task: forecast})` answers, closes the
+  episode, and returns the rewards with the signed records and the
+  transcript token in `info`. `run_replays` runs many, within the server's
+  caps, and writes each episode's rows to a JSONL file as it closes.
+- `ememdev.rlvr.export`: a key's trace (with its `?format=jsonl` training
+  lines) and a replay episode's records as dataset rows that keep their
+  provenance, written as JSONL or Parquet (with the `parquet` extra), and
+  `verify`, which re-checks the rows offline (with the `signing` extra).
+- `ememdev.rlvr.evals`: a deck's open tasks as an evaluation set, a fixed
+  rule that reads a model's answer, and scores from the result route.
+
+```python
+from ememdev.rlvr.env import ReplayEnv
+
+env = ReplayEnv("era5-t2m-72h")
+obs, info = env.reset(as_of="2025-06-01")
+obs, reward, done, _, info = env.step({t["cid"]: [20.0, 23.0, 26.0] for t in obs["tasks"]})
+print(reward, info["status"], info["transcript"]["token"])
+```
+
+The guide, with the limits (replay is leak-limited, a live task is
+contamination-resistant, the live outcome is an ERA5 reanalysis value), is at
+[emem.dev/docs/train-and-evaluate.html](https://emem.dev/docs/train-and-evaluate.html).
+
 ## License
 
 Apache-2.0, the same license as the protocol.

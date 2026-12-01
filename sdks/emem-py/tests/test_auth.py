@@ -37,6 +37,7 @@ class _Node:
 
     def __init__(self) -> None:
         self.seen: list[tuple[str, str, str | None]] = []
+        self.redirect_to: str | None = None
         node = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -50,6 +51,12 @@ class _Node:
                 auth = self.headers.get("authorization")
                 node.seen.append((self.command, self.path, auth))
                 path = self.path.split("?", 1)[0]
+                if path == "/v1/redirect" and node.redirect_to:
+                    self.send_response(302)
+                    self.send_header("location", node.redirect_to)
+                    self.send_header("content-length", "0")
+                    self.end_headers()
+                    return
                 needs = path in ("/v1/recall", "/v1/bands", "/mcp")
                 if needs and auth != f"Bearer {GOOD}":
                     status, body = 401, dict(SIGN_IN)
@@ -251,3 +258,47 @@ def test_mock_transport_sees_the_header_only_on_gated_routes():
         ("/v1/discover", None),
         ("/v1/memory_token/resolve", None),
     ]
+
+
+# The RLVR helpers' standard-library transport follows the same rule.
+
+
+def test_rlvr_http_sends_the_key_to_the_base_host_only(node, other):
+    from ememdev.rlvr._http import Http, RlvrHTTPError
+
+    h = Http(base_url=node.url, api_key=GOOD)
+    assert h.post_json("/v1/recall", {"cell": "x"}, auth=False)["ok"] is True
+    assert h.get_json("/v1/facts/abc")["ok"] is True
+    assert h.get_json("/v1/bands")["ok"] is True  # open-listed, asks anyway: sent again with the key
+    with pytest.raises(RlvrHTTPError):
+        h.request("GET", f"{other.url}/v1/recall")
+    assert node.auths() == [f"Bearer {GOOD}", None, None, f"Bearer {GOOD}"]
+    assert other.auths() == [None]
+    assert GOOD not in repr(h)
+
+
+def test_rlvr_http_does_not_carry_the_key_across_a_redirect(node, other):
+    from ememdev.rlvr._http import Http, RlvrHTTPError
+
+    node.redirect_to = f"{other.url}/v1/recall"
+    with pytest.raises(RlvrHTTPError):
+        Http(base_url=node.url, api_key=GOOD, retries=0).get_json("/v1/redirect")
+    assert node.seen == [("GET", "/v1/redirect", f"Bearer {GOOD}")]
+    assert other.seen == [("GET", "/v1/recall", None)]
+
+
+def test_rlvr_http_names_where_keys_are_made(node):
+    from ememdev.rlvr._http import Http, RlvrHTTPError
+
+    with pytest.raises(RlvrHTTPError) as e:
+        Http(base_url=node.url, api_key=None).post_json("/v1/recall", {}, auth=False)
+    assert (e.value.status, e.value.code) == (401, "sign_in_required")
+    assert "https://emem.dev/account/connect#keys" in str(e.value)
+    with pytest.raises(RlvrHTTPError) as e:
+        Http(base_url=node.url, api_key=BAD).post_json("/v1/recall", {})
+    assert e.value.code == "sign_in_required" and BAD not in str(e.value)
+    assert "not accepted" in e.value.message
+    with pytest.raises(RlvrHTTPError) as e:
+        Http(base_url=node.url, api_key="").post_json("/v1/rlvr/commit", {})
+    assert e.value.code == "sign_in_required" and "account/connect#keys" in e.value.message
+    assert node.auths() == [None, f"Bearer {BAD}"]
