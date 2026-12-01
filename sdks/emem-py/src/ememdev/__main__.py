@@ -15,6 +15,10 @@ one step.
 prints when a logged entry existed by an RFC 3161 authority's clock, or the
 broken link (see `ememdev.rlvr.cli`).
 
+`write` posts to the node's /mcp, which on emem.dev needs an account: set
+EMEM_API_KEY to a key made at https://emem.dev/account/connect#keys. The key
+goes to --base-url only.
+
 The identity comes from the standard location (see `ememdev.identity`):
 `EMEM_AGENT_KEY`, then `~/.emem/agent_ed25519.pem`, minted on first
 `write`/`whoami` if absent. `sign` never mints — it fails if there is no
@@ -55,6 +59,8 @@ def _post_memory_create(
     which is what the Streamable-HTTP endpoint may emit."""
     import httpx
 
+    from . import _auth
+
     payload = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -69,13 +75,26 @@ def _post_memory_create(
             },
         },
     }
+    url = _mcp_endpoint(base_url)
     headers = {
         "content-type": "application/json",
         "accept": "application/json, text/event-stream",
     }
+    key = _auth.resolve_key(None)
+    if key and _auth.wants_key(url, base_url, "POST"):
+        headers["authorization"] = f"Bearer {key}"
     with httpx.Client(timeout=90.0) as http:
-        resp = http.post(_mcp_endpoint(base_url), json=payload, headers=headers)
-    resp.raise_for_status()
+        resp = http.post(url, json=payload, headers=headers)
+    if resp.status_code >= 400:
+        try:
+            body = resp.json()
+        except ValueError:
+            body = resp.text
+        if _auth.is_auth_refusal(resp.status_code, body):
+            raise SystemExit(
+                _auth.refusal_message(resp.status_code, url, body, "authorization" in headers)
+            )
+        resp.raise_for_status()
     envelope = _parse_jsonrpc(resp.text)
     if "error" in envelope:
         raise SystemExit(f"memory_create failed: {json.dumps(envelope['error'])}")

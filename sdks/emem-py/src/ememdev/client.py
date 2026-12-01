@@ -15,6 +15,13 @@ semantics — use ``httpx`` directly): ``/v1/stream`` (SSE),
 All wrapped calls return parsed JSON. HTTP non-2xx responses raise
 ``EmemHTTPError`` with the response status, URL, and parsed body
 (when JSON).
+
+Since 1 December 2026, emem.dev needs an emem account for most REST
+routes. Pass ``api_key=`` or set ``EMEM_API_KEY`` to a key made at
+https://emem.dev/account/connect#keys. The client sends it as
+``Authorization: Bearer <key>`` to its own base URL only, and not on the
+routes that answer without an account (``ememdev._auth.OPEN``). A refused
+credential raises ``EmemAuthError``, which names where keys are made.
 """
 
 from __future__ import annotations
@@ -24,6 +31,8 @@ from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from typing import Any, Iterable, Mapping, Sequence
 
 import httpx
+
+from . import _auth
 
 DEFAULT_BASE_URL = os.environ.get("EMEM_BASE_URL", "https://emem.dev")
 DEFAULT_TIMEOUT = float(os.environ.get("EMEM_TIMEOUT_SECS", "180"))
@@ -44,11 +53,62 @@ class EmemError(Exception):
 class EmemHTTPError(EmemError):
     """Raised when the responder returns a non-2xx HTTP status."""
 
-    def __init__(self, status_code: int, url: str, body: Any) -> None:
+    def __init__(self, status_code: int, url: str, body: Any, message: str | None = None) -> None:
         self.status_code = status_code
         self.url = url
         self.body = body
-        super().__init__(f"emem responder returned {status_code} for {url}: {body!r}")
+        super().__init__(message or f"emem responder returned {status_code} for {url}: {body!r}")
+
+
+class EmemAuthError(EmemHTTPError):
+    """Raised when the responder refuses the credential: a 401 such as
+    ``sign_in_required`` (no key, or a key it did not accept), or a 403
+    ``insufficient_scope``. The message names where keys are made;
+    ``key_sent`` says whether this request carried one."""
+
+    def __init__(self, status_code: int, url: str, body: Any, key_sent: bool) -> None:
+        self.key_sent = key_sent
+        super().__init__(
+            status_code, url, body, _auth.refusal_message(status_code, url, body, key_sent)
+        )
+
+
+class _KeyAuth(httpx.Auth):
+    """Adds the account key to requests for the client's own node, except on
+    an open route; resends an open route once with the key when it answers
+    401. A request that already names an Authorization header is left alone."""
+
+    def __init__(self, key: str | None, base_url: str) -> None:
+        self._key = key
+        self._base = base_url
+
+    def auth_flow(self, request: httpx.Request):  # type: ignore[override]
+        url = str(request.url)
+        if not self._key or "authorization" in request.headers:
+            yield request
+            return
+        if _auth.wants_key(url, self._base, request.method):
+            request.headers["authorization"] = f"Bearer {self._key}"
+            yield request
+            return
+        response = yield request
+        if _auth.may_retry_with_key(url, self._base, response.status_code):
+            request.headers["authorization"] = f"Bearer {self._key}"
+            yield request
+
+
+def _raise_for(resp: httpx.Response, base_url: str) -> None:
+    if resp.status_code < 400:
+        return
+    try:
+        body: Any = resp.json()
+    except ValueError:
+        body = resp.text
+    url = str(resp.url)
+    if _auth.route(url, base_url) is not None and _auth.is_auth_refusal(resp.status_code, body):
+        sent = "authorization" in resp.request.headers
+        raise EmemAuthError(resp.status_code, url, body, key_sent=sent)
+    raise EmemHTTPError(resp.status_code, url, body)
 
 
 def _strip_none(d: Mapping[str, Any]) -> dict[str, Any]:
@@ -67,6 +127,10 @@ class Client:
         (matches the responder's gateway timeout).
     transport:
         Optional pre-built ``httpx.BaseTransport`` for testing.
+    api_key:
+        An emem API key, made at https://emem.dev/account/connect#keys.
+        Defaults to ``$EMEM_API_KEY``; an empty string sends none. It goes
+        to ``base_url`` only, as ``Authorization: Bearer``.
     """
 
     def __init__(
@@ -74,6 +138,8 @@ class Client:
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = DEFAULT_TIMEOUT,
         transport: httpx.BaseTransport | None = None,
+        *,
+        api_key: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._http = httpx.Client(
@@ -81,6 +147,7 @@ class Client:
             timeout=timeout,
             headers={"user-agent": USER_AGENT, "accept": "application/json"},
             transport=transport,
+            auth=_KeyAuth(_auth.resolve_key(api_key), self.base_url),
         )
 
     def __enter__(self) -> "Client":
@@ -101,12 +168,7 @@ class Client:
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         url = path if path.startswith("/") else f"/{path}"
         resp = self._http.request(method, url, **kwargs)
-        if resp.status_code >= 400:
-            try:
-                body: Any = resp.json()
-            except ValueError:
-                body = resp.text
-            raise EmemHTTPError(resp.status_code, str(resp.url), body)
+        _raise_for(resp, self.base_url)
         if resp.headers.get("content-type", "").startswith("application/json"):
             return resp.json()
         return resp.text
@@ -889,6 +951,8 @@ class AsyncClient:
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = DEFAULT_TIMEOUT,
         transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        api_key: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._http = httpx.AsyncClient(
@@ -896,6 +960,7 @@ class AsyncClient:
             timeout=timeout,
             headers={"user-agent": USER_AGENT, "accept": "application/json"},
             transport=transport,
+            auth=_KeyAuth(_auth.resolve_key(api_key), self.base_url),
         )
 
     async def __aenter__(self) -> "AsyncClient":
@@ -916,12 +981,7 @@ class AsyncClient:
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         url = path if path.startswith("/") else f"/{path}"
         resp = await self._http.request(method, url, **kwargs)
-        if resp.status_code >= 400:
-            try:
-                body: Any = resp.json()
-            except ValueError:
-                body = resp.text
-            raise EmemHTTPError(resp.status_code, str(resp.url), body)
+        _raise_for(resp, self.base_url)
         if resp.headers.get("content-type", "").startswith("application/json"):
             return resp.json()
         return resp.text

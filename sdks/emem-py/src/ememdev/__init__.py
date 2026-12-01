@@ -16,11 +16,15 @@ documented path and POST /mcp `tools/list` every MCP tool. Those are the
 counts to quote, since a number written down here goes stale the next
 time a route lands.
 
+emem.dev needs an emem account for most reads. Make an API key at
+https://emem.dev/account/connect#keys and set EMEM_API_KEY, or pass
+``api_key=``. The client sends it to its own base URL only.
+
 Quick start:
 
     from ememdev import Client
 
-    em = Client()  # defaults to https://emem.dev
+    em = Client()  # defaults to https://emem.dev, key from $EMEM_API_KEY
     cell = em.locate("Mount Fuji")["cell64"]
     facts = em.recall(cell, bands=["copdem30m.elevation_mean"])
     print(facts["facts"][0]["value"])
@@ -28,7 +32,7 @@ Quick start:
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
-from .client import AsyncClient, Client, EmemError, EmemHTTPError
+from .client import AsyncClient, Client, EmemAuthError, EmemError, EmemHTTPError
 from .verify import Verdict, verify_receipt_offline
 
 __all__ = [
@@ -38,6 +42,7 @@ __all__ = [
     "Client",
     "EmemError",
     "EmemHTTPError",
+    "EmemAuthError",
     # Signing surface, resolved lazily below so `import ememdev` needs no
     # crypto. Available with the `signing` extra: pip install ememdev[signing].
     "EmemSigner",

@@ -4,10 +4,14 @@
 
 `ememdev` is the Python client for the [emem.dev](https://emem.dev) Earth
 memory protocol. Use it when a Python program or agent must read signed
-Earth-observation facts and keep the receipts for citation. Reads need no key.
+Earth-observation facts and keep the receipts for citation. On emem.dev a read
+needs an account: make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
+`EMEM_API_KEY`. The client sends it to emem.dev and to no other host.
 
 ```bash
 pip install ememdev
+export EMEM_API_KEY=emk_...   # your key
 python -c 'from ememdev import Client; print(Client().locate("Mount Fuji")["cell64"])'
 ```
 
@@ -69,6 +73,33 @@ On 7 November 2026 this printed `3539.042236328125` (metres). If no fact
 is in memory for the cell, `recall` fetches the source first. That first
 read can take tens of seconds; the client timeout is 180 seconds.
 
+## Sign in with an API key
+
+Since 1 December 2026, emem.dev needs an emem account for every MCP endpoint
+and for most REST routes. Make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys), then set
+`EMEM_API_KEY` or pass it to the constructor:
+
+```python
+from ememdev import Client
+
+em = Client(api_key="emk_...")   # or Client() with EMEM_API_KEY set
+```
+
+The client sends the key as `Authorization: Bearer <key>`, and only to the
+scheme, host and port of its own `base_url`. It sends no key on the routes
+that answer without an account: discovery, the catalogue, the transparency
+log, content by its content id, token resolution and the receipt verifier.
+If one of those routes asks for an account all the same, the client sends
+the request once more with the key. It never logs or prints the key.
+
+A refused credential raises `ememdev.EmemAuthError`, a subclass of
+`EmemHTTPError`. Its message names where keys are made, and `key_sent` says
+whether the request carried one: `False` means no key was set, `True` means
+the key was revoked, expired or mistyped. A key without the scope a call
+needs raises it with status 403. A node you run yourself without accounts
+needs no key, and the client sends one only if you set it.
+
 ## Use the async client
 
 ```python
@@ -91,13 +122,14 @@ asyncio.run(main())
 |----------------------|--------------------|------------------------------------------------|
 | `EMEM_BASE_URL`      | `https://emem.dev` | Responder root. Set it to use a self-hosted node. |
 | `EMEM_TIMEOUT_SECS`  | `180`              | HTTP timeout in seconds. It matches the gateway timeout. |
+| `EMEM_API_KEY`       | unset              | The account key sent to `EMEM_BASE_URL`. emem.dev needs one for most reads. |
 
-You can also give `base_url=` and `timeout=` to the constructor.
+You can also give `base_url=`, `timeout=` and `api_key=` to the constructor.
 
 ## Write a signed note
 
-Reads are anonymous. A write into the agent memory namespace must carry an
-Ed25519 `attester` block. The MCP client cannot make that signature for you.
+On emem.dev a read or a write needs an account key. A write into the agent
+memory namespace must also carry an Ed25519 `attester` block. The MCP client cannot make that signature for you.
 `ememdev[signing]` makes it from a persistent identity, so one command
 writes a signed note.
 
@@ -117,7 +149,8 @@ ememdev whoami          # your pubkey and namespace_root
 # write only the attester block to stdout; no network call:
 ememdev sign  --verb create --path /memories/by_attester/<you>/note.md --stdin < note.md
 
-# sign a create and POST it to /mcp in one step (this is a write to emem.dev):
+# sign a create and POST it to /mcp in one step (this is a write to emem.dev,
+# and sends EMEM_API_KEY to --base-url):
 ememdev write --path /memories/by_attester/<you>/note.md --body-file note.md
 ```
 
