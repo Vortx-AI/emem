@@ -10,16 +10,22 @@ LangGraph graph compiles with it, but a node that calls `store.get` or
 `store.put` fails with `AttributeError`. We checked this with
 langgraph 1.0.1 on 7 November 2026.
 
-Try it. Reads need no key:
+Try it. emem.dev needs an emem account for every MCP call, reads
+included. Make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
+`EMEM_API_KEY`, or pass `api_key=`. The store sends it as
+`Authorization: Bearer` to its `base_url` only. A refused key raises
+`EmemStoreError`, which names where keys are made.
 
 ```bash
 pip install emem-langmem
+export EMEM_API_KEY=emk_...   # your key
 ```
 
 ```python
 from emem_langmem import EmemStore
 
-store = EmemStore()  # https://emem.dev, or EMEM_BASE_URL
+store = EmemStore()  # https://emem.dev, or EMEM_BASE_URL; key from EMEM_API_KEY
 path = "/memories/by_attester/y6dg4qz6/integration-friction-log-2026-08-11.md"
 print(store.mget([path])[0][:38])
 # b'# Integration friction log, 2026-08-11'
