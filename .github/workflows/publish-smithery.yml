@@ -64,12 +64,22 @@ jobs:
         run: |
           set -euo pipefail
           URL='${{ steps.src.outputs.url }}'
-          N=$(curl -sf --max-time 60 -X POST "$URL" \
-                -H 'content-type: application/json' \
-                -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
-              | python3 -c "import json,sys;print(len(json.load(sys.stdin)['result']['tools']))")
-          echo "$URL advertises $N tools"
-          test "$N" -gt 0
+          # emem.dev's /mcp needs an account, so without a key the right answer is a 401 that says
+          # where to sign in (RFC 9728). An open node lists its tools. Anything else is a fault.
+          CODE=$(curl -s --max-time 60 -X POST "$URL" -o body.json -D head.txt -w '%{http_code}' \
+                -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+                -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
+          case "$CODE" in
+            200)
+              N=$(python3 -c "import json;print(len(json.load(open('body.json'))['result']['tools']))")
+              echo "$URL advertises $N tools"; test "$N" -gt 0 ;;
+            401)
+              grep -i '^www-authenticate:.*resource_metadata=' head.txt
+              META=$(grep -io 'resource_metadata="[^"]*"' head.txt | head -1 | cut -d'"' -f2)
+              curl -sf --max-time 60 "$META" \
+                | python3 -c "import json,sys;d=json.load(sys.stdin);print('sign-in metadata for',d['resource'],'->',d['authorization_servers'])" ;;
+            *) echo "::error::$URL answered HTTP $CODE"; exit 1 ;;
+          esac
 
       - name: is a Smithery key configured?
         id: key

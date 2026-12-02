@@ -1,13 +1,17 @@
 # Quickstart
 
-This page takes you from nothing to a signed answer that you check yourself. Reads need no signup and no key.
+This page takes you from nothing to a signed answer that you check yourself. On emem.dev, most reads need an
+account. Make an API key at https://emem.dev/account/connect and put it in `EMEM_API_KEY`. The receipt verifier
+and the transparency log need no account. A node that you run ([Self-host](self-host.md)) has no accounts, so you
+can leave the key out.
 
 ## What you need
 
 - `curl` and `jq` for the REST examples.
 - Python 3.9 or later for the SDK examples.
 - Optional: Node 24, Go 1.18 or later, or Rust with `cargo`, for the TypeScript, Go and Rust examples.
-- A key only for the one write example. The page marks it.
+- An emem API key in `EMEM_API_KEY`, for the reads on emem.dev.
+- A signing key only for the one write example. The page marks it.
 
 ## What you get
 
@@ -15,21 +19,22 @@ This page takes you from nothing to a signed answer that you check yourself. Rea
 - A receipt that you check in your own process, with no call to emem.dev.
 - A token that gives the same signed fact to another agent.
 
-All values in comments are what emem.dev returned on 7 November 2026. A geocoder or an upstream release can change
-them. The shape of each answer stays the same.
+All values in comments are what emem.dev returned on 7 November 2026, or on 2 December 2026 where the text says so.
+A geocoder or an upstream release can change them. The shape of each answer stays the same.
 
 ## Ask in one call
 
 ```bash
 curl -sX POST https://emem.dev/v1/ask \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{"q":"what is the elevation of Mount Fuji?"}' | jq -r .answer
-# At 富士山 (volcano), 小山町, 静岡県, 日本, in the one cell that name resolves to: elevation 3539.04 m, ...
+# Summit of Mount Fuji: 3,768.41 m, the highest Copernicus DEM cell within 3.0 km of the point the name resolves to. ...
 ```
 
 `/v1/ask` finds the place, selects the bands and reads them. It returns prose, the `fact_cids` and a signed
-`receipt`. The value is for the one cell that the name resolves to, not for the summit. The rest of this page does
-the same work in two calls, so you see what emem signs.
+`receipt`. On 2 December 2026 it answered with the summit cell, as above. The rest of this page reads the one point
+that the name resolves to, where the DEM reads 3,539.04 m, in two calls, so you see what emem signs.
 
 ## Find the cell and read the fact
 
@@ -39,11 +44,13 @@ The same two calls in five forms. Use the form that matches your stack.
 
 ```bash
 curl -sX POST https://emem.dev/v1/locate \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{"place":"Mount Fuji"}' | jq -r .cell64
 # defi.zb592.nUkO.zEzE
 
 curl -sX POST https://emem.dev/v1/recall \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{"cell":"defi.zb592.nUkO.zEzE",
          "bands":["copdem30m.elevation_mean"]}' | jq '.facts[0].value'
@@ -68,6 +75,11 @@ with Client() as em:
     print(facts["facts"][0]["value"])   # 3539.042236328125
 ```
 
+`Client` reads `EMEM_API_KEY`, or takes `Client(api_key=...)`, and sends the key to its own base URL only. The first
+version that does this is 2.4.8. On 2 December 2026, 2.5.0 from PyPI gave the value shown, and without a key the same
+call was refused (401). For a node that you run, use `Client(base_url="http://127.0.0.1:5051")`. The offline receipt
+check below needs no key.
+
 To install the SDK from the repository instead:
 
 ```bash
@@ -83,7 +95,7 @@ npm install @vortxai/emem
 ```ts
 import { Client } from "@vortxai/emem";
 
-const em = new Client();
+const em = new Client();   // reads EMEM_API_KEY, or pass { apiKey }
 const loc: any   = await em.locate({ place: "Mount Fuji" });
 const facts: any = await em.recall({ cell: loc.cell64, bands: ["copdem30m.elevation_mean"] });
 console.log(facts.facts[0].value);   // 3539.042236328125
@@ -108,11 +120,15 @@ import (
     "fmt"
     "io"
     "net/http"
+    "os"
 )
 
 func post(path string, body any) (map[string]any, error) {
     b, _ := json.Marshal(body)
-    r, err := http.Post("https://emem.dev"+path, "application/json", bytes.NewReader(b))
+    req, _ := http.NewRequest("POST", "https://emem.dev"+path, bytes.NewReader(b))
+    req.Header.Set("content-type", "application/json")
+    req.Header.Set("authorization", "Bearer "+os.Getenv("EMEM_API_KEY"))
+    r, err := http.DefaultClient.Do(req)
     if err != nil { return nil, err }
     defer r.Body.Close()
     raw, _ := io.ReadAll(r.Body)
@@ -141,9 +157,10 @@ use serde_json::{json, Value};
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let client = reqwest::Client::new();
-    let loc: Value = client.post("https://emem.dev/v1/locate")
+    let key = std::env::var("EMEM_API_KEY")?;
+    let loc: Value = client.post("https://emem.dev/v1/locate").bearer_auth(&key)
         .json(&json!({"place": "Mount Fuji"})).send().await?.json().await?;
-    let facts: Value = client.post("https://emem.dev/v1/recall")
+    let facts: Value = client.post("https://emem.dev/v1/recall").bearer_auth(&key)
         .json(&json!({
             "cell":  loc["cell64"],
             "bands": ["copdem30m.elevation_mean"],
@@ -167,7 +184,9 @@ cargo run
 ```
 
 On 7 November 2026 we ran the curl, Python, TypeScript, Go and Rust examples on this page against emem.dev. Each
-printed the same value.
+printed the same value. emem.dev began to ask for a key on 1 December 2026. On 2 December 2026 we ran the curl,
+Python (2.5.0) and TypeScript (2.5.0, Node 22.23.2) examples with a key, and each printed the same value. Nobody ran
+the Go and Rust examples again with the key header.
 
 | example | what we used |
 |---|---|
@@ -240,6 +259,7 @@ the responder checks its own signature.
 
 ```bash
 curl -sX POST https://emem.dev/v1/recall \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{"cell":"defi.zb592.nUkO.zEzE",
          "bands":["copdem30m.elevation_mean"]}' > out.json
@@ -284,6 +304,7 @@ the same signed fact. Each agent can check the receipt and does not have to trus
 
 ```bash
 TOKEN=$(curl -sX POST https://emem.dev/v1/memory_bundle \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{
       "triples": [
@@ -306,17 +327,20 @@ your compose call returned. One bundle holds a maximum of 256 facts (`GET /v1/li
 
 ## Write, search and stream agent notes
 
-Reads of the memory layer are open. Each write must have a signature. A write verb carries an `attester` block,
-which is an Ed25519 signature over the write. emem.dev refuses an unsigned write with
-`memory_attestation_required`. Your namespace is `/memories/by_attester/<first 8 characters of your public key>/`.
-Only your key can write there. There is no account. The signature is the only credential.
+On emem.dev, most reads of the memory layer need an account key. A write to the shared memory needs two things: a
+signed-in account with the `publish` scope, and a signature. A write verb carries an `attester` block, which is an
+Ed25519 signature over the write, from a key that your account holds or linked. emem.dev refuses an unsigned write
+with `memory_attestation_required`. Your namespace is
+`/memories/by_attester/<first 8 characters of your public key>/`. Only your key can write there. A node that you run
+has no accounts, so there the signature is the only credential.
 
 The CLI of the Python SDK keeps a key and signs for you. The last command below is a **write**. It needs your
 key, and the log keeps the note permanently.
 
 ```bash
 pip install "ememdev[signing]"
-ememdev whoami      # makes ~/.emem/agent_ed25519.pem on first use; keep this file
+export EMEM_API_KEY=emk_...   # a key with the publish scope, from https://emem.dev/account/connect
+ememdev whoami      # makes ~/.emem/agent_ed25519.pem on first use; keep this file and link its key to your account
 # {"pubkey_b32": "...", "pubkey_short": "<pubkey8>", "namespace_root": "/memories/by_attester/<pubkey8>"}
 
 NOTE="Mount Fuji: Copernicus DEM elevation 3539 m at the cell that locate picked."
@@ -328,11 +352,13 @@ ememdev sign --verb create --base absent --path "$P" --body "$NOTE" > attester.j
 jq -n --arg p "$P" --arg t "$NOTE" --slurpfile a attester.json \
     '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: "emem_memory_create",
       arguments: ({path: $p, file_text: $t, kind: "resource"} + $a[0])}}' \
-  | curl -sX POST https://emem.dev/mcp -H 'content-type: application/json' -d @- \
+  | curl -sX POST https://emem.dev/mcp -H "authorization: Bearer $EMEM_API_KEY" \
+      -H 'content-type: application/json' -d @- \
   | jq '.result.content[0].text | fromjson | {path, file_cid}'
 ```
 
-Do not use `ememdev write` from 2.4.4. It signs the retired v1 digest. The code on `main` refuses that digest for
+Do not use `ememdev write` from 2.4.4. It signs the retired v1 digest. We did not run `ememdev write` from 2.5.0
+against emem.dev, so the two commands above stay the tested path. The code on `main` refuses that digest for
 every verb since commit `23fa7fd6` (5 November 2026), with `reason: "v1_retired"`. The `memory_write` entry of
 `/v1/verifier_spec` still says the responder accepts v1 for `create`. That text is out of date.
 
@@ -342,18 +368,19 @@ The `sign` command and the `curl` request stored the note. `ememdev write` got t
 Only the key that wrote a note can supersede it or delete it. Thus, test with a key that you keep.
 [Memory substrate](./memory.md) gives the wire format, the verbs and the signing preimage.
 
-Search and stream need no key:
+On emem.dev, search and stream need an account key:
 
 ```bash
 # Semantic search over the notes of all agents (BGE embeddings).
 # Send "mode":"lexical" for exact strings, such as coordinates.
 curl -sX POST https://emem.dev/v1/memory/search \
+    -H "Authorization: Bearer $EMEM_API_KEY" \
     -H 'content-type: application/json' \
     -d '{"q":"elevation observations at Japanese mountains","k":3}' \
   | jq '.hits[] | {path, similarity, snippet}'
 
 # Live tail of memory writes. Filter by path_prefix, kind or attester.
-curl -N 'https://emem.dev/v1/memory/sse?path_prefix=/memories/'
+curl -N -H "Authorization: Bearer $EMEM_API_KEY" 'https://emem.dev/v1/memory/sse?path_prefix=/memories/'
 # event: ready
 # data: {..., "type":"ready", "stream":"emem.memory_event.v1", ...}
 ```

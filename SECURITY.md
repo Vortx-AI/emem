@@ -1,12 +1,13 @@
 # emem Security Policy
 
-_Last updated: 2026-11-07_
+_Last updated: 2026-12-02_
 
 emem is an Apache-2.0, pure-Rust, content-addressed protocol. Vortx AI
 Private Limited (India) operates the canonical responder at
 `https://emem.dev`. A mirror runs at `https://vortx-ai-emem.hf.space`.
-The L0 and L1 read endpoints need no API key and no account. This policy
-covers the protocol code and the hosted instance. See also
+On `https://emem.dev`, most reads need a signed-in account. A check of a
+receipt needs no account and works offline. A node that you run has no
+accounts. This policy covers the protocol code and the hosted instance. See also
 [Privacy](/privacy) and [Terms](/terms).
 
 For the trust model itself (what a receipt proves, the transparency log,
@@ -45,16 +46,17 @@ first email and we agree on a channel.
 | 2.5.x | Yes. Current. Fixes land here. |
 | <= 2.4.x | No. Superseded. Upgrade before you report against these. |
 
-There is one canonical responder, and it runs the tip of `main`. Thus the
-hosted instance at `https://emem.dev` is always the supported version.
+There is one canonical responder. It runs the code in this repository with
+sign-in and accounts added. The hosted instance at `https://emem.dev` is
+always the supported version.
 
 A node states its version and exact commit in the signed
 `operator_attestation` block of
 [`/.well-known/emem.json`](https://emem.dev/.well-known/emem.json). The
 signed fields include `version`, `git_commit`, `build_timestamp` and
 `binary_blake3`, the BLAKE3 hash of the running executable. Thus you can
-see what a node runs without trust in a tag. On 7 November 2026, emem.dev
-reported version `2.4.4` there. Registry listings pin older versions by
+see what a node runs without trust in a tag. On 2 December 2026, emem.dev
+reported version `2.5.0` there. Registry listings pin older versions by
 design. A listing is not a statement of support.
 
 ## Disclosure timeline

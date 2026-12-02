@@ -209,8 +209,9 @@ not the bar.
 
 No tier and no surface gates a read. A reader cannot poison
 anything. A read gate would cost the main property of the substrate and add
-no security. There is no account, no bearer token that grants anything, and
-no payment in the ladder.
+no security. No account, bearer token or payment raises a tier. A node can
+still ask for an account on its reads, which is a separate gate. emem.dev
+does, on most REST routes and on its MCP endpoints, since 1 December 2026.
 
 The gate on a write depends on its reach, never on identity. The question is how far a write
 reaches, and what the writer proved in proportion to that reach. The live
@@ -935,13 +936,13 @@ never scores, so the docs lost the sentence and the code stayed.
 
 ### 9d. Acceptors: where emem has a listing, where it has none, where it drifted
 
-Listed, checked on 7 November 2026:
+Listed. The first three rows were checked again on 2 December 2026, the others on 7 November 2026:
 
 | Channel | State |
 |---|---|
-| Official MCP registry, `io.github.Vortx-AI/emem` | 2.4.4 is latest; remote `https://emem.dev/mcp` |
-| PyPI `ememdev` | 2.4.4 |
-| npm `@vortxai/emem` | 2.4.4 |
+| Official MCP registry, `io.github.Vortx-AI/emem` | 2.5.0 is latest; remote `https://emem.dev/mcp` |
+| PyPI `ememdev` | 2.5.0 |
+| npm `@vortxai/emem` | 2.5.0 |
 | GHCR | `emem`, `emem-airgap`, `emem-encode` images |
 | Docker MCP catalog, Dify marketplace | listed (Dify at 2.2.0 on 2026-09-05; not checked again) |
 
