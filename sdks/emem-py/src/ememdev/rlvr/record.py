@@ -31,8 +31,8 @@ from .task import Reading, Task
 __all__ = ["RECIPES", "Recheck", "reference_slots", "recheck", "recheck_result"]
 
 RECIPES = ("rlvr_reward@1", "rlvr_reward@2")
-TASK_TOKEN = "emem:task:"
-LOG_TOKEN = "emem:log:"
+TASK_PREFIX = "emem:task:"
+LOG_PREFIX = "emem:log:"
 REL = 1e-9
 
 
@@ -135,9 +135,9 @@ def _recheck(claim, task_cbor, entry_cbor, note, commit_bytes, salt, facts) -> s
     if len(inputs) < 3:
         raise ValueError("a reward cites the task, the commit's log leaf and the outcome first")
     t0, l1, o2 = inputs[0], inputs[1], inputs[2]
-    if not t0.startswith(TASK_TOKEN):
+    if not t0.startswith(TASK_PREFIX):
         raise ValueError(f"{t0} is not a task")
-    task_cid = t0[len(TASK_TOKEN):]
+    task_cid = t0[len(TASK_PREFIX):]
     if b32(blake3(task_cbor)) != task_cid:
         raise ValueError("the task's bytes do not hash to the cid the record cites")
     task = Task.from_value(_cbor.decode(task_cbor))
@@ -146,9 +146,9 @@ def _recheck(claim, task_cbor, entry_cbor, note, commit_bytes, salt, facts) -> s
         raise ValueError("the record's cell or band is not the task's")
     if fn_key != recipe(task):
         raise ValueError(f"a {fn_key} record for a task scored by {recipe(task)}")
-    if not l1.startswith(LOG_TOKEN) or ":" not in l1[len(LOG_TOKEN):]:
+    if not l1.startswith(LOG_PREFIX) or ":" not in l1[len(LOG_PREFIX):]:
         raise ValueError(f"{l1} is not a log leaf")
-    leaf, entry_b32 = l1[len(LOG_TOKEN):].split(":", 1)
+    leaf, entry_b32 = l1[len(LOG_PREFIX):].split(":", 1)
     if b32(blake3(entry_cbor)) != entry_b32:
         raise ValueError("the log entry's bytes do not hash to the entry the record cites")
     entry = _cbor.decode(entry_cbor)
