@@ -9,7 +9,7 @@ name = "ememdev"
 # without a framework. 1.0.1 first superseded the empty 1.0.0 on PyPI (it
 # shipped dist-info and no modules, so `import emem` raised ModuleNotFoundError;
 # PyPI versions are immutable, so the only fix was to supersede it).
-version = "2.4.8"
+version = "2.5.0"
 description = "Python client for emem: shared, verifiable memory for AI agents. One address per fact, one signature you can check. emem.dev reads need an account key, sent from EMEM_API_KEY."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -67,6 +67,11 @@ signing = [
 # gymnasium.Env wrapper.
 parquet = ["pyarrow>=14"]
 gym = ["gymnasium>=0.29"]
+# Adapters of an offline replay pack (ememdev.rlvr.adapters), each imported
+# only when called. A pack itself reads with the standard library.
+openenv = ["openenv-core>=0.3; python_version>='3.10'"]
+verifiers = ["verifiers>=0.4.1; python_version>='3.11'"]
+inspect = ["inspect-ai>=0.3.293; python_version>='3.11'"]
 
 [project.scripts]
 ememdev = "ememdev.__main__:main"

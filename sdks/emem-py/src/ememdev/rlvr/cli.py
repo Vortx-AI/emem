@@ -93,6 +93,28 @@ def add_parser(sub: Any) -> None:
     )
     c.add_argument("--json", action="store_true", help="print one JSON object per row")
 
+    k = rsub.add_parser(
+        "pack",
+        help="build, fetch and check an offline replay pack",
+        description=(
+            "build: ask a node to build a deck's replay pack for FROM to TO (POST /v1/rlvr/packs, "
+            "an account key with the publish scope), calling again while readings are missing, one "
+            "call at a time, then fetch its files into PATH. verify: check a pack folder offline "
+            "(files, root, signature, facts, readings, tasks, the Croissant checksums). Exit 0: no "
+            "check failed; 1: a check failed or the build stopped."
+        ),
+    )
+    k.add_argument("action", choices=["build", "verify"])
+    k.add_argument("path", help="build: the folder to write; verify: the pack folder")
+    k.add_argument("--deck", default="era5-t2m-72h")
+    k.add_argument("--from", dest="start", help="the first task day, YYYY-MM-DD")
+    k.add_argument("--to", dest="end", help="the last task day, YYYY-MM-DD")
+    k.add_argument("--fill", type=int, default=0, help="upstream runs each call may read (0 to 24)")
+    k.add_argument("--pace", type=float, default=10.0, help="seconds between calls (default 10)")
+    k.add_argument("--pubkey", help="verify: the responder key to pin (base32)")
+    k.add_argument("--root", help="verify: the pack's root you asked for (base32)")
+    k.add_argument("--base-url", help="the server, in place of $EMEM_BASE_URL")
+
 
 def _utc(t: int) -> str:
     return _dt.datetime.fromtimestamp(t, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -103,6 +125,8 @@ def run(args: argparse.Namespace) -> int:
         return _export(args)
     if args.rlvr_command == "check-rows":
         return _check_rows(args)
+    if args.rlvr_command == "pack":
+        return _pack(args)
     return _verify_proof(args)
 
 
@@ -118,6 +142,42 @@ def _export(args: argparse.Namespace) -> int:
         return EXIT_BROKEN
     token = rows[0]["provenance"]["trace_token"] if rows else None
     print(f"wrote {len(rows)} rows to {args.out}" + (f" (trace {token})" if token else ""))
+    return EXIT_OK
+
+
+def _pack_progress(got: Dict[str, Any]) -> None:
+    if got.get("complete"):
+        print("complete")
+        return
+    missing = (got.get("missing") or {}).get("readings")
+    print(f"missing {missing} readings, {got.get('upstream_reads')} upstream reads this call")
+
+
+def _pack(args: argparse.Namespace) -> int:
+    from . import pack
+    from ._http import Http, RlvrHTTPError
+
+    if args.action == "verify":
+        try:
+            p = pack.Pack(args.path)
+        except (OSError, ValueError) as err:
+            print(f"cannot read the pack: {err}")
+            return EXIT_BROKEN
+        checks = p.verify(pubkey_b32=args.pubkey, root=args.root)
+        for c in checks:
+            print(f"{_MARK[c.holds]:4} {c.name:10} {c.detail}")
+        return EXIT_BROKEN if any(c.holds is False for c in checks) else EXIT_OK
+    if not (args.start and args.end):
+        print("build needs --from and --to")
+        return EXIT_BROKEN
+    http = Http(base_url=args.base_url) if args.base_url else Http()
+    try:
+        m = pack.build(args.deck, args.start, args.end, http=http, fill=args.fill, pace_s=args.pace, log=_pack_progress)
+        pack.download(m["pack"], args.path, http=http)
+    except (RlvrHTTPError, pack.PackError) as err:
+        print(f"build stopped: {err}")
+        return EXIT_BROKEN
+    print(f"pack {m['pack']} ({m['token']}): {m['counts']['tasks']} tasks, {m['bytes']} bytes, in {args.path}")
     return EXIT_OK
 
 

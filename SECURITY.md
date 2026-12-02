@@ -42,8 +42,8 @@ first email and we agree on a channel.
 
 | Version | Supported |
 |---|---|
-| 2.4.x | Yes. Current. Fixes land here. |
-| <= 2.3.x | No. Superseded. Upgrade before you report against these. |
+| 2.5.x | Yes. Current. Fixes land here. |
+| <= 2.4.x | No. Superseded. Upgrade before you report against these. |
 
 There is one canonical responder, and it runs the tip of `main`. Thus the
 hosted instance at `https://emem.dev` is always the supported version.

@@ -21,6 +21,7 @@ was sealed.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -29,7 +30,22 @@ from . import _json, _serde
 from ._common import RustError, b32, blake3, rust_debug_str, text, u32, variant
 from .score import Forecast
 
-__all__ = ["KIND", "VERSION", "SEALED_V", "SEAL_DOMAIN", "Track", "Commit", "CommitError", "Sealed", "seal", "path"]
+__all__ = [
+    "KIND",
+    "VERSION",
+    "SEALED_V",
+    "SEAL_DOMAIN",
+    "CANONICAL_FORM",
+    "Track",
+    "Commit",
+    "CommitError",
+    "Sealed",
+    "seal",
+    "path",
+    "canonical_bytes",
+    "seal_only",
+    "SealOnly",
+]
 
 KIND = "emem.rlvr.commit"
 """The `kind` every commit carries."""
@@ -38,6 +54,14 @@ SEALED_V = "emem.rlvr.sealed.v1"
 """The `v` every sealed note carries."""
 SEAL_DOMAIN = b"emem.rlvr.seal.v1\n"
 """The first bytes the seal hashes."""
+CANONICAL_FORM = (
+    "compact JSON with no spaces, the fields in the order v, kind, task, forecast, track, episode, "
+    "and every number as serde_json writes an f64: the shortest decimal digits that read back to "
+    "the same f64, in plain notation when the decimal exponent is from -5 to 15, with .0 on a whole "
+    "number (272.0, not 272; 0.00001), and otherwise as d.ddde+E or d.ddde-E with no padding "
+    "(1e-6, 1.5e+16); -0.0 for negative zero"
+)
+"""The canonical form of a commit's bytes, in words (Rust: `CANONICAL_FORM`)."""
 
 _B32 = frozenset(b"abcdefghijklmnopqrstuvwxyz234567")
 
@@ -95,7 +119,8 @@ class _TaskCid(CommitError):
 class _NotCanonical(CommitError):
     def __init__(self) -> None:
         super().__init__(
-            "the bytes are not the commit's canonical form, so their hash would not be the logged note's"
+            "the bytes are not the commit's canonical form, so their hash would not be the logged note's: "
+            "compact JSON in field order, each number as serde_json writes an f64 (272.0, not 272)"
         )
 
 
@@ -144,14 +169,9 @@ class Commit:
         return _json.dumps(self.to_value()).encode("utf-8")
 
     @classmethod
-    def parse(cls, data: bytes) -> "Commit":
-        """Read and check note content as a commit. Raises a CommitError.
-
-        The bytes must be exactly the commit's canonical form (`to_bytes`):
-        JSON with extra fields, other spacing or another spelling of a number
-        (1e2 for 100.0) is refused, so `content_hash` is always the hash of
-        the bytes that were logged."""
-        raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+    def _read(cls, raw: bytes) -> "Commit":
+        """The commit the JSON reads as, in any spelling, checked but for the
+        spelling."""
         try:
             value = _json.loads(raw)
             names = ["v", "kind", "task", "forecast", "track", "episode"]
@@ -173,6 +193,18 @@ class Commit:
         t = c.task.encode("utf-8")
         if not (len(t) == 52 and all(b in _B32 for b in t)):
             raise CommitError.TaskCid()
+        return c
+
+    @classmethod
+    def parse(cls, data: bytes) -> "Commit":
+        """Read and check note content as a commit. Raises a CommitError.
+
+        The bytes must be exactly the commit's canonical form (`to_bytes`):
+        JSON with extra fields, other spacing or another spelling of a number
+        (1e2 for 100.0) is refused, so `content_hash` is always the hash of
+        the bytes that were logged."""
+        raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+        c = cls._read(raw)
         if c.to_bytes() != raw:
             raise CommitError.NotCanonical()
         return c
@@ -180,6 +212,61 @@ class Commit:
     def content_hash(self) -> bytes:
         """The content hash the log finds the note by."""
         return blake3(self.to_bytes())
+
+    @classmethod
+    def canonical_of(cls, data: Any) -> bytes:
+        """The canonical bytes of a commit sent in any JSON spelling (272 for
+        272.0, spaces, fields in another order), checked as `parse` checks it
+        but for the spelling. Raises a CommitError. A seal is over the exact
+        bytes, so this does not open a seal made over other bytes; it shows
+        what should have been sealed (Rust: `Commit::canonical_of`)."""
+        raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+        return cls._read(raw).to_bytes()
+
+
+def canonical_bytes(c: Any) -> bytes:
+    """The bytes to seal for a commit: `Commit.to_bytes()` of a Commit, or
+    the canonical form of a commit written as JSON text or bytes by another
+    client (see `CANONICAL_FORM`). A client in another language checks its
+    own encoder against these bytes, or the `numbers` section of the golden
+    vectors, before it seals: a seal over any other spelling never opens."""
+    if isinstance(c, Commit):
+        return c.to_bytes()
+    if isinstance(c, dict):
+        c = json.dumps(c)
+    return Commit.canonical_of(c)
+
+
+@dataclass(frozen=True)
+class SealOnly:
+    """What an agent that seals its own commit sends: `commit_body` (with
+    deck and day) to POST /v1/rlvr/commit before the lock, and
+    `reveal_body` (with key) to POST /v1/rlvr/reveal from the lock until
+    the task's window opens. Keep `salt` secret until the reveal."""
+
+    commit_bytes: bytes
+    salt: bytes
+    seal: bytes
+    note: bytes
+    """The sealed note the node writes, which the agent's key signs."""
+
+    @property
+    def commit_body(self) -> dict:
+        return {"seal": self.seal.hex()}
+
+    @property
+    def reveal_body(self) -> dict:
+        return {"commit_hex": self.commit_bytes.hex(), "salt_hex": self.salt.hex()}
+
+
+def seal_only(c: "Commit", salt: Any = None) -> SealOnly:
+    """Seal a commit on the agent's side: the canonical bytes, a 32-byte salt
+    from `os.urandom` unless one is given, the seal and the note."""
+    import os
+
+    salt = _salt(os.urandom(32) if salt is None else salt)
+    sl = seal(c, salt)
+    return SealOnly(c.to_bytes(), salt, sl, Sealed.from_seal(c.task, sl).to_bytes())
 
 
 def path(pk8: str, deck: str, task: str) -> str:

@@ -143,7 +143,8 @@ def parse_answer(text: str, item: Mapping[str, Any]) -> Optional[Dict[str, Any]]
     the task has levels (one for a probability). None when the text does
     not fit. Nothing is sorted, clipped or guessed: a forecast that parses
     but does not fit the task (decreasing quantiles, p above 1) is returned
-    as it is, and scores -1 when committed."""
+    as it is, and scores -1 when committed. Text that is not JSON and holds
+    a run of more than 64 digits does not fit. No text raises."""
     levels = _levels(item)
     s = (text or "").strip()
     try:
@@ -156,8 +157,12 @@ def parse_answer(text: str, item: Mapping[str, Any]) -> Optional[Dict[str, Any]]
             return {"quantiles": [float(x) for x in j]}
         if isinstance(j, (int, float)) and not isinstance(j, bool) and levels is None:
             return {"probability": float(j)}
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError, RecursionError):
         pass
+    # The patterns below take time in the square of a run of digits or spaces.
+    if re.search(r"\d{65}", s):
+        return None
+    s = re.sub(r"\s+", " ", s)
     if levels is not None:
         pairs = re.findall(rf"(?:q|p)?\s*({_NUM})\s*[:=]\s*({_NUM})", s)
         if pairs:

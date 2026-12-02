@@ -1,7 +1,7 @@
 {
   "name": "emem",
   "description": "Signed-in memory for AI agents, grounded in the physical world. Ask the world fact agent about any place and cite every number by a token another agent checks offline. Keep notes, files and observations private to your account; files can stay on your machine with only their tokens sent. Share sources with your organisation and partners, watch places for change, and hand work between agents. You sign in when you connect, with a passkey, Google, GitHub or your company's single sign-on; nothing is public unless you publish it.",
-  "version": "2.4.8",
+  "version": "2.5.0",
   "author": {
     "name": "Vortx AI",
     "email": "avijeet@vortx.ai",

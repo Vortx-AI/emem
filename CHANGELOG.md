@@ -7,6 +7,14 @@ to verify.
 
 ## [Unreleased]
 
+### 2.5.0: the SDK
+
+- `ememdev.rlvr` reads both anchor versions. Anchor text version 2 (`emem.anchor.v2`) adds a second log root and its origin, so one RFC 3161 token covers both. `ememdev` 2.4.7 and 2.4.8 answer `WrongImprint` for a version 2 anchor: install 2.5.0 to check one.
+- `rlvr_reward@2` beside `rlvr_reward@1`: `max(floor, (S_ref - S) / scale)` with no upper clip, for tasks that name it. `golden_v2.json` holds worked cases, beside the unchanged `golden.json`, and `ememdev.rlvr.record` re-derives a reward record of either recipe from the bytes it cites. No deck on emem.dev issues version 2 tasks yet.
+- A seal-only commit's bytes have one spelling, which `ememdev.rlvr.commit.canonical_bytes` and `seal_only` make (`272.0`, not `272`).
+- `ememdev.rlvr.verify_statement` checks a node's signed statement about a reveal or a verdict (`emem.rlvr.statement.v1`) offline.
+- `ememdev.rlvr.pack` (standard library) reads an offline replay pack, checks it against its signed note and reproduces its rewards; `ememdev rlvr pack build|verify` runs it from the command line. `ememdev.rlvr.adapters` opens a pack in OpenEnv, `verifiers` and Inspect (extras `openenv`, `verifiers`, `inspect`; none is a dependency).
+
 ## [2.4.8] - 2026-12-01
 
 - `ememdev` (Python) and `@vortxai/emem` (TypeScript) send an emem API key. Since 1 December 2026, emem.dev needs an account for every MCP endpoint and for most REST routes, and neither client sent a credential, so every gated read answered 401. `Client(api_key=...)` and `new Client({ apiKey })` default to `EMEM_API_KEY` and send it as `Authorization: Bearer` to the scheme, host and port of their base URL only, and not on the routes that answer without an account: discovery, the catalogue, the transparency log, content by its content id, token resolution and the verifiers. An open route that asks for an account all the same is sent once more with the key. A refused credential raises `EmemAuthError`, which names https://emem.dev/account/connect#keys and never the key. `ememdev write` sends the key to `--base-url`, and `EmemStore` in `emem-langmem` takes `api_key` as well.

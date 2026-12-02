@@ -12,6 +12,7 @@ signature against a CA file you choose.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from dataclasses import dataclass
 from typing import Optional
@@ -21,9 +22,11 @@ from ._common import RustError, rust_debug_str, u64, variant
 
 __all__ = [
     "DOMAIN",
+    "DOMAIN_V2",
     "AnchorError",
     "Token",
     "message",
+    "message_v2",
     "imprint",
     "request",
     "parse_response",
@@ -105,6 +108,24 @@ def message(log_pubkey_b32: str, tree_size: int, root_b32: str) -> str:
     """The text a tree head is anchored as. Each line ends with a line feed,
     so a verifier can write it to a file byte for byte."""
     return f"{DOMAIN}\nlog {log_pubkey_b32}\nsize {u64(tree_size, 'tree_size')}\nroot {root_b32}\n"
+
+
+DOMAIN_V2 = "emem.anchor.v2"
+"""The first line of an anchored message that also names the SHA-256 twin."""
+
+
+def message_v2(
+    log_pubkey_b32: str, tree_size: int, root_b32: str, sha256_root: bytes, origin: str
+) -> str:
+    """Version 2: version 1's lines, then the SHA-256 twin's root (base64, as
+    its C2SP checkpoint writes it) and the twin's origin. One token over this
+    text fixes both roots of the same head in time."""
+    if len(sha256_root) != 32:
+        raise ValueError("the SHA-256 root is 32 bytes")
+    return (
+        f"{DOMAIN_V2}\nlog {log_pubkey_b32}\nsize {u64(tree_size, 'tree_size')}\nroot {root_b32}\n"
+        f"sha256 {base64.b64encode(bytes(sha256_root)).decode()}\norigin {origin}\n"
+    )
 
 
 def imprint(msg: bytes) -> bytes:

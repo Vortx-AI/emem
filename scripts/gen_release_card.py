@@ -117,9 +117,9 @@ def build():
     s.text(78, 274, "verifiable memory for", 25, M.INK, font=M.MONO)
     s.text(78, 308, "agents and machines.", 25, M.INK, font=M.MONO)
 
-    s.text(78, 366, "+ SDKs send EMEM_API_KEY to their base URL only", 15, M.INK_SOFT, font=M.MONO)
-    s.text(78, 392, "+ RLVR training kit in ememdev.rlvr", 15, M.INK_SOFT, font=M.MONO)
-    s.text(78, 418, "\u00b7 skills say where a key is needed", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 366, "+ ememdev reads emem.anchor.v2 time anchors", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 392, "+ replay packs for RL stacks in ememdev.rlvr", 15, M.INK_SOFT, font=M.MONO)
+    s.text(78, 418, "\u00b7 rlvr_reward@2: no upper clip", 15, M.INK_SOFT, font=M.MONO)
 
     s.seal(90, 486, 10, fill=M.LEAF)
     s.text(112, 492, "emem.dev", 22, M.INK, font=M.MONO, weight="bold")

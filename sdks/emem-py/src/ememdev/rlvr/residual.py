@@ -25,14 +25,24 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple
+from typing import Any, Optional, Sequence, Tuple
 
+from ._common import total_key
 from .score import Forecast, malformed
 from .task import Task
 
-__all__ = ["PIT_RULE", "Residual", "quantile_at", "pit_range", "residual"]
+__all__ = ["PIT_RULE", "ENSEMBLE_PIT_RULE", "Residual", "quantile_at", "pit_range", "residual", "pit_rule"]
 
 PIT_RULE = "emem.rlvr.pit.v1"
+ENSEMBLE_PIT_RULE = "emem.rlvr.pit.ensemble.v1"
+"""For an ensemble of m members: the members, sorted, are read as
+quantiles at the levels (i - 1/2) / m, where the ensemble's score is the
+quantile score, and the rule `emem.rlvr.pit.v1` applies at those levels."""
+
+
+def pit_rule(form: Any) -> str:
+    """The rule that makes the residual and PIT of a forecast in `form`."""
+    return ENSEMBLE_PIT_RULE if form.kind == "ensemble" else PIT_RULE
 
 
 @dataclass(frozen=True)
@@ -41,6 +51,7 @@ class Residual:
     median: Optional[float]
     pit: Optional[float]
     pit_range: Optional[Tuple[float, float]]
+    rule: str = PIT_RULE
 
     def to_value(self) -> dict:
         return {
@@ -48,7 +59,7 @@ class Residual:
             "median": self.median,
             "pit": self.pit,
             "pit_range": list(self.pit_range) if self.pit_range is not None else None,
-            "pit_rule": PIT_RULE,
+            "pit_rule": self.rule,
         }
 
 
@@ -104,4 +115,14 @@ def residual(task: Task, f: Forecast, outcome: float) -> Optional[Residual]:
     if form.kind == "probability" and f.kind == "probability":
         happened = 1.0 if form.op.holds(outcome, form.threshold) else 0.0  # type: ignore[union-attr,arg-type]
         return Residual(happened - f.value, None, None, None)
+    if form.kind == "ensemble" and f.kind == "ensemble":
+        from .score import ensemble_levels
+
+        x = tuple(sorted(f.value, key=total_key))
+        levels = ensemble_levels(len(x))
+        median = quantile_at(levels, x, 0.5)
+        rng = pit_range(levels, x, outcome)
+        if median is None or rng is None:
+            return None
+        return Residual(outcome - median, median, (rng[0] + rng[1]) / 2.0, rng, ENSEMBLE_PIT_RULE)
     return None
