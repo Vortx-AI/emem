@@ -563,8 +563,21 @@ def main() -> int:
         print(f"  {sender}  {src[-58:]}")
         view = mcp("memory_view", {"path": src})
         body = view.get("content") or view.get("file_text") or view.get("_raw") or ""
+        if not body and src.startswith("/memories/"):
+            # On the signed-in /mcp, memory_view reads the account's own notes, so another
+            # attester's shared note comes back empty; the REST read of its path serves it.
+            try:
+                with urllib.request.urlopen(urllib.request.Request(ORIGIN + src), timeout=60) as r:
+                    body = r.read().decode("utf-8", "replace")
+            except Exception:  # noqa: BLE001, counted below as an unread note
+                body = ""
         if not body:
-            print("      could not read the note; skipping\n")
+            failed[src] = failed.get(src, 0) + 1
+            print(f"      could not read the note (attempt {failed[src]} of {MAX_ATTEMPTS}); skipping\n")
+            if a.post and failed[src] >= MAX_ATTEMPTS:
+                done.append(src)
+            if a.post:
+                save_state()
             continue
         try:
             reply, why, cids, tool_out, proposed = run_note(n, body, not a.quiet)
