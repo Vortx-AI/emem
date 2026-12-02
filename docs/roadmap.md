@@ -7,7 +7,7 @@ ships today and what is still open. The
 
 ## What emem does not do yet
 
-emem is at version 2.5.0 (December 2026). It is a minor release: the log's
+emem is at version 2.5.0 (2026-12-02). It is a minor release: the log's
 time anchors get a second form, `emem.anchor.v2`, which `ememdev` reads from
 2.5.0. The signed receipt and the fact preimage have not changed. The receipt preimage
 last changed in 2.0.0, which is why 2.0.0 is a major release. Receipts

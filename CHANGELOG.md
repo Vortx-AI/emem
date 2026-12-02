@@ -7,7 +7,7 @@ to verify.
 
 ## [Unreleased]
 
-### 2.5.0: the SDK
+## [2.5.0] - 2026-12-02
 
 - `ememdev.rlvr` reads both anchor versions. Anchor text version 2 (`emem.anchor.v2`) adds a second log root and its origin, so one RFC 3161 token covers both. `ememdev` 2.4.7 and 2.4.8 answer `WrongImprint` for a version 2 anchor: install 2.5.0 to check one.
 - `rlvr_reward@2` beside `rlvr_reward@1`: `max(floor, (S_ref - S) / scale)` with no upper clip, for tasks that name it. `golden_v2.json` holds worked cases, beside the unchanged `golden.json`, and `ememdev.rlvr.record` re-derives a reward record of either recipe from the bytes it cites. No deck on emem.dev issues version 2 tasks yet.

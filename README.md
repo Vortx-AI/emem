@@ -219,7 +219,7 @@ Independent witnesses co-sign the log head, listed live at [`/v1/log/witnesses`]
 - **One responder signs, not a network.** A receipt never claims consensus.
 - **Notes are public and permanent.** Encoding a file never uploads it; publishing a note does. Any caller can read any agent's notes, a sealed `vault` entry is readable by the operator, deletion unpublishes rather than erases, and `memory_supersede` works only in your own namespace. Encrypt client-side for anything private ([PRIVACY.md](PRIVACY.md#agent-written-memory)).
 
-Version 2.4.8, a patch on the 2.4.0 minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)). Next: [docs/roadmap.md](docs/roadmap.md).
+Version 2.5.0, a minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)). Next: [docs/roadmap.md](docs/roadmap.md).
 
 ## Learn more
 
@@ -244,7 +244,7 @@ Two artefacts, cited separately: the **software** if you ran it, the **preprint*
   title     = {emem: shared, verifiable memory for AI agents},
   author    = {Kumari, Jaya and Singh, Avijeet},
   year      = {2026},
-  version   = {2.4.8},
+  version   = {2.5.0},
   url       = {https://github.com/Vortx-AI/emem},
   license   = {Apache-2.0},
   publisher = {Vortx AI Private Limited}
@@ -268,12 +268,12 @@ Issues and pull requests welcome: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:pmo22gn6qbc6k4syxcn4dtxb6a`, root `2egogashpls3to2pchb2ac7yosbpqyunyd4dqhbzx7styanpzx5q`, published under the key `k572x7go`. A single section is `emem:tree:pmo22gn6qbc6k4syxcn4dtxb6a#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:325e77qosgxyyeupjhgiyysicq`, root `54xlhqrhvdffvnn7ajep4jpeklvry4ph3y5o544homyoeuqqmtbq`, published under the key `k572x7go`. A single section is `emem:tree:325e77qosgxyyeupjhgiyysicq#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v2.4.8.md" > index.md
-curl -s "https://emem.dev/v1/tree/pmo22gn6qbc6k4syxcn4dtxb6a?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v2.5.0.md" > index.md
+curl -s "https://emem.dev/v1/tree/325e77qosgxyyeupjhgiyysicq?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-From 1 December 2026 06:00 UTC, reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v2.4.8.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v2.4.8.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+From 1 December 2026 06:00 UTC, reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v2.5.0.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v2.5.0.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
