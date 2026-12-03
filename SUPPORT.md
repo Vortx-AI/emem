@@ -21,7 +21,7 @@ Please include:
 ## Security disclosures
 
 Do **not** open public GitHub issues for security vulnerabilities. Email
-**avijeet@vortx.ai** directly. See [SECURITY.md](SECURITY.md) for the
+**avijeet@vortx.ai** directly. See [SECURITY.md](https://emem.dev/security) for the
 disclosure timeline (acknowledgement within 72 hours, embargoed fix,
 credit on request).
 
@@ -39,7 +39,7 @@ GitHub Discussions, or email **avijeet@vortx.ai**.
 
 ## Self-hosting
 
-See [docs/operators/operating.md](docs/operators/operating.md#quick-deploy). The server runs as a single Rust
+See [docs/operators/operating.md](https://emem.dev/docs/operators/operating.html#deploy-with-the-image). The server runs as a single Rust
 binary (`emem-server`) or via the published OCI image
 (`ghcr.io/vortx-ai/emem:latest`). No external dependencies beyond the
-upstream open-data providers listed in [PRIVACY.md](PRIVACY.md).
+upstream open-data providers listed in [PRIVACY.md](https://emem.dev/privacy#third-parties).

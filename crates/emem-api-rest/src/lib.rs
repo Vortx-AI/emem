@@ -979,7 +979,7 @@ pub fn router(state: AppState) -> Router {
         .route("/whitepaper/v1.md", get(serve_whitepaper_v1_md))
         .route("/integrations", get(serve_integrations_md))
         .route("/integrations.md", get(serve_integrations_md))
-        .route("/spec", get(serve_spec_md))
+        .route("/spec", get(serve_policy_page))
         .route("/spec.md", get(serve_spec_md))
         .route("/clients", get(serve_clients_md))
         .route("/clients.md", get(serve_clients_md))
@@ -1313,16 +1313,16 @@ pub fn router(state: AppState) -> Router {
         .route("/docs/ATTESTING.md", get(serve_attesting))
         // Policy docs published under stable URLs so server.json's
         // privacyPolicyUrl / termsOfServiceUrl / supportUrl resolve.
-        .route("/privacy", get(serve_privacy_md))
+        .route("/privacy", get(serve_policy_page))
         .route("/privacy.md", get(serve_privacy_md))
         .route("/docs/PRIVACY.md", get(serve_privacy_md))
-        .route("/terms", get(serve_terms_md))
+        .route("/terms", get(serve_policy_page))
         .route("/terms.md", get(serve_terms_md))
         .route("/docs/TERMS.md", get(serve_terms_md))
-        .route("/support", get(serve_support_md))
+        .route("/support", get(serve_policy_page))
         .route("/support.md", get(serve_support_md))
         .route("/docs/SUPPORT.md", get(serve_support_md))
-        .route("/security", get(serve_security_md))
+        .route("/security", get(serve_policy_page))
         .route("/security.md", get(serve_security_md))
         .route("/docs/SECURITY.md", get(serve_security_md))
         .route("/materializers.md", get(serve_materializers_md))
@@ -5969,6 +5969,75 @@ async fn serve_agent_walkthroughs() -> Response {
 async fn serve_attesting() -> Response {
     text_response("text/markdown; charset=utf-8", ATTESTING_MD)
 }
+/// The policy pages and the spec: `(route, Markdown source, its .md URL,
+/// the docs page a person reads)`. The docs pages are the book's
+/// `docs/policies/*.md` chapters, which include the root files, so the words
+/// have one source.
+const POLICY_PAGES: [(&str, &str, &str, &str); 5] = [
+    (
+        "/privacy",
+        PRIVACY_MD,
+        "/privacy.md",
+        "/docs/policies/privacy.html",
+    ),
+    ("/terms", TERMS_MD, "/terms.md", "/docs/policies/terms.html"),
+    (
+        "/security",
+        SECURITY_MD,
+        "/security.md",
+        "/docs/policies/security.html",
+    ),
+    (
+        "/support",
+        SUPPORT_MD,
+        "/support.md",
+        "/docs/policies/support.html",
+    ),
+    ("/spec", SPEC_MD, "/spec.md", "/docs/protocol.html"),
+];
+
+/// A caller that asks for Markdown gets the source; anyone else (a browser)
+/// is sent to the page in the docs design. These routes answered Markdown to
+/// every caller, so the sign-in page and every footer sent a person to raw
+/// source. The `.md` routes still answer Markdown whatever the `Accept`.
+fn markdown_or_docs_page(
+    headers: &HeaderMap,
+    markdown: &'static str,
+    md_url: &str,
+    page: &str,
+) -> Response {
+    let accept = headers
+        .get(ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if accept.contains("text/markdown") {
+        let mut r = text_response("text/markdown; charset=utf-8", markdown);
+        r.headers_mut()
+            .insert(axum::http::header::VARY, HeaderValue::from_static("accept"));
+        return r;
+    }
+    Response::builder()
+        .status(StatusCode::FOUND)
+        .header(axum::http::header::LOCATION, page)
+        .header(axum::http::header::VARY, "accept")
+        .header(
+            axum::http::header::LINK,
+            format!("<{md_url}>; rel=\"alternate\"; type=\"text/markdown\""),
+        )
+        .header(CONTENT_TYPE, "text/plain; charset=utf-8")
+        .body(axum::body::Body::from(format!(
+            "{page}\nThe Markdown source is at {md_url}, or send Accept: text/markdown.\n"
+        )))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+async fn serve_policy_page(uri: axum::http::Uri, headers: HeaderMap) -> Response {
+    match POLICY_PAGES.iter().find(|p| p.0 == uri.path()) {
+        Some(&(_, md, md_url, page)) => markdown_or_docs_page(&headers, md, md_url, page),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 async fn serve_privacy_md() -> Response {
     text_response("text/markdown; charset=utf-8", PRIVACY_MD)
 }
@@ -103204,6 +103273,55 @@ mod tests {
         // One sample on 3.69 ha is 192 m of spacing, and that still weakens.
         let v = verdict_support(&cells, &tmf, 3.69, 1);
         assert_eq!(v["level"], "weak", "{v}");
+    }
+
+    /// A browser asking for /privacy, /terms, /security, /support or /spec
+    /// reaches a docs page the book holds; a caller that asks for Markdown
+    /// gets the source, word for word.
+    #[test]
+    fn policy_pages_give_a_person_html_and_an_agent_markdown() {
+        let browser = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+        for (route, md, md_url, page) in POLICY_PAGES {
+            let mut h = HeaderMap::new();
+            h.insert(ACCEPT, HeaderValue::from_static(browser));
+            let r = markdown_or_docs_page(&h, md, md_url, page);
+            assert_eq!(r.status(), StatusCode::FOUND, "{route}");
+            assert_eq!(r.headers()[axum::http::header::LOCATION], page, "{route}");
+            assert_eq!(r.headers()[axum::http::header::VARY], "accept", "{route}");
+            let rel = page.strip_prefix("/docs/").unwrap();
+            assert!(
+                DOCS_BOOK.get_file(rel).is_some(),
+                "{route} sends a person to {page}, which the book does not hold"
+            );
+            h.insert(ACCEPT, HeaderValue::from_static("text/markdown"));
+            let r = markdown_or_docs_page(&h, md, md_url, page);
+            assert_eq!(r.status(), StatusCode::OK, "{route}");
+            assert!(
+                r.headers()[CONTENT_TYPE]
+                    .to_str()
+                    .unwrap()
+                    .starts_with("text/markdown"),
+                "{route}"
+            );
+        }
+        // The policy chapters include the root files, so the page and the
+        // Markdown cannot say different things.
+        for (chapter, root) in [
+            ("policies/privacy.md", "PRIVACY.md"),
+            ("policies/terms.md", "TERMS.md"),
+            ("policies/security.md", "SECURITY.md"),
+            ("policies/support.md", "SUPPORT.md"),
+        ] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../docs")
+                .join(chapter);
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert_eq!(
+                text.trim(),
+                format!("{{{{#include ../../{root}}}}}"),
+                "{chapter}"
+            );
+        }
     }
 
     /// A bbox array read in the wrong order lands in the wrong place without
