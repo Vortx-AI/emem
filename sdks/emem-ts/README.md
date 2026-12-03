@@ -3,10 +3,14 @@
 `@vortxai/emem` is the TypeScript client for the [emem.dev](https://emem.dev)
 Earth memory protocol. Use it when a JavaScript or TypeScript agent must
 read signed Earth-observation facts and keep the receipts for citation.
-Reads need no key.
+On emem.dev a read needs an account: make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
+`EMEM_API_KEY`, or pass the `apiKey` option. The client sends it to
+emem.dev and to no other host.
 
 ```bash
 npm install @vortxai/emem
+export EMEM_API_KEY=emk_...   # your key
 ```
 
 ```ts
@@ -62,7 +66,31 @@ npm run build
 ```
 
 The build writes `dist/`. Then, in your project, run
-`npm install <path-to-checkout>/sdks/emem-ts`.
+`npm install <path-to-checkout>/sdks/emem-ts`. `npm test` builds and runs
+the tests in `test/` with Node's own test runner.
+
+## Sign in with an API key
+
+Since 1 December 2026, emem.dev needs an emem account for every MCP
+endpoint and for most REST routes. Make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys), then set
+`EMEM_API_KEY` or pass it:
+
+```ts
+import { Client } from "@vortxai/emem";
+
+const em = new Client({ apiKey: "emk_..." }); // or new Client() with EMEM_API_KEY set
+```
+
+The client sends the key as `Authorization: Bearer <key>`, and only to the
+scheme, host and port of its own `baseUrl`. It sends no key on the routes
+that answer without an account: discovery, the catalogue, the transparency
+log, content by its content id, token resolution and the receipt verifier.
+If one of those routes asks for an account all the same, the client sends
+the request once more with the key. An `Authorization` header in the
+`headers` option wins over `apiKey`. In a browser there is no
+`process.env`, so pass `apiKey`, and keep the key out of pages that other
+people load.
 
 ## Read a fact
 
@@ -96,6 +124,7 @@ also prints the receipt. Run it from `sdks/emem-ts` with
 | `timeoutMs` | `EMEM_TIMEOUT_SECS` | `180000` ms (180 s) | Stops a request that takes longer. |
 | `fetch` | none | `globalThis.fetch` | Use a different `fetch`, for example in tests. |
 | `headers` | none | `{}` | Adds HTTP headers to every request. |
+| `apiKey` | `EMEM_API_KEY` | unset | The account key sent to `baseUrl`. emem.dev needs one for most reads. An empty string sends none. |
 
 The environment variables apply only where `process.env` exists (Node.js,
 Bun, Deno). An option that you give to `new Client({...})` overrides the
@@ -106,7 +135,12 @@ variable.
 A response with an HTTP status other than 2xx throws `EmemHTTPError`. It
 has the fields `status`, `url` and `body`. `body` holds the parsed error
 JSON from the responder. `EmemHTTPError` extends `EmemError`, and the
-package exports both. When no `fetch` exists, the constructor throws
+package exports both. A refused credential (a 401 such as
+`sign_in_required`, or a 403 `insufficient_scope`) throws `EmemAuthError`,
+which extends `EmemHTTPError`. Its message names where keys are made, and
+`keySent` says whether the request carried a key: `false` means none was
+set, `true` means the key was revoked, expired or mistyped. The message
+never contains the key. When no `fetch` exists, the constructor throws
 `EmemError`. When a request goes past the timeout, the call rejects with
 the `AbortError` of the platform.
 

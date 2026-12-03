@@ -16,9 +16,10 @@ Without that check, anyone could have made the token.
 
 from __future__ import annotations
 
+import base64
 import json
 from dataclasses import dataclass, field
-from typing import Any, List, Mapping, Sequence
+from typing import Any, List, Mapping, Optional, Sequence
 
 from . import anchor
 from ._common import RustError, b32, b32_decode, u64, variant
@@ -27,6 +28,19 @@ from .anchor import AnchorError, Token
 from .task import Task
 
 __all__ = ["TimeProof", "ProofError", "existed_by", "fixed_in_time"]
+
+# What an anchor's fields are in versions 1 and 2 of the anchored text.
+_ANCHOR_FIELDS = {"anchor_size", "anchor_root_b32", "anchor_sha256_root_b64", "anchor_origin"}
+
+
+def _newer_sdk(what: str) -> str:
+    from .. import __version__
+
+    return (
+        f"{what} is of an anchor version this SDK (ememdev {__version__}) does not read. It reads "
+        "emem.anchor.v1 and emem.anchor.v2 (v2 needs ememdev 2.5.0 or later). For a later "
+        "version, install a newer ememdev"
+    )
 
 
 def _h32(v: Any, what: str) -> bytes:
@@ -55,6 +69,10 @@ class TimeProof:
     consistency: Sequence[bytes]
     token: Token = field(repr=False)
     """The authority's token over the anchored head."""
+    anchor_sha256_root: Optional[bytes] = None
+    """For an `emem.anchor.v2` anchor: the SHA-256 twin's root at anchor_size."""
+    anchor_origin: Optional[str] = None
+    """For an `emem.anchor.v2` anchor: the twin's checkpoint origin."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "entry_hash", _h32(self.entry_hash, "entry_hash"))
@@ -66,6 +84,12 @@ class TimeProof:
             object.__setattr__(self, name, u64(getattr(self, name), name))
         if not isinstance(self.token, Token):
             raise TypeError("token must be an anchor.Token (from parse_response)")
+        if (self.anchor_sha256_root is None) != (self.anchor_origin is None):
+            raise ValueError("a version 2 anchor names both the SHA-256 root and the origin")
+        if self.anchor_sha256_root is not None:
+            object.__setattr__(
+                self, "anchor_sha256_root", _h32(self.anchor_sha256_root, "anchor_sha256_root")
+            )
 
     @classmethod
     def from_json(cls, proof: Any, token: Token) -> "TimeProof":
@@ -75,6 +99,9 @@ class TimeProof:
             proof = json.loads(proof)
         if not isinstance(proof, Mapping):
             raise ValueError("a time proof is a JSON object")
+        unknown = sorted(k for k in proof if k.startswith("anchor_") and k not in _ANCHOR_FIELDS)
+        if unknown:
+            raise ValueError(_newer_sdk(f"a proof with the field {unknown[0]}"))
 
         def nodes(key: str) -> List[bytes]:
             v = proof[key]
@@ -93,11 +120,26 @@ class TimeProof:
             anchor_root=b32_decode(proof["anchor_root_b32"]),
             consistency=nodes("consistency_b32"),
             token=token,
+            anchor_sha256_root=(
+                base64.b64decode(proof["anchor_sha256_root_b64"], validate=True)
+                if proof.get("anchor_sha256_root_b64") is not None
+                else None
+            ),
+            anchor_origin=proof.get("anchor_origin"),
         )
 
     def anchored_message(self) -> bytes:
         """The bytes the token must stamp: `anchor.message` of the anchored
-        head. `openssl ts -verify -data` takes this file."""
+        head, or `anchor.message_v2` when the anchor names the SHA-256 twin.
+        `openssl ts -verify -data` takes this file."""
+        if self.anchor_sha256_root is not None and self.anchor_origin is not None:
+            return anchor.message_v2(
+                self.log_pubkey_b32,
+                self.anchor_size,
+                b32(self.anchor_root),
+                self.anchor_sha256_root,
+                self.anchor_origin,
+            ).encode("utf-8")
         return anchor.message(self.log_pubkey_b32, self.anchor_size, b32(self.anchor_root)).encode("utf-8")
 
 

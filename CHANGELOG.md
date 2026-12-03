@@ -7,6 +7,22 @@ to verify.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-02
+
+- `ememdev.rlvr` reads both anchor versions. Anchor text version 2 (`emem.anchor.v2`) adds a second log root and its origin, so one RFC 3161 token covers both. `ememdev` 2.4.7 and 2.4.8 answer `WrongImprint` for a version 2 anchor: install 2.5.0 to check one.
+- `rlvr_reward@2` beside `rlvr_reward@1`: `max(floor, (S_ref - S) / scale)` with no upper clip, for tasks that name it. `golden_v2.json` holds worked cases, beside the unchanged `golden.json`, and `ememdev.rlvr.record` re-derives a reward record of either recipe from the bytes it cites. No deck on emem.dev issues version 2 tasks yet.
+- A seal-only commit's bytes have one spelling, which `ememdev.rlvr.commit.canonical_bytes` and `seal_only` make (`272.0`, not `272`).
+- `ememdev.rlvr.verify_statement` checks a node's signed statement about a reveal or a verdict (`emem.rlvr.statement.v1`) offline.
+- `ememdev.rlvr.pack` (standard library) reads an offline replay pack, checks it against its signed note and reproduces its rewards; `ememdev rlvr pack build|verify` runs it from the command line. `ememdev.rlvr.adapters` opens a pack in OpenEnv, `verifiers` and Inspect (extras `openenv`, `verifiers`, `inspect`; none is a dependency).
+
+## [2.4.8] - 2026-12-01
+
+- `ememdev` (Python) and `@vortxai/emem` (TypeScript) send an emem API key. Since 1 December 2026, emem.dev needs an account for every MCP endpoint and for most REST routes, and neither client sent a credential, so every gated read answered 401. `Client(api_key=...)` and `new Client({ apiKey })` default to `EMEM_API_KEY` and send it as `Authorization: Bearer` to the scheme, host and port of their base URL only, and not on the routes that answer without an account: discovery, the catalogue, the transparency log, content by its content id, token resolution and the verifiers. An open route that asks for an account all the same is sent once more with the key. A refused credential raises `EmemAuthError`, which names https://emem.dev/account/connect#keys and never the key. `ememdev write` sends the key to `--base-url`, and `EmemStore` in `emem-langmem` takes `api_key` as well.
+- The training kit in `ememdev.rlvr`, on the standard library: `env.ReplayEnv` and `run_replays` over replay episodes, `export` (a key's trace and an episode's records as dataset rows, JSONL or Parquet, with an offline `verify`), `evals` (a deck's open tasks as an evaluation set) and `residual` (residual and PIT, rule `emem.rlvr.pit.v1`). Also `ememdev rlvr export` and `ememdev rlvr check-rows`, `Sealed.from_seal` for a commit the agent sealed itself, and `MAX_ABS_QUANTILE = 1e9`: a forecast with a larger quantile is malformed. New extras: `parquet` and `gym`.
+- `blake3` is a core dependency of `ememdev`, so `ememdev rlvr verify-proof` runs after a plain `pip install ememdev`. It stopped with an ImportError, because blake3 came only with the `signing` extra. A module that an rlvr command still lacks prints its install line.
+- The Claude Code plugin's skills say which REST routes need an API key on emem.dev and which stay open, and show the four routes with no MCP tool (devices, device platforms, trace encodings, enlist) as requests with the Authorization header. The plugin README no longer says that a read needs no key.
+- `docs/start-here.md` and `docs/integrations.md` send the key in each call to a gated route, and `examples/langchain.py` and `examples/llamaindex.py` send `EMEM_API_KEY`.
+
 ## [2.4.7] - 2026-11-30
 
 - `ememdev.rlvr`, the offline verifier of emem.dev's RLVR engine (Reinforcement Learning with Verifiable Rewards), in the Python SDK: tasks and decks by their content ids, sealed commits (`Sealed.parse`, `Sealed.opens`), the proper-score reward, the climatology and persistence references, and RFC 3161 time proofs. `ememdev rlvr verify-proof proof.json token.tsr --ca-file <roots>` checks a commit's inclusion, the log's consistency, the anchor and the authority's signature offline; it exits 0 when every link holds, 1 on a broken link and 3 when every link holds but no signature was checked. The golden vectors are the Rust core's, and this port matches each value exactly on Python 3.9 and 3.12.

@@ -36,6 +36,8 @@ def _persistence(task: Task, before: List[Reading]) -> Optional[Forecast]:
     last = max(before, key=lambda r: (r.valid, total_key(r.value)))
     if task.form.kind == "quantiles":
         return Forecast.quantiles([last.value] * len(task.form.levels))
+    if task.form.kind == "ensemble":
+        return Forecast.ensemble([last.value] * task.form.members)  # type: ignore[operator]
     hit = task.form.op.holds(last.value, task.form.threshold)  # type: ignore[union-attr,arg-type]
     return Forecast.probability(1.0 if hit else 0.0)
 
@@ -52,6 +54,10 @@ def _climatology(task: Task, before: List[Reading], years: int, half_width_days:
     values.sort(key=total_key)
     if task.form.kind == "quantiles":
         return Forecast.quantiles([quantile7(values, p) for p in task.form.levels])
+    if task.form.kind == "ensemble":
+        # Every reading, sorted: its fair CRPS estimates the climatology's
+        # CRPS whatever its size.
+        return Forecast.ensemble(values)
     op, threshold = task.form.op, task.form.threshold
     hits = sum(1 for v in values if op.holds(v, threshold))  # type: ignore[union-attr,arg-type]
     return Forecast.probability(fdiv(float(hits), float(len(values))))

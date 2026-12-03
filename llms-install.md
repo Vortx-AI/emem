@@ -4,18 +4,19 @@
 
 emem is a public remote MCP server. It gives AI agents shared memory that they can verify.
 Each place has one permanent address, and each observation is one signed fact.
-An agent can check an answer offline. It needs no key, no account and no trust in the operator.
+An agent can check an answer offline. The check needs no account and no trust in the operator.
 
 Cline reads this file (`llms-install.md`) to install a server. Other MCP clients can use the same steps.
 
 ## What you need
 
 - An MCP client that supports Streamable HTTP.
+- An emem account for `https://emem.dev/mcp`. The client signs you in when it first connects, or you send an API key.
 - `curl` and `jq` to test the endpoint. Both are optional.
 
 ## What you get
 
-- The emem tools in your client. Reads need no key.
+- The emem tools in your client, after you sign in.
 - A command that tests the endpoint, three test prompts and the rules to verify a receipt.
 
 ## Remote MCP endpoint
@@ -24,9 +25,15 @@ Cline reads this file (`llms-install.md`) to install a server. Other MCP clients
 https://emem.dev/mcp
 ```
 
-You do not need an API key, an account or a local command. Reads are anonymous.
+You do not need a local command. The URL needs a signed-in emem account, and there are two ways to sign in:
 
-The server has two endpoints:
+- OAuth. A client that supports MCP authorization finds the sign-in page by itself. A call with no sign-in gets HTTP
+  401 with a `WWW-Authenticate` header that names `https://emem.dev/.well-known/oauth-protected-resource/mcp`.
+- An API key. Make one at https://emem.dev/account/connect and send it as `Authorization: Bearer emk_...`. Use this
+  for scripts and for a client that cannot do OAuth.
+
+The server has two endpoints. The table shows what a node you run serves. On emem.dev, accounts add tools of their
+own: `/mcp` listed 38 tools in one page, about 56 KB, on 2 December 2026.
 
 | Endpoint | Tools listed | Size of the tool list (7 November 2026) |
 |---|---|---|
@@ -44,14 +51,15 @@ The LlamaIndex, AutoGen, Semantic Kernel and CrewAI adapters read only page 1 (1
 The two endpoints differ only in the list. You can call any of the 120 by name at either endpoint.
 If a tool is not in your list, it is still on the server. Call `emem_tools` to search the other tools or to get the schema of one tool.
 
-To check that the endpoint works, list the core tools:
+To check that the endpoint works, list the core tools with your API key:
 
 ```bash
 curl -sX POST https://emem.dev/mcp \
+  -H "authorization: Bearer $EMEM_API_KEY" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '.result.tools | length'
-# 18   (7 November 2026)
+# 38   (2 December 2026; without the header the call gets HTTP 401)
 ```
 
 ## Cline setup
@@ -67,7 +75,10 @@ These steps come from the Cline documentation (docs.cline.bot, 7 November 2026).
 ## Manual configuration
 
 There are two configuration shapes. You cannot use one in place of the other.
-In all other ways the server is the same: the same endpoint, the same 120 tools, and no key for reads.
+In all other ways the server is the same: the same endpoint and the same tools. On emem.dev, a host that supports MCP
+authorization signs you in when it first connects. If your host does not, add the API key as a header in the entry:
+`"headers": {"Authorization": "Bearer emk_..."}`. Hosts differ in whether they read that field, so check that the tools
+appear. A node that you run needs no sign-in.
 
 Cline, Claude Code, Claude Desktop, Cursor and most Streamable HTTP hosts use `mcpServers`:
 
@@ -130,9 +141,12 @@ We did not test these steps in the GPT builder. We checked the URLs and counts l
 The endpoints above do not need a library. If you want typed clients, install one of these:
 
 ```bash
-pip install ememdev          # Python, version 2.4.4 on PyPI (7 November 2026)
-npm i @vortxai/emem          # TypeScript, version 2.4.4 on npm (7 November 2026)
+pip install ememdev          # Python, version 2.5.0 on PyPI (2 December 2026)
+npm i @vortxai/emem          # TypeScript, version 2.5.0 on npm (2 December 2026)
 ```
+
+For emem.dev, set `EMEM_API_KEY` (make a key at https://emem.dev/account/connect#keys). Both clients send it to the
+node they are made for and to no other host.
 
 The package names are not `emem`. There are two reasons.
 On PyPI, the name `emem` belongs to a different project.
@@ -190,7 +204,7 @@ caller-signed memory writes.
 - GitHub: https://github.com/Vortx-AI/emem
 - MCP endpoint: https://emem.dev/mcp
 - GitHub MCP Registry: https://github.com/mcp/Vortx-AI/emem
-- Official MCP Registry: `io.github.Vortx-AI/emem`, latest version 2.4.4 on 7 November 2026
+- Official MCP Registry: `io.github.Vortx-AI/emem`, latest version 2.5.0 on 2 December 2026
   (https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Vortx-AI/emem&version=latest)
 - Glama: https://glama.ai/mcp/servers/Vortx-AI/emem
 - Smithery registry entry: https://registry.smithery.ai/servers/vortxai/emem (the web page `smithery.ai/servers/vortxai/emem` returned 404 on 7 November 2026)

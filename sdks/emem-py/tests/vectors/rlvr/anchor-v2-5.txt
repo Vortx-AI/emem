@@ -1,0 +1,6 @@
+emem.anchor.v2
+log dfkcxqly7po64i535at43h5kzw3b3itkiyd5pg6m5orba2dpnjyq
+size 5
+root kd3ndobjb5kcx4mimv2py4z2mweiqkvmj7zfyt3skfagi2yq254q
+sha256 DJQYtJjCSXCwvGi41wcmqvYSsBOFYrdSJebh0CWvi3A=
+origin localhost:5128/v1/log/sha256

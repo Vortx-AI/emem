@@ -33,7 +33,12 @@ from ._common import (
 
 __all__ = [
     "VERSION",
+    "VERSION_2",
     "MAX_LEVELS",
+    "MIN_MEMBERS",
+    "MAX_MEMBERS",
+    "REWARD_2",
+    "RewardRule",
     "Task",
     "Resolution",
     "Form",
@@ -44,7 +49,13 @@ __all__ = [
 ]
 
 VERSION = 1
+"""The shape version of a task scored by `rlvr_reward@1`."""
+VERSION_2 = 2
+"""The shape version of a task that names its reward rule (`RewardRule`)."""
 MAX_LEVELS = 19
+MIN_MEMBERS = 2
+MAX_MEMBERS = 100
+REWARD_2 = "rlvr_reward@2"
 
 
 class Op(str, Enum):
@@ -134,15 +145,38 @@ class Resolution:
 
 
 @dataclass(frozen=True)
+class RewardRule:
+    """How a version 2 task turns a score into a reward: `recipe` is
+    `rlvr_reward@2`, `floor` the least reward a commit can earn (finite,
+    below 0), which a malformed or unrevealed commit earns."""
+
+    recipe: str
+    floor: float
+
+    def __post_init__(self) -> None:
+        text(self.recipe, "recipe")
+        object.__setattr__(self, "floor", f64(self.floor, "floor"))
+
+    def to_value(self) -> Any:
+        return {"recipe": self.recipe, "floor": self.floor}
+
+    @classmethod
+    def from_value(cls, v: Any) -> "RewardRule":
+        recipe, floor = _serde.struct(v, ["recipe", "floor"], "RewardRule")
+        return cls(_json_text(recipe, "recipe"), _json_f64(floor, "floor"))
+
+
+@dataclass(frozen=True)
 class Form:
     """What a forecast states: quantiles at `levels`, strictly increasing
-    inside (0, 1), or the probability that the outcome satisfies
-    `op threshold`."""
+    inside (0, 1); the probability that the outcome satisfies
+    `op threshold`; or `members` draws (an ensemble, version 2 only)."""
 
     kind: str
     levels: Tuple[float, ...] = ()
     op: Optional[Op] = None
     threshold: Optional[float] = None
+    members: Optional[int] = None
 
     def __post_init__(self) -> None:
         if self.kind == "quantiles":
@@ -156,8 +190,14 @@ class Form:
             object.__setattr__(self, "threshold", f64(self.threshold, "threshold"))
             if self.levels:
                 raise ValueError("a probability form has no levels")
+        elif self.kind == "ensemble":
+            object.__setattr__(self, "members", u32(self.members, "members"))
+            if self.levels or self.op is not None or self.threshold is not None:
+                raise ValueError("an ensemble form has only members")
         else:
             raise ValueError(f"unknown form {self.kind!r}")
+        if self.kind != "ensemble" and self.members is not None:
+            raise ValueError(f"a {self.kind} form has no members")
 
     @classmethod
     def quantiles(cls, levels: Iterable[float]) -> "Form":
@@ -167,9 +207,15 @@ class Form:
     def probability(cls, op: Any, threshold: float) -> "Form":
         return cls("probability", (), Op(op), threshold)
 
+    @classmethod
+    def ensemble(cls, members: int) -> "Form":
+        return cls("ensemble", members=members)
+
     def to_value(self) -> Any:
         if self.kind == "quantiles":
             return {"quantiles": {"levels": [f64(x, "level") for x in self.levels]}}
+        if self.kind == "ensemble":
+            return {"ensemble": {"members": u32(self.members, "members")}}
         return {"probability": {"op": Op(self.op).value, "threshold": f64(self.threshold, "threshold")}}
 
     @classmethod
@@ -183,6 +229,9 @@ class Form:
                 _serde.payload(name, p, "Form"), ["op", "threshold"], "Form::Probability"
             )
             return cls.probability(Op.from_value(op), _json_f64(threshold, "threshold"))
+        if name == "ensemble":
+            (members,) = _serde.struct(_serde.payload(name, p, "Form"), ["members"], "Form::Ensemble")
+            return cls.ensemble(_json_u32(members, "members"))
         raise ValueError(f"unknown variant `{name}` of Form")
 
 
@@ -270,12 +319,14 @@ class TaskError(RustError, ValueError):
     Number: type
     Years: type
     Empty: type
+    Reward: type
+    Members: type
 
 
 @variant(TaskError)
 class _Version(TaskError):
     def __init__(self, v: int) -> None:
-        super().__init__(f"shape version {v}, this reader knows {VERSION}")
+        super().__init__(f"shape version {v}, this reader knows {VERSION} and {VERSION_2}")
         self.v = v
 
 
@@ -327,6 +378,20 @@ class _Empty(TaskError):
         super().__init__("an empty cell, band or reader")
 
 
+@variant(TaskError)
+class _Reward(TaskError):
+    def __init__(self) -> None:
+        super().__init__(
+            "a version 1 task names no reward rule and asks for no ensemble; a version 2 task names rlvr_reward@2 with a finite floor below 0"
+        )
+
+
+@variant(TaskError)
+class _Members(TaskError):
+    def __init__(self) -> None:
+        super().__init__(f"an ensemble must have {MIN_MEMBERS} to {MAX_MEMBERS} members")
+
+
 def _fold_zero(f: float) -> float:
     return 0.0 if f == 0.0 else f
 
@@ -369,9 +434,14 @@ class Task:
     form: Form
     reference: Reference
     scale: float
+    reward: Optional[RewardRule] = None
+    """From shape version 2: the reward rule. A version 1 task has none, and
+    its bytes hold no such field."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "v", u32(self.v, "v"))
+        if self.reward is not None and not isinstance(self.reward, RewardRule):
+            raise TypeError("reward must be a RewardRule or None")
         for name in ("deck", "cell", "band", "reader"):
             text(getattr(self, name), name)
         w = tuple(self.window)
@@ -389,7 +459,7 @@ class Task:
 
     def validate(self) -> None:
         """Raise the first `TaskError` case the task falls under."""
-        if self.v != VERSION:
+        if self.v not in (VERSION, VERSION_2):
             raise TaskError.Version(self.v)
         if not self.cell or not self.band or not self.reader:
             raise TaskError.Empty()
@@ -411,10 +481,21 @@ class Task:
             )
             if not ok:
                 raise TaskError.Levels()
+        elif self.form.kind == "ensemble":
+            if not MIN_MEMBERS <= self.form.members <= MAX_MEMBERS:  # type: ignore[operator]
+                raise TaskError.Members()
         elif not math.isfinite(self.form.threshold):  # type: ignore[arg-type]
             raise TaskError.Number()
         if not math.isfinite(self.scale) or self.scale <= 0.0:
             raise TaskError.Number()
+        r = self.reward
+        if r is None:
+            if self.v != VERSION or self.form.kind == "ensemble":
+                raise TaskError.Reward()
+        elif not (
+            self.v == VERSION_2 and r.recipe == REWARD_2 and math.isfinite(r.floor) and r.floor < 0.0
+        ):
+            raise TaskError.Reward()
         if self.reference.kind == "climatology" and self.reference.years == 0:
             raise TaskError.Years()
 
@@ -432,6 +513,7 @@ class Task:
             "form": self.form.to_value(),
             "reference": self.reference.to_value(),
             "scale": self.scale,
+            **({"reward": self.reward.to_value()} if self.reward is not None else {}),
         }
 
     def to_json(self) -> bytes:
@@ -457,6 +539,7 @@ class Task:
             form=Form.from_value(f["form"]),
             reference=Reference.from_value(f["reference"]),
             scale=_json_f64(f["scale"], "scale"),
+            reward=_optional_reward(v),
         )
 
     @classmethod
@@ -472,7 +555,7 @@ class Task:
         value["scale"] = _fold_zero(self.scale)
         if self.form.kind == "quantiles":
             value["form"]["quantiles"]["levels"] = [_fold_zero(x) for x in self.form.levels]
-        else:
+        elif self.form.kind == "probability":
             value["form"]["probability"]["threshold"] = _fold_zero(self.form.threshold)  # type: ignore[arg-type]
         return _cbor.encode(value)
 
@@ -524,6 +607,18 @@ class Task:
         if self.resolution.kind == "nearest":
             return self.resolution.target  # type: ignore[return-value]
         return self.window[0] + tdiv(self.window[1] - self.window[0], 2)
+
+
+def _optional_reward(v: Any) -> Optional[RewardRule]:
+    """The `reward` field serde reads as `#[serde(default)]`: absent or
+    null in a map is None; a sequence of twelve has it last."""
+    if isinstance(v, dict):
+        r = v.get("reward")
+    elif isinstance(v, list) and len(v) == 12:
+        r = v[11]
+    else:
+        r = None
+    return None if r is None else RewardRule.from_value(r)
 
 
 def _json_u32(v: Any, what: str) -> int:

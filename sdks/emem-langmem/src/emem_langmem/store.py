@@ -63,6 +63,7 @@ except PackageNotFoundError:  # running from a source checkout, not installed
     _VERSION = "0+unknown"
 _USER_AGENT = f"emem-langmem/{_VERSION} (+https://emem.dev)"
 _MEMORIES_ROOT = "/memories"
+_KEYS_URL = "https://emem.dev/account/connect#keys"
 
 
 class EmemStoreError(RuntimeError):
@@ -159,6 +160,12 @@ class EmemStore(BaseStore[_K, _V]):
         `episodic / semantic / procedural / resource`. Default `resource`.
     headers:
         Extra HTTP headers (e.g. for self-hosted auth proxies).
+    api_key:
+        An emem API key, made at https://emem.dev/account/connect#keys.
+        emem.dev needs one for every MCP call since 1 December 2026.
+        Defaults to the `EMEM_API_KEY` env var; an empty string sends none.
+        It is sent as `Authorization: Bearer` to `base_url` only, and not
+        when `headers` already names an Authorization header.
 
     Attributes
     ----------
@@ -176,6 +183,7 @@ class EmemStore(BaseStore[_K, _V]):
         timeout: float = 30.0,
         default_kind: str = "resource",
         headers: Optional[dict[str, str]] = None,
+        api_key: Optional[str] = None,
     ) -> None:
         self.base_url = (base_url or os.environ.get("EMEM_BASE_URL") or _DEFAULT_BASE).rstrip("/")
         self.default_kind = default_kind
@@ -186,6 +194,10 @@ class EmemStore(BaseStore[_K, _V]):
         # the responder will let it write. No key means the old open root.
         self.root = self.signer.namespace_root if self.signer else _MEMORIES_ROOT
         self._headers = {"user-agent": _USER_AGENT, **(headers or {})}
+        key = str(os.environ.get("EMEM_API_KEY", "") if api_key is None else api_key).strip()
+        # Every request goes to {base_url}/mcp, so the key reaches no other host.
+        if key and not any(k.lower() == "authorization" for k in self._headers):
+            self._headers["authorization"] = f"Bearer {key}"
         self._client = httpx.Client(timeout=timeout, headers=self._headers)
         self._async_client: Optional[httpx.AsyncClient] = None
         self._async_timeout = timeout
@@ -224,7 +236,7 @@ class EmemStore(BaseStore[_K, _V]):
 
     def _mcp_call(self, tool: str, arguments: dict) -> dict:
         r = self._client.post(f"{self.base_url}/mcp", json=self._envelope(tool, arguments))
-        r.raise_for_status()
+        _raise_for_status(r)
         return _unwrap_mcp(r.json(), tool, signer=self.signer)
 
     async def _mcp_call_async(self, tool: str, arguments: dict) -> dict:
@@ -235,7 +247,7 @@ class EmemStore(BaseStore[_K, _V]):
         r = await self._async_client.post(
             f"{self.base_url}/mcp", json=self._envelope(tool, arguments)
         )
-        r.raise_for_status()
+        _raise_for_status(r)
         return _unwrap_mcp(r.json(), tool, signer=self.signer)
 
     # ---------- BaseStore sync surface ----------
@@ -488,6 +500,33 @@ def _attestation_hint(signer: Optional[EmemSigner]) -> str:
         "(another key's namespace is refused), and that this is the key that namespace "
         "belongs to."
     )
+
+
+def _raise_for_status(r: httpx.Response) -> None:
+    """A refused credential raises EmemStoreError naming where keys are
+    made, without the key; any other HTTP error raises as httpx does."""
+    if r.status_code == 401 or r.status_code == 403:
+        try:
+            body = r.json()
+        except ValueError:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        code = body.get("code") or body.get("error") or ""
+        if r.status_code == 401 or code == "insufficient_scope":
+            keys = body.get("api_keys") if isinstance(body.get("api_keys"), str) else _KEYS_URL
+            sent = "authorization" in r.request.headers
+            why = (
+                "the API key was not accepted (revoked, expired or mistyped)"
+                if sent and r.status_code == 401
+                else "the API key may not make this call"
+                if sent
+                else "this call needs an emem account; pass api_key= or set EMEM_API_KEY"
+            )
+            raise EmemStoreError(
+                f"{r.request.url} answered {r.status_code} {code or 'sign_in_required'}: "
+                f"{why}. Make a key at {keys}"
+            )
+    r.raise_for_status()
 
 
 def _unwrap_mcp(envelope: dict, tool: str, *, signer: Optional[EmemSigner] = None) -> dict:

@@ -10,15 +10,17 @@ big-endian) || cell (UTF-8).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Tuple
+from typing import Any, List, Tuple, Optional
 
 from . import _cbor, _json, _serde
 from ._common import b32, blake3, f64, i64, text, u32, u64
 from .task import (
     VERSION,
+    VERSION_2,
     Form,
     Reference,
     Resolution,
+    RewardRule,
     Task,
     _fold_zero,
     _json_f64,
@@ -53,9 +55,14 @@ class Deck:
     reference: Reference
     scale: float
     seed: int
+    reward: Optional[RewardRule] = None
+    """The reward rule its tasks name; without one the deck issues version 1
+    tasks, and its bytes hold no such field."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "v", u32(self.v, "v"))
+        if self.reward is not None and not isinstance(self.reward, RewardRule):
+            raise TypeError("reward must be a RewardRule or None")
         for name in ("family", "band", "reader"):
             text(getattr(self, name), name)
         if isinstance(self.cells, str):
@@ -85,6 +92,7 @@ class Deck:
             "reference": self.reference.to_value(),
             "scale": self.scale,
             "seed": self.seed,
+            **({"reward": self.reward.to_value()} if self.reward is not None else {}),
         }
 
     @classmethod
@@ -114,6 +122,7 @@ class Deck:
             reference=Reference.from_value(f["reference"]),
             scale=_json_f64(f["scale"], "scale"),
             seed=u64(seed, "seed"),
+            reward=None if not isinstance(v, dict) or v.get("reward") is None else RewardRule.from_value(v["reward"]),
         )
 
     @classmethod
@@ -128,7 +137,7 @@ class Deck:
         value["scale"] = _fold_zero(self.scale)
         if self.form.kind == "quantiles":
             value["form"]["quantiles"]["levels"] = [_fold_zero(x) for x in self.form.levels]
-        else:
+        elif self.form.kind == "probability":
             value["form"]["probability"]["threshold"] = _fold_zero(self.form.threshold)  # type: ignore[arg-type]
         return b32(blake3(_cbor.encode(value)))
 
@@ -141,7 +150,7 @@ class Deck:
         lock = window[0] - self.lead_hours * 3_600
         return [
             Task(
-                v=VERSION,
+                v=VERSION_2 if self.reward is not None else VERSION,
                 deck=deck,
                 cell=cell,
                 band=self.band,
@@ -152,6 +161,7 @@ class Deck:
                 form=self.form,
                 reference=self.reference,
                 scale=self.scale,
+                reward=self.reward,
             )
             for cell in self._pick(day)
         ]

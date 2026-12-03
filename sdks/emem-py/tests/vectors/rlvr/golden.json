@@ -88,6 +88,105 @@
     ]
   },
   "note": "Written by crates/emem-rlvr/tests/golden.rs. The Python verifier must reproduce every value.",
+  "numbers": {
+    "commit": {
+      "canonical": "{\"v\":1,\"kind\":\"emem.rlvr.commit\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"forecast\":{\"quantiles\":[272.0,274.5,277.25]},\"track\":\"closed_book\",\"episode\":\"\"}",
+      "canonical_hex": "7b2276223a312c226b696e64223a22656d656d2e726c76722e636f6d6d6974222c227461736b223a226363776d3275376b7633747532666b73746a7032377374737066346869736e3469346968706768626b7a76366f6e6b716a613271222c22666f726563617374223a7b227175616e74696c6573223a5b3237322e302c3237342e352c3237372e32355d7d2c22747261636b223a22636c6f7365645f626f6f6b222c22657069736f6465223a22227d",
+      "parse": "NotCanonical",
+      "sent": "{\"v\":1,\"kind\":\"emem.rlvr.commit\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"forecast\":{\"quantiles\":[272,274.5,277.25]},\"track\":\"closed_book\",\"episode\":\"\"}"
+    },
+    "f64": [
+      {
+        "bits_hex": "4071000000000000",
+        "json": "272.0"
+      },
+      {
+        "bits_hex": "4071280000000000",
+        "json": "274.5"
+      },
+      {
+        "bits_hex": "4071540000000000",
+        "json": "277.25"
+      },
+      {
+        "bits_hex": "c029800000000000",
+        "json": "-12.75"
+      },
+      {
+        "bits_hex": "0000000000000000",
+        "json": "0.0"
+      },
+      {
+        "bits_hex": "8000000000000000",
+        "json": "-0.0"
+      },
+      {
+        "bits_hex": "3fb999999999999a",
+        "json": "0.1"
+      },
+      {
+        "bits_hex": "3fd3333333333334",
+        "json": "0.30000000000000004"
+      },
+      {
+        "bits_hex": "3fd5555555555555",
+        "json": "0.3333333333333333"
+      },
+      {
+        "bits_hex": "4059000000000000",
+        "json": "100.0"
+      },
+      {
+        "bits_hex": "419d6f3454000000",
+        "json": "123456789.0"
+      },
+      {
+        "bits_hex": "41cdcd6500000000",
+        "json": "1000000000.0"
+      },
+      {
+        "bits_hex": "3ee4f8b588e368f1",
+        "json": "0.00001"
+      },
+      {
+        "bits_hex": "3efa36e2eb1c432d",
+        "json": "0.000025"
+      },
+      {
+        "bits_hex": "3eb0c6f7a0b5ed8d",
+        "json": "1e-6"
+      },
+      {
+        "bits_hex": "3e8421f5f40d8376",
+        "json": "1.5e-7"
+      },
+      {
+        "bits_hex": "0000000000000001",
+        "json": "5e-324"
+      },
+      {
+        "bits_hex": "430c6bf52633fffc",
+        "json": "999999999999999.5"
+      },
+      {
+        "bits_hex": "430c6bf526340000",
+        "json": "1000000000000000.0"
+      },
+      {
+        "bits_hex": "4341c37937e08000",
+        "json": "1e+16"
+      },
+      {
+        "bits_hex": "4450f0cf064dd592",
+        "json": "1.25e+21"
+      },
+      {
+        "bits_hex": "7fefffffffffffff",
+        "json": "1.7976931348623157e+308"
+      }
+    ],
+    "note": "A commit's bytes are its canonical form: compact JSON with no spaces, the fields in the order v, kind, task, forecast, track, episode, and every number as serde_json writes an f64: the shortest decimal digits that read back to the same f64, in plain notation when the decimal exponent is from -5 to 15, with .0 on a whole number (272.0, not 272; 0.00001), and otherwise as d.ddde+E or d.ddde-E with no padding (1e-6, 1.5e+16); -0.0 for negative zero. f64 is each value by its IEEE 754 bits and the spelling serde_json writes for it; another spelling of the same commit is refused (Commit::parse: NotCanonical), and Commit::canonical_of gives the canonical bytes. A seal is over the exact bytes, so a seal made over another spelling never opens."
+  },
   "references": [
     {
       "history": [
@@ -720,6 +819,18 @@
     "note": "seal = blake3(\"emem.rlvr.seal.v1\\n\" || commit.bytes || salt); the log holds sealed_bytes, never the commit",
     "salt_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
     "seal_b32": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
+    "seal_hex": "028af11969397eda071486910a26e20379d33b3f1952b209e3b4662960287efd",
+    "seal_only": {
+      "commit_body": {
+        "seal": "028af11969397eda071486910a26e20379d33b3f1952b209e3b4662960287efd"
+      },
+      "note": "an agent that seals its commit itself sends {seal: seal_hex} to POST /v1/rlvr/commit, and after the lock reveals with POST /v1/rlvr/reveal {commit_hex, salt_hex}; the node writes the same sealed_bytes",
+      "reveal_body": {
+        "commit_hex": "7b2276223a312c226b696e64223a22656d656d2e726c76722e636f6d6d6974222c227461736b223a226363776d3275376b7633747532666b73746a7032377374737066346869736e3469346968706768626b7a76366f6e6b716a613271222c22666f726563617374223a7b227175616e74696c6573223a5b3237322e302c3237342e352c3237372e32355d7d2c22747261636b223a22636c6f7365645f626f6f6b222c22657069736f6465223a22227d",
+        "salt_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "sealed_bytes": "{\"v\":\"emem.rlvr.sealed.v1\",\"task\":\"ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q\",\"seal\":\"akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q\"}"
+    },
     "sealed": {
       "seal": "akfpcgljhf7nubyuq2iqujxcan45goz7dfjlecpdwrtcsybip36q",
       "task": "ccwm2u7kv3tu2fkstjp27stspf4hisn4i4ihpghbkzv6onkqja2q",

@@ -18,13 +18,30 @@ third party does not need to trust emem.dev for them:
 - `anchor`: the anchored message, the RFC 3161 request, a strict reader of
   the authority's response;
 - `proof`: that a logged entry existed by the authority's time;
-- `tsa`: the authority's signature on the token, checked against a CA file.
+- `tsa`: the authority's signature on the token, checked against a CA file;
+- `statement`: what a node signs of a reveal, and of a verdict no reward
+  record covers (unrevealed, late, unopened, void).
+
+And the training kit, for multi-agent systems that train, evaluate and do
+research against emem (https://emem.dev/docs/train-and-evaluate.html), on
+the standard library:
+
+- `env`: a Gymnasium-style environment over replay episodes, and a batch
+  runner that keeps within the server's caps;
+- `export`: a key's trace and a replay episode's records as dataset rows
+  that keep their provenance (JSONL, Parquet), and `verify`, which
+  re-checks the rows offline;
+- `evals`: a deck's open tasks as an evaluation set, scored by the
+  server's result route;
+- `residual`: a forecast's residual and PIT (rule `emem.rlvr.pit.v1`), the
+  error signal a learned simulator is corrected with.
 
 The golden vectors in `tests/vectors/rlvr/golden.json` are written by the
 Rust crate, and the tests compare every value exactly.
 
-Content ids, deck picks and the log's hashes need BLAKE3, and the signature
-check needs `cryptography`: install the `signing` extra.
+Content ids, deck picks and the log's hashes need BLAKE3, which installs
+with the package. The signature check needs `cryptography`: install the
+`signing` extra.
 
     from ememdev import rlvr
     proof = rlvr.TimeProof.from_json(open("proof.json").read(),
@@ -37,12 +54,14 @@ check needs `cryptography`: install the `signing` extra.
 from __future__ import annotations
 
 from ._common import b32
+from ._http import Http, McpToolError, RlvrHTTPError
 from .anchor import AnchorError, Token, parse_response
 from .baseline import reference
 from .commit import Commit, CommitError, Track
 from .deck import Deck
 from .proof import ProofError, TimeProof, existed_by, fixed_in_time
 from .score import MALFORMED, Forecast, Scored, reward, skill
+from .statement import StatementVerdict, verify_statement
 from .task import Form, Op, Reading, Reference, Resolution, Task, TaskError
 from .tsa import SignatureVerdict, verify_token, verify_with_openssl
 
@@ -72,7 +91,12 @@ __all__ = [
     "ProofError",
     "existed_by",
     "fixed_in_time",
+    "StatementVerdict",
+    "verify_statement",
     "SignatureVerdict",
     "verify_token",
     "verify_with_openssl",
+    "Http",
+    "RlvrHTTPError",
+    "McpToolError",
 ]

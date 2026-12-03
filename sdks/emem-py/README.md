@@ -4,10 +4,14 @@
 
 `ememdev` is the Python client for the [emem.dev](https://emem.dev) Earth
 memory protocol. Use it when a Python program or agent must read signed
-Earth-observation facts and keep the receipts for citation. Reads need no key.
+Earth-observation facts and keep the receipts for citation. On emem.dev a read
+needs an account: make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
+`EMEM_API_KEY`. The client sends it to emem.dev and to no other host.
 
 ```bash
 pip install ememdev
+export EMEM_API_KEY=emk_...   # your key
 python -c 'from ememdev import Client; print(Client().locate("Mount Fuji")["cell64"])'
 ```
 
@@ -45,10 +49,10 @@ To install from a checkout of this repository:
 pip install -e sdks/emem-py
 ```
 
-The client needs Python 3.9 or later. Its only runtime dependency is
-[`httpx`](https://www.python-httpx.org/). To sign memory writes or verify
-receipts offline, add the `signing` extra. It installs `blake3` and
-`cryptography`:
+The client needs Python 3.9 or later. Its runtime dependencies are
+[`httpx`](https://www.python-httpx.org/) and `blake3`, which `ememdev.rlvr`
+uses for content ids and log hashes. To sign memory writes or verify
+receipts offline, add the `signing` extra. It installs `cryptography`:
 
 ```bash
 pip install "ememdev[signing]"
@@ -68,6 +72,33 @@ with Client() as em:
 On 7 November 2026 this printed `3539.042236328125` (metres). If no fact
 is in memory for the cell, `recall` fetches the source first. That first
 read can take tens of seconds; the client timeout is 180 seconds.
+
+## Sign in with an API key
+
+Since 1 December 2026, emem.dev needs an emem account for every MCP endpoint
+and for most REST routes. Make an API key at
+[emem.dev/account/connect](https://emem.dev/account/connect#keys), then set
+`EMEM_API_KEY` or pass it to the constructor:
+
+```python
+from ememdev import Client
+
+em = Client(api_key="emk_...")   # or Client() with EMEM_API_KEY set
+```
+
+The client sends the key as `Authorization: Bearer <key>`, and only to the
+scheme, host and port of its own `base_url`. It sends no key on the routes
+that answer without an account: discovery, the catalogue, the transparency
+log, content by its content id, token resolution and the receipt verifier.
+If one of those routes asks for an account all the same, the client sends
+the request once more with the key. It never logs or prints the key.
+
+A refused credential raises `ememdev.EmemAuthError`, a subclass of
+`EmemHTTPError`. Its message names where keys are made, and `key_sent` says
+whether the request carried one: `False` means no key was set, `True` means
+the key was revoked, expired or mistyped. A key without the scope a call
+needs raises it with status 403. A node you run yourself without accounts
+needs no key, and the client sends one only if you set it.
 
 ## Use the async client
 
@@ -91,13 +122,14 @@ asyncio.run(main())
 |----------------------|--------------------|------------------------------------------------|
 | `EMEM_BASE_URL`      | `https://emem.dev` | Responder root. Set it to use a self-hosted node. |
 | `EMEM_TIMEOUT_SECS`  | `180`              | HTTP timeout in seconds. It matches the gateway timeout. |
+| `EMEM_API_KEY`       | unset              | The account key sent to `EMEM_BASE_URL`. emem.dev needs one for most reads. |
 
-You can also give `base_url=` and `timeout=` to the constructor.
+You can also give `base_url=`, `timeout=` and `api_key=` to the constructor.
 
 ## Write a signed note
 
-Reads are anonymous. A write into the agent memory namespace must carry an
-Ed25519 `attester` block. The MCP client cannot make that signature for you.
+On emem.dev a read or a write needs an account key. A write into the agent
+memory namespace must also carry an Ed25519 `attester` block. The MCP client cannot make that signature for you.
 `ememdev[signing]` makes it from a persistent identity, so one command
 writes a signed note.
 
@@ -117,7 +149,8 @@ ememdev whoami          # your pubkey and namespace_root
 # write only the attester block to stdout; no network call:
 ememdev sign  --verb create --path /memories/by_attester/<you>/note.md --stdin < note.md
 
-# sign a create and POST it to /mcp in one step (this is a write to emem.dev):
+# sign a create and POST it to /mcp in one step (this is a write to emem.dev,
+# and sends EMEM_API_KEY to --base-url):
 ememdev write --path /memories/by_attester/<you>/note.md --body-file note.md
 ```
 
@@ -207,8 +240,8 @@ wrote: task cids and their CBOR, reference forecasts, rewards, leaderboard
 skill, the tasks a deck issues, commit bytes, and RFC 3161 requests. Every
 value is the same, byte for byte or float for float.
 
-It needs the `signing` extra: BLAKE3 for content ids and log hashes, and
-`cryptography` for the authority's signature.
+BLAKE3 for content ids and log hashes installs with the package. The
+authority's signature check needs `cryptography`, from the `signing` extra.
 
 Recompute a task's cid and a reward:
 
@@ -282,6 +315,41 @@ What the checks cover:
 - A valid proof shows when the forecast was fixed. It does not show that the
   outcome reading is correct: a reward is only as sound as the signed
   readings it is computed from.
+
+## Train, evaluate and research with RLVR
+
+Three modules connect a multi-agent system to the RLVR engine. They use only
+the Python standard library, so they run without httpx. The account key comes
+from `$EMEM_API_KEY` (or `api_key=`) and follows the client's rule: it goes to
+the base URL only, and not on the open routes (decks, tasks, results, traces,
+transcripts, facts). Opening and closing an episode and a commit need it,
+with the `publish` scope. An episode's own MCP address needs no key.
+
+- `ememdev.rlvr.env`: `ReplayEnv`, a Gymnasium-style environment over replay
+  episodes. `reset(as_of=...)` opens one and returns its tasks and its
+  bounded tool address; `step({task: forecast})` answers, closes the
+  episode, and returns the rewards with the signed records and the
+  transcript token in `info`. `run_replays` runs many, within the server's
+  caps, and writes each episode's rows to a JSONL file as it closes.
+- `ememdev.rlvr.export`: a key's trace (with its `?format=jsonl` training
+  lines) and a replay episode's records as dataset rows that keep their
+  provenance, written as JSONL or Parquet (with the `parquet` extra), and
+  `verify`, which re-checks the rows offline (with the `signing` extra).
+- `ememdev.rlvr.evals`: a deck's open tasks as an evaluation set, a fixed
+  rule that reads a model's answer, and scores from the result route.
+
+```python
+from ememdev.rlvr.env import ReplayEnv
+
+env = ReplayEnv("era5-t2m-72h")
+obs, info = env.reset(as_of="2025-06-01")
+obs, reward, done, _, info = env.step({t["cid"]: [20.0, 23.0, 26.0] for t in obs["tasks"]})
+print(reward, info["status"], info["transcript"]["token"])
+```
+
+The guide, with the limits (replay is leak-limited, a live task is
+contamination-resistant, the live outcome is an ERA5 reanalysis value), is at
+[emem.dev/docs/train-and-evaluate.html](https://emem.dev/docs/train-and-evaluate.html).
 
 ## License
 

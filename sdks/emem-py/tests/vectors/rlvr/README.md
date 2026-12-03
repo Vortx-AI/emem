@@ -7,6 +7,7 @@ files for the signature check.
 | file | source |
 |---|---|
 | `golden.json` | Written by `crates/emem-rlvr/tests/golden.rs`. |
+| `statement.json` | Written by `crates/emem-rlvr/tests/statement.rs`. |
 | `anchored.txt` | The bytes the three responses below stamp. |
 | `digicert.tsr`, `sectigo.tsr`, `freetsa.tsr` | RFC 3161 responses for the SHA-256 of `anchored.txt`, requested on 2026-11-29 with `openssl ts -query -data anchored.txt -sha256 -cert -no_nonce`. |
 | `proof-12345.json` | `GET /v1/log/inclusion?leaf_index=12345` and `GET /v1/log/consistency?first=3487000&second=3487332` on emem.dev, 2026-11-29. |

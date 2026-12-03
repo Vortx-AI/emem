@@ -39,10 +39,11 @@ def blake3(*parts: bytes) -> bytes:
     """BLAKE3-256 of the concatenation of `parts`."""
     try:
         import blake3 as _b3
-    except ImportError as e:  # pragma: no cover - exercised without the extra
+    except ImportError as e:  # pragma: no cover - a core dependency since 2.4.8
         raise ImportError(
             "ememdev.rlvr needs blake3 for content ids, deck picks and the log's "
-            "hashes: pip install 'ememdev[signing]'"
+            "hashes: pip install blake3",
+            name="blake3",
         ) from e
     h = _b3.blake3()
     for p in parts:

@@ -39,6 +39,17 @@ def test_the_anchored_message_holds_no_clock_of_ours():
     )
 
 
+def test_version_2_adds_the_sha256_twin_as_rust_writes_it():
+    from ememdev.rlvr.anchor import message_v2
+
+    # The same bytes crates/emem-rlvr/src/anchor.rs pins in
+    # version_2_adds_the_twin_and_leaves_version_1_alone.
+    assert message_v2("cuwnemt7abc", 1_234_567, "rootb32", bytes(32), "emem.dev/v1/log/sha256") == (
+        "emem.anchor.v2\nlog cuwnemt7abc\nsize 1234567\nroot rootb32\n"
+        "sha256 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\norigin emem.dev/v1/log/sha256\n"
+    )
+
+
 def test_the_request_is_byte_identical_to_openssl():
     openssl = (
         "30390201013031300d060960864801650304020105000420"

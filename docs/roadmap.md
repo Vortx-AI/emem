@@ -7,8 +7,9 @@ ships today and what is still open. The
 
 ## What emem does not do yet
 
-emem is at version 2.4.7 (2026-11-30). It is a patch release, with no
-change to the signed receipt or the fact preimage. The receipt preimage
+emem is at version 2.5.0 (2026-12-02). It is a minor release: the log's
+time anchors get a second form, `emem.anchor.v2`, which `ememdev` reads from
+2.5.0. The signed receipt and the fact preimage have not changed. The receipt preimage
 last changed in 2.0.0, which is why 2.0.0 is a major release. Receipts
 signed under 1.x still verify: a verifier selects the rule from the
 receipt's own `preimage_version`. The cell64 address space has not
@@ -909,13 +910,13 @@ list cells.
 
 ### Client surfaces
 
-Status on 7 November 2026, checked against PyPI, npm and `sdks/`:
+Status on 2 December 2026, checked against PyPI, npm and `sdks/`:
 
 | surface | status |
 |---|---|
-| Python SDK `ememdev` | ships, 2.4.4 on PyPI |
-| TypeScript SDK `@vortxai/emem` | ships, 2.4.4 on npm |
-| LangChain `BaseStore` adapter `emem-langmem` | ships, 2.4.4 on PyPI |
+| Python SDK `ememdev` | ships, 2.5.0 on PyPI |
+| TypeScript SDK `@vortxai/emem` | ships, 2.5.0 on npm |
+| LangChain `BaseStore` adapter `emem-langmem` | ships, 2.5.0 on PyPI |
 | LlamaIndex tools `llama-index-tools-emem` | in `sdks/`, not on PyPI |
 | warm-and-retry wrapper for the first cold read | not built |
 | framework adapters over the SDK | not built |
@@ -1014,13 +1015,13 @@ find the functions that exist.
 
 #### Registry listings and the server card
 
-The official MCP Registry lists `io.github.Vortx-AI/emem`. On 7 November
-2026 the latest version there was 2.4.4. `.github/workflows/mcp-publish.yml`
+The official MCP Registry lists `io.github.Vortx-AI/emem`. On 2 December
+2026 the latest version there was 2.5.0. `.github/workflows/mcp-publish.yml`
 publishes on every `v*` tag through OIDC.
 
 The server card at `/.well-known/mcp.json` comes from the same tool
 registry as `tools/list`, so the two cannot drift. It states the auth
-model: reads are open, writes need an Ed25519 signature.
+model. On emem.dev, most reads need an account, and writes need an Ed25519 signature.
 
 `.github/workflows/publish-smithery.yml` pushes an external release to
 Smithery on every release. The listing points at the hosted server, not
@@ -1044,8 +1045,8 @@ n8n node on an `n8n-*` tag, and no such tag exists yet.
 
 #### Launch
 
-The SDKs are on their registries. On 7 November 2026, `ememdev` on PyPI
-and `@vortxai/emem` on npm were both at 2.4.4. The launch waits for the
+The SDKs are on their registries. On 2 December 2026, `ememdev` on PyPI
+and `@vortxai/emem` on npm were both at 2.5.0. The launch waits for the
 registry listings. It leads with the claim that anyone can check: the
 same token resolves to the same bytes for anyone, and the receipt
 verifies offline. Planned assets:

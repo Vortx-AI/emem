@@ -8,11 +8,11 @@ description: Fetches a native-resolution raster field over an area from emem, or
 | | |
 |---|---|
 | Use it when | The user needs a grid of pixel values over an area, at one date or at several dates. |
-| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. No key. For the hash check, a BLAKE3 tool that you already trust. |
+| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. No key for the MCP tools; a REST call needs an API key. For the hash check, a BLAKE3 tool that you already trust. |
 | You get | A grid artifact with its BLAKE3 name (`artifact_cid`), a signed derivation record, a receipt, and an `emem:raster:` or `emem:cube:` token. |
 | Calls | `POST /v1/band_raster`, `/v1/band_composite`, `/v1/band_cube`, then `/v1/raster/resolve` or `/v1/cube/resolve` to check a token, and `GET /v1/artifacts/{cid}` for the bytes. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON or a raster file from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key or credential. They read only files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON or a raster file from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/v1/artifacts/<cid>` and `/v1/raster/resolve`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 A world model reads a field over an area, often across time. This
 skill gets that field from emem as a signed artifact. Another party can

@@ -1023,6 +1023,12 @@ jobs:
       - name: typecheck
         working-directory: sdks/emem-ts
         run: npx tsc --noEmit
+      # Builds dist/ and runs test/*.test.mjs on it with node's own runner:
+      # the account key goes to the base URL only, and a refusal names where
+      # keys are made.
+      - name: tests
+        working-directory: sdks/emem-ts
+        run: npm test
       # package.json and src/version.ts are two hand-written copies of one
       # string, and they had already drifted three ways (1.0.0 / 0.0.9 /
       # 0.0.8) with nothing comparing them. The publish workflow checks this

@@ -2,10 +2,15 @@
 
 Copy this file next to your agent code as `llamaindex_emem.py`, the
 module name the usage below imports. The six tools wrap the emem REST API.
-Reads need no key.
+On emem.dev a read needs an account key: make one at
+https://emem.dev/account/connect#keys and set EMEM_API_KEY. The tools send it as
+`Authorization: Bearer` on the POST routes, to EMEM_URL only. The agent card
+answers without an account. A node you run from the emem repository has no
+accounts and needs no key.
 
 Install (llama-index-llms-openai is for the model in the usage example):
     pip install llama-index-core requests llama-index-llms-openai
+    export EMEM_API_KEY=emk_...   # your emem key
 
 Usage (the agent is async; call it from an async function):
     from llamaindex_emem import emem_tool_spec
@@ -27,9 +32,15 @@ from llama_index.core.tools import FunctionTool
 
 EMEM = os.environ.get("EMEM_URL", "https://emem.dev")
 TIMEOUT = 30
+# Every request here goes to EMEM, so the key reaches no other host.
+_KEY = os.environ.get("EMEM_API_KEY", "").strip()
+HEADERS = {"Authorization": f"Bearer {_KEY}"} if _KEY else {}
 
 def _post(path: str, body: dict[str, Any]) -> dict[str, Any]:
-    r = requests.post(f"{EMEM}{path}", json=body, timeout=TIMEOUT)
+    r = requests.post(f"{EMEM}{path}", json=body, headers=HEADERS, timeout=TIMEOUT)
+    if r.status_code == 401:
+        raise RuntimeError(f"{path} needs an emem account: make an API key at "
+                           "https://emem.dev/account/connect#keys and set EMEM_API_KEY")
     r.raise_for_status()
     return r.json()
 

@@ -476,3 +476,44 @@ def test_a_by_attester_path_alone_is_not_an_attestation_error():
     with pytest.raises(EmemStoreError) as ei:
         store.mget(["x"])
     assert not isinstance(ei.value, EmemAttestationError)
+
+
+# The account key: emem.dev needs one for every MCP call.
+
+_KEY = "emk" + "_test_langmem_0123456789"  # a fixture, built from parts
+
+
+@respx.mock
+def test_the_api_key_goes_to_the_base_url(monkeypatch):
+    monkeypatch.delenv("EMEM_API_KEY", raising=False)
+    seen = []
+
+    def _record(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return _ok(request)
+
+    respx.post("https://emem.dev/mcp").mock(side_effect=_record)
+    EmemStore(api_key=_KEY).mget(["note"])
+    monkeypatch.setenv("EMEM_API_KEY", _KEY)
+    EmemStore().mget(["note"])
+    EmemStore(api_key="").mget(["note"])
+    EmemStore(headers={"Authorization": "Bearer other"}).mget(["note"])
+    assert seen == [f"Bearer {_KEY}", f"Bearer {_KEY}", None, "Bearer other"]
+
+
+@respx.mock
+def test_a_401_names_where_keys_are_made_and_not_the_key(monkeypatch):
+    monkeypatch.delenv("EMEM_API_KEY", raising=False)
+    respx.post("https://emem.dev/mcp").mock(
+        return_value=httpx.Response(
+            401,
+            json={"error": "invalid_token", "error_description": "Sign in to use emem"},
+        )
+    )
+    with pytest.raises(EmemStoreError) as e:
+        EmemStore().mget(["note"])
+    assert "https://emem.dev/account/connect#keys" in str(e.value)
+    assert "EMEM_API_KEY" in str(e.value)
+    with pytest.raises(EmemStoreError) as e:
+        EmemStore(api_key=_KEY).mget(["note"])
+    assert "not accepted" in str(e.value) and _KEY not in str(e.value)

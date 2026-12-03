@@ -13,7 +13,11 @@ A plain HTTP client can do the same calls, so your data does not depend on this 
 
 ## What works in version 2.4.4
 
-Version 2.4.4 is the newest release on PyPI on 7 November 2026.
+This section records version 2.4.4, which was the newest release on PyPI on 7 November 2026. On 2 December 2026 the
+newest is 2.5.0. Since 2.4.8 the store sends an account key (`api_key=` or `EMEM_API_KEY`), which emem.dev needs. On
+that day we ran two reads with 2.5.0 from PyPI on emem.dev. Without a key, `mget` was refused (401). With a key, `mget`
+of a key that does not exist gave `None`, and `yield_keys()` with no prefix listed the keys, so the failure in the
+table below did not occur. We ran no write. The rest of this page was not checked again.
 The source is in [sdks/emem-langmem](https://github.com/Vortx-AI/emem/tree/main/sdks/emem-langmem).
 
 | Operation | Status in 2.4.4 |
@@ -107,7 +111,7 @@ On 7 November 2026 a view of `/etc/passwd` gave `invalid_argument`: the path "mu
 
 | `BaseStore` operation | emem MCP tool | Signed |
 |---|---|---|
-| `mget(keys)` | `emem_memory_view` | No. Reads need no key. |
+| `mget(keys)` | `emem_memory_view` | No. A read is not signed. |
 | `mset(pairs)` | `emem_memory_create` | Yes, with the v1 preimage. |
 | `mdelete(keys)` | `emem_memory_view`, then `emem_memory_delete` | Yes, with the v2 preimage over the `file_cid` it read. |
 | `yield_keys(prefix)` | `emem_memory_view` on a folder | No. |

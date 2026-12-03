@@ -12,7 +12,7 @@ description: Verifies the Ed25519 signature of an emem receipt. It checks the re
 | You get | From emem: `valid`, `reason`, the digest and the signer key. From the independent check: your own digest and your own signature result. |
 | Calls | `emem_verify_receipt` (MCP) or `POST /v1/verify_receipt`, and `GET /.well-known/emem.json` for the published key. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key or credential. The only local files that they read are responses that an earlier step saved, or a receipt that the user gives you.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. The only local files that they read are responses that an earlier step saved, or a receipt that the user gives you. Its REST routes (the receipt check and the published key) answer without an account, so they need no key. A `recall` that produced the receipt needs your signed-in connection or an API key.
 
 Each emem response that serves facts has a `receipt`. The responder
 signs a BLAKE3 digest of the fields of the receipt with its Ed25519 key.

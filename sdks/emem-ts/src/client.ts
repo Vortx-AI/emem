@@ -36,6 +36,13 @@
  *
  * Boring lat/lng shortcuts (skip locate→recall): ndvi, elevation, air,
  * lst, soil, water, forest, weather.
+ *
+ * Since 1 December 2026, emem.dev needs an emem account for most REST
+ * routes. Pass `apiKey` or set `EMEM_API_KEY` to a key made at
+ * https://emem.dev/account/connect#keys. The client sends it as
+ * `Authorization: Bearer <key>` to its own base URL only, and not on the
+ * routes that answer without an account (see `auth.ts`). A refused
+ * credential throws `EmemAuthError`, which names where keys are made.
  */
 
 import type {
@@ -61,6 +68,7 @@ import type {
   VerifyRequest,
   WaveSolveRequest,
 } from "./types.js";
+import { isAuthRefusal, refusalMessage, resolveKey, routeOf, wantsKey } from "./auth.js";
 import { VERSION } from "./version.js";
 
 // Read env vars without depending on @types/node — works in Node/Bun/Deno
@@ -93,8 +101,22 @@ export class EmemHTTPError extends EmemError {
     readonly status: number,
     readonly url: string,
     readonly body: unknown,
+    message?: string,
   ) {
-    super(`emem responder returned ${status} for ${url}: ${stringify(body)}`);
+    super(message ?? `emem responder returned ${status} for ${url}: ${stringify(body)}`);
+  }
+}
+
+/**
+ * The responder refused the credential: a 401 such as `sign_in_required`
+ * (no key, or one it did not accept), or a 403 `insufficient_scope`. The
+ * message names where keys are made; `keySent` says whether this request
+ * carried one.
+ */
+export class EmemAuthError extends EmemHTTPError {
+  override readonly name: string = "EmemAuthError";
+  constructor(status: number, url: string, body: unknown, readonly keySent: boolean) {
+    super(status, url, body, refusalMessage(status, url, body, keySent));
   }
 }
 
@@ -119,6 +141,8 @@ export class Client {
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly extraHeaders: Record<string, string>;
+  // Not a property: a key on the instance would print with console.log(client).
+  readonly #apiKey: string | undefined;
 
   constructor(options: ClientOptions = {}) {
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
@@ -131,6 +155,7 @@ export class Client {
     }
     this.fetchImpl = fImpl.bind(globalThis);
     this.extraHeaders = options.headers ?? {};
+    this.#apiKey = resolveKey(options.apiKey, _env);
   }
 
   private async request<T = Json>(
@@ -159,13 +184,52 @@ export class Client {
       body = JSON.stringify(init.body);
     }
 
+    const href = url.toString();
+    const key = this.#apiKey;
+    const own = routeOf(href, this.baseUrl) !== undefined;
+    const callerAuth = Object.keys(headers).some((k) => k.toLowerCase() === "authorization");
+    let keySent = callerAuth;
+    if (key && !callerAuth && wantsKey(href, this.baseUrl, method)) {
+      headers["authorization"] = `Bearer ${key}`;
+      keySent = true;
+    }
+
+    let resp = await this.send(href, method, headers, body);
+    // An open route that asks for an account all the same: once more, with the key.
+    if (resp.status === 401 && key && !keySent && own) {
+      await resp.body?.cancel();
+      headers["authorization"] = `Bearer ${key}`;
+      keySent = true;
+      resp = await this.send(href, method, headers, body);
+    }
+
+    const ct = resp.headers.get("content-type") ?? "";
+    const parsed: unknown = ct.startsWith("application/json")
+      ? await resp.json()
+      : await resp.text();
+    if (!resp.ok) {
+      if (own && isAuthRefusal(resp.status, parsed)) {
+        throw new EmemAuthError(resp.status, href, parsed, keySent);
+      }
+      throw new EmemHTTPError(resp.status, href, parsed);
+    }
+    return parsed as T;
+  }
+
+  private async send(
+    href: string,
+    method: string,
+    headers: Record<string, string>,
+    body: BodyInit | undefined,
+  ): Promise<Response> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-    let resp: Response;
     try {
-      resp = await this.fetchImpl(url.toString(), {
+      // A redirect to another origin drops Authorization (Fetch standard,
+      // and Node 18+), so the key does not follow one off this node.
+      return await this.fetchImpl(href, {
         method,
-        headers,
+        headers: { ...headers },
         // `null`, not `undefined`: RequestInit.body is declared
         // `BodyInit | null`, and exactOptionalPropertyTypes refuses an
         // explicit undefined for it. Both mean "send no body".
@@ -175,15 +239,6 @@ export class Client {
     } finally {
       clearTimeout(timer);
     }
-
-    const ct = resp.headers.get("content-type") ?? "";
-    const parsed: unknown = ct.startsWith("application/json")
-      ? await resp.json()
-      : await resp.text();
-    if (!resp.ok) {
-      throw new EmemHTTPError(resp.status, url.toString(), parsed);
-    }
-    return parsed as T;
   }
 
   private post<T = Json>(path: string, body: Record<string, unknown>): Promise<T> {

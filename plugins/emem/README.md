@@ -29,11 +29,19 @@ sign in and to choose what the connection may do (read, write private notes,
 share, publish, manage organisations). One `tools/list` call there returns 38
 tools on one page: the 18-tool core loop, the account tools and the private
 note verbs (checked on 26 November 2026). `https://emem.dev/mcp` and
-`https://emem.dev/mcp/full` sign in the same way. The website and the REST
-reads (ask, recall, verify, the log) stay open without an account. The tool `emem_tools`
+`https://emem.dev/mcp/full` sign in the same way. On emem.dev the REST reads
+(ask, recall) need an account too; the website, the transparency log and the
+receipt verifier stay open without one. The tool `emem_tools`
 lists the other tools. The server runs any tool by name through
 `tools/call`, listed or not. But a host can refuse a tool that it did not
-list ("No such tool available"). The skills then use the REST route.
+list ("No such tool available"). The skills then use the REST route. A
+REST route on emem.dev needs an emem API key, sent as
+`Authorization: Bearer <key>`, except the open ones: the transparency
+log, token resolution, content by its content id, and the receipt and
+trace checks. Make a key at
+<https://emem.dev/account/connect#keys>. The plugin holds no key, so a
+skill asks you for one only when it must use REST. Without one the
+answer is HTTP 401 `sign_in_required`.
 
 ### Nineteen skills
 
@@ -95,8 +103,9 @@ opens with `signer_open_sealed` from the emem-signer plugin.
 
 ## Signing key
 
-This plugin holds no key. Through your signed-in connection, the notes your
-agents keep are private and signed with the key emem holds for your account.
+This plugin holds no signing key. Through your signed-in connection, the
+notes your agents keep are private and signed with the key emem holds for
+your account.
 To publish notes under a key you hold, or to open notes sealed to it, also
 install the optional `emem-signer` plugin from the same marketplace, and link
 its key to your account (Connect your AI, Signing keys):
@@ -126,7 +135,7 @@ write nothing else.
 |---|---|---|
 | `https://emem.dev/mcp` and the REST reads that the skills use (locate, recall, recall_polygon, ask, field and EUDR checks, log and token reads) | Place names, coordinates, plot or field polygons, band names, dates, tokens and questions | The service uses request bodies to compute the answer and does not log them. It keeps request metadata for 30 days: path, GET query string, status, duration, user agent, and an 8-byte one-way hash (BLAKE3) of your IP. The service signs the facts that it reads for your request, and they join the public record permanently. They carry no identity of yours. But anyone can see which cells have facts, so a cell that you asked about is visible |
 | Document routes (`/v1/ocr`, `/v1/lab_report_parse`, `/v1/land_record_parse`) | The image or text of the document | The service uses it for that request and does not store it. The signed receipt holds only hashes of the text and the result |
-| Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check is stateless. The service stores nothing that you send |
+| Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check reads the service's enrolment and stream state. The service stores nothing that you send |
 | Memory writes (`emem_memory_create` and the other write verbs, used by sign-and-attest, handoff and long-horizon memory) | The note text, its path, your public key and your signature | Public and permanent by design. When you delete a note, the path stops resolving. The signed history stays in the log |
 | Your account on `https://emem.dev/mcp/account` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
 
@@ -143,8 +152,10 @@ you who wrote something. It never tells you that it is true.
 
 ## What the plugin does not do
 
-No tool here writes anything that you did not sign, and no read needs a
-key. emem.dev retired the foundation-encoder embedding bands. Vectors
+No tool here writes anything that you did not sign. A read on emem.dev
+goes through your signed-in connection, and the plugin stores no key. Only
+a REST call made outside that connection needs an API key, which you give
+for that call. emem.dev retired the foundation-encoder embedding bands. Vectors
 already stored still read and verify. The service computes no new
 vectors. A request for a new one returns `band_retired_at_this_responder`
 instead of a vague failure.

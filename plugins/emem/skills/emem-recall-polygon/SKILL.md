@@ -8,11 +8,11 @@ description: Recalls signed Earth-observation facts at sampled cells inside an a
 | | |
 |---|---|
 | Use it when | The user asks about an area, not one point. |
-| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. No key. |
+| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. No key for the MCP tools; a REST call needs an API key. |
 | You get | Facts for each sampled cell, one Ed25519 receipt for each cell, and the sample size and coverage. |
 | Calls | `emem_recall_polygon` (MCP, by name through `tools/call`). Or `POST /v1/recall_polygon`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key or credential. They read only local files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 One call samples cells inside an area and recalls the bands at each
 cell. It does the work of `locate`, a cell sample and `recall_many`

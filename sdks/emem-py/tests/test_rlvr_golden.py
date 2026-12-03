@@ -213,6 +213,69 @@ def test_seal_and_sealed_note():
         commit.seal(c, salt[:31])
 
 
+def test_a_seal_only_commit_and_its_reveal():
+    want = GOLDEN["seal"]
+    only = want["seal_only"]
+    qt = quantile_task()
+    c = commit.Commit.new(qt.cid(), Forecast.quantiles([272.0, 274.5, 277.25]), commit.Track.CLOSED_BOOK, "")
+    salt = bytes.fromhex(want["salt_hex"])
+    # What the agent sends: the seal, then after the lock the commit and the salt.
+    assert commit.seal(c, salt).hex() == want["seal_hex"]
+    assert {"seal": commit.seal(c, salt).hex()} == only["commit_body"]
+    assert {"commit_hex": c.to_bytes().hex(), "salt_hex": salt.hex()} == only["reveal_body"]
+    # The node's note from the seal alone is the note the commit would make.
+    s = commit.Sealed.from_seal(qt.cid(), bytes.fromhex(only["commit_body"]["seal"]))
+    assert s.to_bytes() == only["sealed_bytes"].encode("utf-8") == want["sealed_bytes"].encode("utf-8")
+    assert s == commit.Sealed.new(c, salt)
+    revealed = commit.Commit.parse(bytes.fromhex(only["reveal_body"]["commit_hex"]))
+    assert s.opens(revealed, bytes.fromhex(only["reveal_body"]["salt_hex"]))
+    with pytest.raises(ValueError):
+        commit.Sealed.from_seal(qt.cid(), b"\x00" * 31)
+
+
+def test_numbers_are_spelled_as_serde_json_writes_them():
+    import struct
+
+    from ememdev.rlvr import _json
+
+    want = GOLDEN["numbers"]
+    assert commit.CANONICAL_FORM in want["note"]
+    assert len(want["f64"]) >= 20
+    for v in want["f64"]:
+        x = struct.unpack(">d", bytes.fromhex(v["bits_hex"]))[0]
+        assert _json.format_f64(x) == v["json"], v
+        assert struct.pack(">d", _json.loads(v["json"])).hex() == v["bits_hex"], v
+    # What a JavaScript client writes, 272 for 272.0, is refused, and the
+    # helper gives the bytes it should have sealed.
+    c = want["commit"]
+    assert c["parse"] == "NotCanonical"
+    with pytest.raises(commit.CommitError.NotCanonical) as e:
+        commit.Commit.parse(c["sent"].encode("utf-8"))
+    assert "272.0, not 272" in str(e.value)
+    assert c["canonical"] == GOLDEN["commit"]["bytes"]
+    assert commit.Commit.canonical_of(c["sent"]) == c["canonical"].encode("utf-8")
+    assert commit.canonical_bytes(c["sent"]).hex() == c["canonical_hex"]
+    assert commit.canonical_bytes(json.loads(c["sent"])).hex() == c["canonical_hex"]
+    assert commit.canonical_bytes(commit.Commit.parse(c["canonical"])).hex() == c["canonical_hex"]
+    with pytest.raises(commit.CommitError.TaskCid):
+        commit.canonical_bytes(c["sent"].replace(quantile_task().cid(), "short"))
+
+
+def test_the_seal_only_helper_makes_the_golden_bodies():
+    want = GOLDEN["seal"]
+    only = want["seal_only"]
+    c = commit.Commit.new(
+        quantile_task().cid(), Forecast.quantiles([272.0, 274.5, 277.25]), commit.Track.CLOSED_BOOK, ""
+    )
+    so = commit.seal_only(c, bytes.fromhex(want["salt_hex"]))
+    assert so.commit_body == only["commit_body"]
+    assert so.reveal_body == only["reveal_body"]
+    assert so.note == only["sealed_bytes"].encode("utf-8")
+    fresh = commit.seal_only(c)
+    assert len(fresh.salt) == 32 and fresh.salt != so.salt
+    assert commit.Sealed.parse(fresh.note).opens(c, fresh.salt)
+
+
 def test_anchor_message_imprint_and_requests():
     want = GOLDEN["anchor"]
     msg = anchor.message(
@@ -229,4 +292,4 @@ def test_anchor_message_imprint_and_requests():
 
 def test_every_golden_section_is_covered():
     # A new section in the file must get a test here, not pass unread.
-    assert set(GOLDEN) == {"note", "tasks", "references", "rewards", "skill", "deck", "commit", "anchor", "seal"}
+    assert set(GOLDEN) == {"note", "tasks", "references", "rewards", "skill", "deck", "commit", "anchor", "seal", "numbers"}

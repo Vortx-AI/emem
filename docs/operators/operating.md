@@ -29,7 +29,7 @@ docker run -d --name emem --restart unless-stopped \
     --stop-timeout 60 \
     -p 5051:5051 \
     -v emem-data:/var/emem \
-    ghcr.io/vortx-ai/emem:v2.4.4
+    ghcr.io/vortx-ai/emem:v2.5.0
 ```
 
 The image sets `EMEM_DATA=/var/emem`. The entry point sets `EMEM_BIND` to `0.0.0.0:${PORT:-5051}` when you do not
@@ -43,27 +43,27 @@ change the other.
 ### Image tags
 
 The `publish` workflow (`.github/workflows/publish.yml`) pushes these tags. The registry had each example tag on
-7 November 2026.
+2 December 2026.
 
 | Tag | Example | Moves |
 |---|---|---|
-| Release, git ref name | `:v2.4.4` | No |
-| Release, bare | `:2.4.4` | No |
-| Minor | `:2.4` | Yes, to the newest patch of that minor |
+| Release, git ref name | `:v2.5.0` | No |
+| Release, bare | `:2.5.0` | No |
+| Minor | `:2.5` | Yes, to the newest patch of that minor |
 | Branch | `:main` | Yes, on each push to `main` |
 | Default branch | `:latest` | Yes, on each push to `main` |
 | Commit | `:<short-sha>` | No |
 
 Release `v1.4.0` has only the `:v1.4.0` form. The bare forms started after that release. There is no `:0.0` tag.
 
-`:latest` and `:main` follow `main`, so they can hold code that is in no release. On 7 November 2026, `:latest` and
-`:v2.4.4` had different digests.
+`:latest` and `:main` follow `main`, so they can hold code that is in no release. On 2 December 2026 at 16:45 UTC, `:latest`
+and `:v2.5.0` had the same digest.
 
 For a long-lived node, pin the digest, not a tag. A maintainer can move or delete a tag. Nobody can change a digest.
-On 7 November 2026, `:v2.4.4` had this digest:
+On 2 December 2026, `:v2.5.0` and `:2.5.0` had this digest:
 
 ```text
-ghcr.io/vortx-ai/emem@sha256:1b8ec823e13caaa2f5813628e4787f7d038e1713c097e62bd511b71d93f859a8
+ghcr.io/vortx-ai/emem@sha256:af350f882529234b092eef7f93fb3a29936a9d34a8fe05f413b60c82540d7615
 ```
 
 The Hugging Face Space pins a digest in
@@ -160,7 +160,7 @@ docker run -d --name emem --restart unless-stopped \
     -e EMEM_TLS_DOMAINS=node.example.com \
     -e EMEM_TLS_CONTACT=mailto:ops@example.com \
     -e EMEM_BIND=127.0.0.1:5051 \
-    ghcr.io/vortx-ai/emem:v2.4.4
+    ghcr.io/vortx-ai/emem:v2.5.0
 ```
 
 The image health check connects to `127.0.0.1` on the port in `EMEM_BIND`, so it still works. See also

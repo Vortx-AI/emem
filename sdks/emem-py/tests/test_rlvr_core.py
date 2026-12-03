@@ -85,8 +85,10 @@ def test_levels_scale_and_target_are_checked():
     with pytest.raises(TaskError.Target):
         replace(t, resolution=Resolution.nearest(t.window[1] + 1)).validate()
     with pytest.raises(TaskError.Version) as e:
+        replace(t, v=3).validate()
+    assert str(e.value) == "shape version 3, this reader knows 1 and 2"
+    with pytest.raises(TaskError.Reward):
         replace(t, v=2).validate()
-    assert str(e.value) == "shape version 2, this reader knows 1"
     with pytest.raises(TaskError.Empty):
         replace(t, band="").validate()
     with pytest.raises(TaskError.Window):
@@ -200,6 +202,8 @@ def test_a_malformed_forecast_costs_the_most_and_a_void_task_nothing():
         (q([1.0, 2.0]), "2 quantiles for 3 levels"),
         (q([3.0, 2.0, 1.0]), "quantiles that decrease"),
         (q([0.0, math.nan, 1.0]), "a quantile that is not a finite number"),
+        (q([-1.7e308, 0.0, 1.7e308]), "a quantile beyond 1e9 in magnitude"),
+        (q([0.0, 0.0, 1.0e10]), "a quantile beyond 1e9 in magnitude"),
         (Forecast.probability(0.5), "the task asks for quantiles"),
     ]:
         s = score.reward(t, bad, reference, 1.0)
@@ -342,8 +346,14 @@ def test_only_the_canonical_bytes_parse():
         assert e.value == CommitError.NotCanonical(), other
     assert Commit.parse(canonical.encode("utf-8")) == c
     assert str(CommitError.NotCanonical()) == (
-        "the bytes are not the commit's canonical form, so their hash would not be the logged note's"
+        "the bytes are not the commit's canonical form, so their hash would not be the logged note's: "
+        "compact JSON in field order, each number as serde_json writes an f64 (272.0, not 272)"
     )
+    # The canonical bytes of each other spelling are the canonical commit.
+    for other in (canonical.replace("[100.0]", "[1e2]"), canonical.replace("[100.0]", "[100]"), canonical.replace(",", ", ")):
+        assert Commit.canonical_of(other) == canonical.encode("utf-8"), other
+    with pytest.raises(CommitError.Shape):
+        Commit.canonical_of(canonical.replace('"episode":""', '"episode":1'))
 
 
 def test_commit_json_is_read_as_serde_reads_it():

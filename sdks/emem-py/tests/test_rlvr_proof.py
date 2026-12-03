@@ -192,3 +192,43 @@ def test_consistency_round_trips_for_every_pair_of_sizes():
             assert not tl.verify_consistency(m, b"\x00" * 32, n, root_n, proof_), (m, n)
         assert not tl.verify_consistency(0, root_n, n, root_n, [])
         assert not tl.verify_consistency(n + 1, root_n, n, root_n, [])
+
+
+# The emem.anchor.v2 vector of crates/emem-rlvr/tests/anchor_v2_proof.rs: a
+# test node's 5-entry log (2026-12-01), DigiCert's token over the version 2
+# text of its head, and leaf 1's inclusion in that head.
+V2 = {
+    "log_pubkey_b32": "dfkcxqly7po64i535at43h5kzw3b3itkiyd5pg6m5orba2dpnjyq",
+    "entry_hash_b32": "xyckpnbbycx6sl2apvp7cyigaqbxf6j6nnxflgjpm6szog6pbanq",
+    "leaf_index": 1,
+    "head_size": 5,
+    "head_root_b32": "kd3ndobjb5kcx4mimv2py4z2mweiqkvmj7zfyt3skfagi2yq254q",
+    "inclusion_b32": [
+        "g5vqxouipw5oeulkpnhjh436a5ackgwxe2csnzvzb7gnx6x3jmda",
+        "z3zxvh3wfxiifghjfjhxnzgleamujifia3l5sknx7o4lb4brbjta",
+        "6pfvq6l6yzjztgvc4qwe5pqk3ddgnr6ytppvyn4aey6zbvdsimta",
+    ],
+    "anchor_size": 5,
+    "anchor_root_b32": "kd3ndobjb5kcx4mimv2py4z2mweiqkvmj7zfyt3skfagi2yq254q",
+    "consistency_b32": [],
+    "anchor_sha256_root_b64": "DJQYtJjCSXCwvGi41wcmqvYSsBOFYrdSJebh0CWvi3A=",
+    "anchor_origin": "localhost:5128/v1/log/sha256",
+}
+
+
+def test_leaf_1_existed_by_digicert_s_time_through_a_v2_anchor():
+    token = parse_response((V / "anchor-v2-5.digicert.tsr").read_bytes())
+    p = TimeProof.from_json(V2, token)
+    assert p.anchored_message() == (V / "anchor-v2-5.txt").read_bytes()
+    assert existed_by(p) == 1_796_141_300  # 2026-12-01T16:08:20Z
+    # The control: read as a version 1 anchor, the token stamps another text.
+    v1 = {k: v for k, v in V2.items() if k not in ("anchor_sha256_root_b64", "anchor_origin")}
+    with pytest.raises(ProofError.Anchor) as e:
+        existed_by(TimeProof.from_json(v1, token))
+    assert isinstance(e.value.__cause__, AnchorError.WrongImprint)
+
+
+def test_an_anchor_version_this_sdk_does_not_read_says_which_sdk_does():
+    token = parse_response((V / "anchor-v2-5.digicert.tsr").read_bytes())
+    with pytest.raises(ValueError, match=r"anchor_sha512_root_b64.*needs ememdev 2\.5\.0.*install a newer ememdev"):
+        TimeProof.from_json({**V2, "anchor_sha512_root_b64": "AAAA"}, token)

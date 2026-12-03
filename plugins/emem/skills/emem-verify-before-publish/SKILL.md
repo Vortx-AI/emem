@@ -8,11 +8,11 @@ description: Checks a draft before you send it. Finds every emem citation in the
 | | |
 |---|---|
 | Use it when | A draft that cites emem is ready to send to a user or to another agent. |
-| You need | The draft text, with its `emem:fact:` tokens in the prose. No key. |
+| You need | The draft text, with its `emem:fact:` tokens in the prose. No key for the MCP tools; a REST call needs an API key. |
 | You get | `allow` or `deny`, a reason code, a `fix`, and one state for each citation. |
 | Calls | `emem_guard_verdict` (MCP). Or `POST /v1/guard/verdict`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key or credential. They read only local files that an earlier step saved from `https://emem.dev`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
 The citations in a draft were correct when you wrote them. This call
 checks that they still resolve. It checks that the number next to each

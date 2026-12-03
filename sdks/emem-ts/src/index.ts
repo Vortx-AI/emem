@@ -17,14 +17,15 @@
  * ```ts
  * import { Client } from "@vortxai/emem";
  *
- * const em = new Client();
+ * const em = new Client(); // key from EMEM_API_KEY, or pass { apiKey }
  * const { cell64 } = await em.locate({ place: "Mount Fuji" });
  * const facts = await em.recall({ cell: cell64, bands: ["copdem30m.elevation_mean"] });
  * console.log(facts.facts[0].value);
  * ```
  */
 
-export { Client, EmemError, EmemHTTPError } from "./client.js";
+export { Client, EmemAuthError, EmemError, EmemHTTPError } from "./client.js";
+export { KEYS_URL } from "./auth.js";
 export type {
   AskRequest,
   BackfillRequest,
