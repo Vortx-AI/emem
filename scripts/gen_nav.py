@@ -420,7 +420,12 @@ def render_foot(current: str) -> str:
     out.append('<div class="sf-bottom"><span>Apache-2.0 &middot; built by '
                '<a href="https://vortx.ai" target="_blank" rel="noopener noreferrer">vortx.ai</a></span>'
                f'<span><a href="{GITHUB}" target="_blank" rel="noopener noreferrer">github</a> &middot; '
-               '<a href="/privacy">privacy &middot; terms</a></span></div>')
+               '<a href="/privacy">privacy &middot; terms</a> &middot; '
+               # Open-Meteo's terms (CC BY 4.0) ask for this on every page that
+               # shows its data. The ask box, the air and weather demos and the
+               # gallery all can, so it sits in the one footer every page shares.
+               '<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">'
+               'Weather data by Open-Meteo</a></span></div>')
     out.append('</footer>')
     out.append(PROOF_JS)
     out.append(FOOT_END)
