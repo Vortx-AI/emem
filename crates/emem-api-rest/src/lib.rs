@@ -57340,6 +57340,23 @@ async fn materialize_cams_band(
     sign_and_persist(s, fact, &signed_at).await
 }
 
+/// The day a recall's NASA POWER read targets. No bound reads five days
+/// back, inside the window POWER has published. A bound reads noon UTC of its
+/// daily slot: the asked day for `tslot`, and for `as_of_tslot` that day or,
+/// when it is newer than POWER has published, five days back. The read took
+/// five days back for every bound, so a recall of 2025-06-01 signed a reading
+/// of last week under it.
+fn power_target_unix(bound: Option<DateBound>, now_unix: i64) -> Option<i64> {
+    let b = bound?;
+    let day = emem_core::tslot::Tempo::Fast;
+    let noon = emem_core::tslot::Tslot(b.tslot).to_unix_start(day) + 43_200;
+    Some(if b.exact {
+        noon
+    } else {
+        noon.min(now_unix - 5 * 86_400)
+    })
+}
+
 /// The instant a recall's hourly read (ERA5, marine) targets: the last
 /// second of the bound's hourly slot, never past now. `None` (no bound) is
 /// now.
@@ -68211,10 +68228,11 @@ async fn materialize_bands_once(
                     }
                 }
             }
-            // NASA POWER reanalysis. Recall path: latest available daily
-            // value (target_unix=None → 2-day-ago).
+            // NASA POWER reanalysis. Recall path: the newest published day, or
+            // the day a dated recall asks for (from 1981).
             b_name if b_name.starts_with("power.") => {
-                match materialize_power_band(cell64, s, b, None).await {
+                let target = power_target_unix(bound, now_unix_s());
+                match materialize_power_band(cell64, s, b, target).await {
                     Ok(cid) => {
                         tracing::info!(
                             target: "emem::materialize",
@@ -68244,9 +68262,12 @@ async fn materialize_bands_once(
                     }
                 }
             }
-            // Open-Meteo CAMS air-quality. Recall path: current hour.
+            // Open-Meteo CAMS air-quality. Recall path: the current hour, or the
+            // hour a dated recall asks for, which the archive keeps from
+            // 2013-08-01. This read the current hour for every bound.
             b_name if b_name.starts_with("cams.") => {
-                match materialize_cams_band(cell64, s, b, None).await {
+                let target = bound.map(|_| hourly_target_unix(bound_tslot, now_unix_s()));
+                match materialize_cams_band(cell64, s, b, target).await {
                     Ok(cid) => {
                         tracing::info!(
                             target: "emem::materialize",
@@ -112596,6 +112617,35 @@ mod tests {
         );
         assert_eq!(hourly_target_unix(None, now), now);
         assert_eq!(hourly_target_unix(Some(10_000_000), now), now);
+    }
+
+    /// NASA POWER is daily. A dated recall of 2025-06-01 (day 20240) reads
+    /// that day; it read five days before now whatever the date asked, and
+    /// signed that reading.
+    #[test]
+    fn a_dated_power_read_targets_the_day_asked() {
+        let now = 1_794_000_000;
+        let day = |t: i64| t.div_euclid(86_400);
+        let asked = DateBound {
+            tslot: 20_240,
+            exact: true,
+        };
+        assert_eq!(power_target_unix(Some(asked), now).map(day), Some(20_240));
+        let as_of = DateBound {
+            tslot: 20_240,
+            exact: false,
+        };
+        assert_eq!(power_target_unix(Some(as_of), now).map(day), Some(20_240));
+        // An as-of bound newer than POWER has published reads its newest day.
+        let today = DateBound {
+            tslot: day(now) as u64,
+            exact: false,
+        };
+        assert_eq!(
+            power_target_unix(Some(today), now).map(day),
+            Some(day(now - 5 * 86_400))
+        );
+        assert_eq!(power_target_unix(None, now), None);
     }
 
     /// A dated Sentinel-1 read took the newest pass of a window around the
