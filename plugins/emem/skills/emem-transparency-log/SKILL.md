@@ -10,7 +10,7 @@ description: Audits emem's append-only transparency log, an RFC 6962 tree built 
 | Use it when | You must show that the responder did not rewrite its history, or show two parties two histories. |
 | You need | No key. To check a proof yourself: BLAKE3 and Ed25519 code that you already trust. These checks need no network. |
 | You get | A signed tree head, an inclusion proof and a consistency proof as JSON, the witness counts, and the rules to check each proof offline. |
-| Calls | `GET /v1/log/*` (or the `emem_log_*` MCP tools). The checks run in your own code. |
+| Calls | `GET /v1/log/*`, or the MCP tools `emem_log_sth`, `emem_log_inclusion`, `emem_log_consistency` and `emem_log_witnesses`. The checks run in your own code. |
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. Its REST routes answer without an account, so they need no key.
 
@@ -38,9 +38,7 @@ The inclusion call also accepts `entry_hash=<base32>` or
 `fact_cid=<cid>` in place of `leaf_index`. Add `tree_size=<n>` to prove
 against an earlier head.
 
-The MCP tools in the table are not in the short tool list of the MCP
-server. The server runs them by name through `tools/call`. If your host
-calls only listed tools, or has no MCP, use the `GET` routes.
+Without MCP, use the `GET` routes.
 
 ## What an answer from the server proves
 

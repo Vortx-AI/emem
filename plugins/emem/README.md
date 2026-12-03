@@ -23,22 +23,19 @@ claude --plugin-dir ./plugins/emem
 
 ### The MCP server
 
-The file `.mcp.json` points to `https://emem.dev/mcp/account`. It uses
+The file `.mcp.json` points to `https://emem.dev/mcp/claude`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
-share, publish, manage organisations). One `tools/list` call there returns 38
-tools on one page: the 18-tool core loop, the account tools and the private
-note verbs (checked on 26 November 2026). `https://emem.dev/mcp` and
-`https://emem.dev/mcp/full` sign in the same way. On emem.dev the REST reads
+share, publish, manage organisations). One `tools/list` call there returns
+87 tools on one page. Each tool does one operation and states whether it
+only reads, writes or deletes. These are the tools that the skills call, and
+the server runs no tool that it does not list. On emem.dev the REST reads
 (ask, recall) need an account too; the website, the transparency log and the
-receipt verifier stay open without one. The tool `emem_tools`
-lists the other tools. The server runs any tool by name through
-`tools/call`, listed or not. But a host can refuse a tool that it did not
-list ("No such tool available"). The skills then use the REST route. A
-REST route on emem.dev needs an emem API key, sent as
-`Authorization: Bearer <key>`, except the open ones: the transparency
-log, token resolution, content by its content id, and the receipt and
-trace checks. Make a key at
+receipt verifier stay open without one. Each skill also names the REST route
+of a step, for a client without MCP. A REST route on emem.dev needs an emem
+API key, sent as `Authorization: Bearer <key>`, except the open ones: the
+transparency log, token resolution, content by its content id, and the
+receipt and trace checks. Make a key at
 <https://emem.dev/account/connect#keys>. The plugin holds no key, so a
 skill asks you for one only when it must use REST. Without one the
 answer is HTTP 401 `sign_in_required`.
@@ -133,11 +130,11 @@ write nothing else.
 
 | What you call | What you send | How long emem.dev keeps it |
 |---|---|---|
-| `https://emem.dev/mcp` and the REST reads that the skills use (locate, recall, recall_polygon, ask, field and EUDR checks, log and token reads) | Place names, coordinates, plot or field polygons, band names, dates, tokens and questions | The service uses request bodies to compute the answer and does not log them. It keeps request metadata for 30 days: path, GET query string, status, duration, user agent, and an 8-byte one-way hash (BLAKE3) of your IP. The service signs the facts that it reads for your request, and they join the public record permanently. They carry no identity of yours. But anyone can see which cells have facts, so a cell that you asked about is visible |
+| `https://emem.dev/mcp/claude` and the REST reads that the skills use (locate, recall, recall_polygon, ask, field and EUDR checks, log and token reads) | Place names, coordinates, plot or field polygons, band names, dates, tokens and questions | The service uses request bodies to compute the answer and does not log them. It keeps request metadata for 30 days: path, GET query string, status, duration, user agent, and an 8-byte one-way hash (BLAKE3) of your IP. The service signs the facts that it reads for your request, and they join the public record permanently. They carry no identity of yours. But anyone can see which cells have facts, so a cell that you asked about is visible |
 | Document routes (`/v1/ocr`, `/v1/lab_report_parse`, `/v1/land_record_parse`) | The image or text of the document | The service uses it for that request and does not store it. The signed receipt holds only hashes of the text and the result |
 | Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check reads the service's enrolment and stream state. The service stores nothing that you send |
 | Memory writes (`emem_memory_create` and the other write verbs, used by sign-and-attest, handoff and long-horizon memory) | The note text, its path, your public key and your signature | Public and permanent by design. When you delete a note, the path stops resolving. The signed history stays in the log |
-| Your account on `https://emem.dev/mcp/account` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
+| Your account, through `https://emem.dev/mcp/claude` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
 
 The privacy notice is the authority on this data and on your rights:
 <https://emem.dev/privacy>.

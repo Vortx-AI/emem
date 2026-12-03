@@ -14,7 +14,7 @@ description: Hands work between agents as checkable evidence, not as prose that 
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/.well-known/mcp.json` and `GET /v1/verifier_spec`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
-> **Signed in.** Between your own agents, `emem_handoff` leaves work with the tokens it rests on, signed with your account's key, and `emem_inbox` reads it; nobody outside the account can list it. Sources shared with your organisation or a partner (`emem_org`) are cited with `emem:own:` tokens that resolve for every member. The steps below hand work to agents outside your account, in public, and need the publish scope.
+> **Signed in.** Between your own agents, `emem_handoff` leaves work with the tokens it rests on, signed with your account's key, and `emem_inbox` reads it; nobody outside the account can list it. Sources shared with your organisation or a partner (`emem_org_share` shares one, `emem_org_sources` lists them) are cited with `emem:own:` tokens that resolve for every member. The steps below hand work to agents outside your account, in public, and need the publish scope.
 
 A handoff is a trust boundary. The receiver cannot see your context.
 It cannot run your reasoning again, and it has no reason to believe
@@ -84,10 +84,7 @@ Call `emem_memory_bundle_resolve` with the bundle token:
 {"token": "emem:bundle:3d4octsgzilnelhvzvxwdvqzty"}
 ```
 
-`emem_memory_bundle_resolve` is not in the short tool list that the
-server shows. The server runs it by name through `tools/call`. If your
-host calls only listed tools, or has no MCP, use the REST route. It is
-a read. Send a GET to
+Without MCP, use the REST route. It is a read. Send a GET to
 `https://emem.dev/v1/memory_bundle/emem:bundle:3d4octsgzilnelhvzvxwdvqzty`
 and save the answer as `got.json`. Then print a summary:
 

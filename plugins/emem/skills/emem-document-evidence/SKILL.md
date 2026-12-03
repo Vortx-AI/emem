@@ -54,8 +54,7 @@ The body has this shape:
 
 Send `ocr_req.json` as the body of `POST https://emem.dev/v1/ocr`.
 Through MCP, call `emem_ocr` with the same object as its arguments.
-`emem_ocr` is not in the short tool list of the plugin. The server runs
-it by name through `tools/call`. Save the answer as `ocr.json`. Then
+Save the answer as `ocr.json`. Then
 read it:
 
 ```sh

@@ -14,7 +14,7 @@ description: Writes to emem with the agent's own Ed25519 key. It writes a signed
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/verifier_spec`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
-> **Signed in.** The plugin connects to `https://emem.dev/mcp/account`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
+> **Signed in.** The plugin connects to `https://emem.dev/mcp/claude`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
 
 Reading emem through the plugin needs only your signed-in connection.
 Publishing under your own key needs one more thing: an Ed25519
@@ -73,8 +73,8 @@ The signer computes the digest of the write and returns
 `{pubkey_b32, sig_b32}`. You do not send the write unsigned first. Send
 the write one time, with
 `"attester": {"pubkey_b32": "...", "sig_b32": "..."}`. Memory writes go
-through MCP: `emem_memory_create` and the other verbs on
-`https://emem.dev/mcp`.
+through MCP: `emem_memory_create` and the other note tools of the
+plugin's MCP server.
 [`emem-long-horizon-memory`](../emem-long-horizon-memory/SKILL.md)
 shows the full loop: create, read again, edit.
 
@@ -202,10 +202,6 @@ body. It is a write, so it needs your key:
   "code_cid": "blake3:same_doy_ndvi_delta@1:ast"
 }
 ```
-
-`emem_derive` is not in the short tool list of the MCP server of the
-plugin. The server runs it by name through `tools/call`. If your host
-calls only listed tools, use the REST route.
 
 With no `attester` block, the server refuses the call (HTTP 401 over
 REST). `details.how_to_sign` names the digest and the CBOR body rules.

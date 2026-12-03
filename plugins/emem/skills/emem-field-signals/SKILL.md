@@ -26,11 +26,9 @@ Each question is one call.
 | `GET /v1/scene.png?bbox=w,s,e,n` | A true-colour Sentinel-2 crop of the plot at native 10 m, up to 1024 px a side. | No. Response headers name the scene. |
 | `POST /v1/field_series` (MCP `emem_field_series`) | An index over the field for each scene: `ndvi`, `ndwi`, `ndmi` (alias `lswi`), `evi`, or Sentinel-1 `vv`, `vh`, `vh_vv`. | Yes |
 
-`field_boundaries` and `field_series` are tools of the MCP server of
-the plugin. They are not in the short tool list that the server shows.
-The server runs them by name through `tools/call`. If your host calls
-only listed tools, or has no MCP, send the same JSON body to the REST
-route in the table.
+`emem_field_boundaries` and `emem_field_series` are tools of the MCP
+server of the plugin, and take the same JSON body as the REST route in
+the table. Without MCP, send the body to the REST route.
 
 `field_burn_scar` and `field_actual_et` have no MCP tool. Send their
 bodies to the REST routes. The two routes take the same body:

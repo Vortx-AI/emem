@@ -138,10 +138,8 @@ Call `emem_change_attribution` with this body:
 {"cell": "defi.zb493.zezo.zcb35"}
 ```
 
-The plugin's MCP server does not list `emem_change_attribution` in its
-short tool list. The server runs it by name through `tools/call`. If
-your host calls only listed tools, or has no MCP, send the same body to
-the REST endpoint, `POST https://emem.dev/v1/change_attribution`.
+Without MCP, send the same body to the REST endpoint,
+`POST https://emem.dev/v1/change_attribution`.
 Save the answer as `change.json`. Then print a summary:
 
 ```sh

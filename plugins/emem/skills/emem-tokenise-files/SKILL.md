@@ -14,7 +14,7 @@ description: Turns a file into signed, resolvable tokens with emem. Cuts the fil
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the `/v1/tree` routes, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
-> **Signed in.** `emem_files` does this for you. To keep a file on your machine, hash it there and send only the index (`action: index`), or import the note the offline encoder prints (`action: import`); emem signs the root and never receives the bytes. To let your agents read the text through emem, use `action: add`. Then `read` returns one section with its proof, and `search` finds sections. For a scanned page or a photo of text, `action: ocr` reads the text from the image and keeps it as a text file; the image is not kept, and OCR text can be wrong, so check it against the image. The steps below publish a tree in public under your own key, and need the publish scope.
+> **Signed in.** The file tools of your account do this for you. To keep a file on your machine, hash it there and send only the index (`emem_files_index`), or import the note the offline encoder prints (`emem_files_import`); emem signs the root and never receives the bytes. To let your agents read the text through emem, use `emem_files_add`. Then `emem_files_read` returns one section with its proof, and `emem_files_search` finds sections. For a scanned page or a photo of text, `emem_files_ocr` reads the text from the image and keeps it as a text file; the image is not kept, and OCR text can be wrong, so check it against the image. The steps below publish a tree in public under your own key, and need the publish scope.
 
 A quoted part of a long file proves nothing about its origin. A tree
 gives that proof. You hash each unit, and the hashes fold into one
@@ -190,8 +190,7 @@ place of these.
    and save the answer as `row.json`.
 
    The MCP tool `emem_tree` with `{"file_cid": "...", "row": "3"}`
-   returns the same JSON. It is not in the short tool list of the MCP
-   server. The server runs it by name through `tools/call`.
+   returns the same JSON.
 2. Get the raw bytes of the note. Keep the bytes as the server sends
    them, because they must hash to the `file_cid`. Send a GET to
    `https://emem.dev/memories/by_attester/k572x7go/readme/tree-20261106.md`

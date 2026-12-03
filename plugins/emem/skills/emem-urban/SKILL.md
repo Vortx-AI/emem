@@ -110,12 +110,9 @@ jq -c '[.by_cell | .. | objects | select(.band? == "overture.buildings.count") |
   | {n: length, sum: add}' area.json
 ```
 
-`emem_recall_polygon` is not in the short tool list that the MCP server
-of the plugin shows. The server runs it by name through `tools/call`.
-If your host calls only listed tools, use the REST route. An MCP result
-has a wire budget of about 24 KB. A larger result comes back slimmed,
-and `_emem_truncation` names what it left out. The REST route returns
-the full response. On 7 November 2026 it was about 400 KB for this box.
+An MCP result of `emem_recall_polygon` has a wire budget of about
+24 KB. A larger result comes back slimmed, and `_emem_truncation`
+names what it left out. The REST route returns the full response. On 7 November 2026 it was about 400 KB for this box.
 
 This call returned these values on 7 November 2026 at 01:06 UTC:
 

@@ -1,8 +1,0 @@
-{
-  "_doc": "Save this file as .cursor/mcp.json at your project root, or as ~/.cursor/mcp.json for all projects. You can also open Cursor Settings > MCP and add a server with the URL https://emem.dev/mcp. The hosted server uses HTTPS and the Streamable HTTP transport. If your Cursor version cannot use a server URL, run the mcp-remote bridge from npm instead.",
-  "mcpServers": {
-    "emem": {
-      "url": "https://emem.dev/mcp"
-    }
-  }
-}

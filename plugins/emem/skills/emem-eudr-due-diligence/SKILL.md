@@ -78,9 +78,7 @@ answer as `dds.json`:
 Allow up to 300 s for a cold plot. After step 1, this call answered in
 less than 1 s on 7 November 2026.
 
-Over MCP, call `emem_eudr_dds` with the same body. The plugin's MCP
-server does not list this tool, but `tools/call` runs it by name. If
-your host calls only listed tools, use the REST route. A long call over
+Over MCP, call `emem_eudr_dds` with the same body. A long call over
 MCP can use a `task` param and poll `tasks/get`. The MCP server refuses
 a statement larger than its wire budget (about 24 KB). It does not cut
 it, because a partial statement looks complete. In that case, use the

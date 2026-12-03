@@ -33,10 +33,8 @@ hash.
 Each route has an MCP tool that takes the same JSON body:
 `emem_band_raster`, `emem_band_composite`, `emem_band_cube`,
 `emem_raster_bundle`, `emem_raster_resolve`, `emem_cube_resolve`,
-`emem_raster_bundle_resolve` and `emem_cells_in_bbox`. These tools are
-not in the short tool list of the plugin. The MCP server runs them by
-name through `tools/call`. If your host calls only listed tools, or has
-no MCP, send the body to the REST route. The steps below use REST.
+`emem_raster_bundle_resolve` and `emem_cells_in_bbox`. Without MCP,
+send the body to the REST route. The steps below use REST.
 
 The receipt does not sign a pixel value. It signs a derivation: this
 responder made the artifact named `artifact_cid` from a pinned
