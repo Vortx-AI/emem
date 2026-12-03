@@ -44,6 +44,7 @@
 
 use std::sync::{Arc, LazyLock};
 
+mod algorithm_errata;
 mod ask_agent;
 mod ask_foundation;
 mod band_raster;
@@ -12493,12 +12494,12 @@ fn algorithm_here(
 
 fn project_algorithm_entry(a: &emem_core::algorithms::Algorithm, summary: bool) -> JsonValue {
     if !summary {
-        let mut full = serde_json::to_value(a).unwrap_or(json!({}));
+        let mut full = algorithm_errata::algorithm_as_served(a);
         full["here"] = algorithm_here(a, is_retired);
         return full;
     }
     let inputs: Vec<&str> = a.inputs.iter().filter_map(|i| i.band.as_deref()).collect();
-    json!({
+    let mut out = json!({
         "here":          algorithm_here(a, is_retired),
         "key":           a.key,
         "kind":          a.kind,
@@ -12520,7 +12521,9 @@ fn project_algorithm_entry(a: &emem_core::algorithms::Algorithm, summary: bool) 
         "runtime_path":       a.runtime_path,
         "partial_runtime":    a.partial_runtime,
         "summary":       true,
-    })
+    });
+    algorithm_errata::apply_algorithm_errata(&a.key, &mut out);
+    out
 }
 
 /// Project one entry of the `/v1/ask` `algorithms_for_question[]` list.
@@ -12535,7 +12538,7 @@ fn project_algorithm_for_question(
     inputs: &[&str],
     verbose: bool,
 ) -> JsonValue {
-    if verbose {
+    let mut out = if verbose {
         json!({
             "topic":            topic,
             "key":              a.key,
@@ -12563,7 +12566,9 @@ fn project_algorithm_for_question(
             "partial_runtime":    a.partial_runtime,
             "here":               algorithm_here(a, is_retired),
         })
-    }
+    };
+    algorithm_errata::apply_algorithm_errata(&a.key, &mut out);
+    out
 }
 
 async fn algorithms(axum::extract::Query(q): axum::extract::Query<PageQuery>) -> Json<JsonValue> {
@@ -12636,7 +12641,7 @@ async fn algorithm_detail(
     let reg = &*emem_core::algorithms::DEFAULT;
     match reg.lookup(&key) {
         Some(a) => {
-            let mut full = serde_json::to_value(a).unwrap_or(json!({}));
+            let mut full = algorithm_errata::algorithm_as_served(a);
             full["here"] = algorithm_here(a, is_retired);
             Ok(Json(full))
         }
@@ -34257,7 +34262,7 @@ fn mcp_read_resource(uri: &str) -> Result<JsonValue, (i64, String)> {
     if let Some(key) = uri.strip_prefix("emem://algorithm/") {
         let reg = &*emem_core::algorithms::DEFAULT;
         if let Some(a) = reg.lookup(key) {
-            let json = serde_json::to_string(a).unwrap_or_else(|_| "{}".to_string());
+            let json = algorithm_errata::algorithm_as_served(a).to_string();
             return Ok(json!({
                 "uri":      uri,
                 "mimeType": "application/json",
@@ -36809,7 +36814,7 @@ async fn mcp_tool_call_inner(
                 serde_json::from_value(args).map_err(|e| (-32602, e.to_string()))?;
             let reg = &*emem_core::algorithms::DEFAULT;
             match reg.lookup(&a.key) {
-                Some(algo) => Ok(serde_json::to_value(algo).unwrap_or(json!({}))),
+                Some(algo) => Ok(algorithm_errata::algorithm_as_served(algo)),
                 None => Err((
                     -(ErrorCode::CidNotFound as i64),
                     format!(
