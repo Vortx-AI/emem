@@ -3189,7 +3189,7 @@ async fn rate_limit_layer(
         return next.run(req).await;
     }
 
-    let ip = client_ip(&req).unwrap_or_else(|| "unknown".to_string());
+    let ip = client_ip(&req).unwrap_or_else(no_peer_bucket);
     let now = Instant::now();
     let rps = rate_limit_rps();
     let burst = rate_limit_burst();
@@ -3305,6 +3305,21 @@ fn check_daily_quota(ip: &str, endpoint: &'static str, max_per_day: u32) -> bool
     }
     bucket.count += 1;
     true
+}
+
+/// The rate-limit bucket of a request with no peer address. The server always
+/// attaches one (`into_make_service_with_connect_info`), so only an in-process
+/// call lacks it, and in this crate those are the tests. The buckets are a
+/// process-wide static and a test binary runs every test in one process, so
+/// one shared bucket let parallel tests spend each other's burst, and tests
+/// failed with 429s that depended on what else was running. Each test thread
+/// gets its own bucket.
+fn no_peer_bucket() -> String {
+    if cfg!(test) {
+        format!("unknown:{:?}", std::thread::current().id())
+    } else {
+        "unknown".to_string()
+    }
 }
 
 fn client_ip(req: &axum::http::Request<axum::body::Body>) -> Option<String> {
