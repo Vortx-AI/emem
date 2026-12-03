@@ -87,33 +87,33 @@ pub enum Intent {
         /// a body with `fields` and no `bbox` worked on /v1/field_series and
         /// failed here with "give the area as `bbox` or `geometry`".
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        fields: Option<serde_json::Value>,
+        fields: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        sensor: Option<serde_json::Value>,
+        sensor: Option<Box<serde_json::Value>>,
         #[serde(
             default,
             alias = "min_valid_share",
             skip_serializing_if = "Option::is_none"
         )]
-        min_clear_fraction: Option<serde_json::Value>,
+        min_clear_fraction: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        inner_buffer_m: Option<serde_json::Value>,
+        inner_buffer_m: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        min_support_px: Option<serde_json::Value>,
+        min_support_px: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        orbit: Option<serde_json::Value>,
+        orbit: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        qa_reject_bits: Option<serde_json::Value>,
+        qa_reject_bits: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        blocks: Option<serde_json::Value>,
+        blocks: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        memory: Option<serde_json::Value>,
+        memory: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pool: Option<serde_json::Value>,
+        pool: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        mask_policy: Option<serde_json::Value>,
+        mask_policy: Option<Box<serde_json::Value>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        canopy_loss: Option<serde_json::Value>,
+        canopy_loss: Option<Box<serde_json::Value>>,
     },
 }
 
@@ -276,7 +276,7 @@ pub fn plan(intent: &Intent) -> Plan {
             ];
             if let ciborium::Value::Map(m) = &mut args {
                 for (k, v) in passed {
-                    if let Some(v) = v.clone().and_then(|v| json_to_cbor(v).ok()) {
+                    if let Some(v) = v.clone().and_then(|v| json_to_cbor(*v).ok()) {
                         m.push((ciborium::Value::Text(k.into()), v));
                     }
                 }
