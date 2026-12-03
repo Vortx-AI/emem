@@ -1124,6 +1124,10 @@ pub fn router(state: AppState) -> Router {
             "/.well-known/openai-apps-challenge",
             get(serve_apps_challenge),
         )
+        .route(
+            "/.well-known/muse-challenge/:token",
+            get(serve_muse_challenge),
+        )
         // SEP-1649 server-card endpoint (MCP 2025-11-25 spec drafts;
         // adopted by Claude Desktop / Cursor / VS Code ahead of merge).
         // Same payload as /.well-known/mcp.json, clients that probe
@@ -6086,6 +6090,32 @@ async fn serve_apps_challenge() -> Response {
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
     }
 }
+/// Meta's Muse connector proves the MCP host by fetching
+/// `/.well-known/muse-challenge/<token>` over HTTPS and expects
+/// `muse-challenge=<token>` as plain text, with no sign-in and no redirect.
+/// The token is per-operator, like the OpenAI one, so it comes from
+/// `EMEM_MUSE_CHALLENGE` (the bare token, or the whole `muse-challenge=` line).
+async fn serve_muse_challenge(Path(token): Path<String>) -> Response {
+    let configured = std::env::var("EMEM_MUSE_CHALLENGE").ok();
+    match muse_challenge_body(configured.as_deref(), &token) {
+        Some(body) => Response::builder()
+            .status(StatusCode::OK)
+            .header(CONTENT_TYPE, "text/plain; charset=utf-8")
+            .body(axum::body::Body::from(body))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+fn muse_challenge_body(configured: Option<&str>, asked: &str) -> Option<String> {
+    let token = configured?.trim();
+    let token = token
+        .strip_prefix("muse-challenge=")
+        .unwrap_or(token)
+        .trim();
+    (!token.is_empty() && token == asked).then(|| format!("muse-challenge={token}"))
+}
+
 async fn serve_support_md() -> Response {
     text_response("text/markdown; charset=utf-8", SUPPORT_MD)
 }
@@ -95157,6 +95187,20 @@ mod s2_surface_class {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_the_configured_token_is_answered() {
+        let t = "50e082e4ee34deb36205e12d53ae478bfedd6c569a7daca1ce62b1142b712219";
+        let want = format!("muse-challenge={t}");
+        assert_eq!(muse_challenge_body(Some(t), t), Some(want.clone()));
+        assert_eq!(
+            muse_challenge_body(Some(format!(" {want}\n").as_str()), t),
+            Some(want)
+        );
+        assert_eq!(muse_challenge_body(Some(t), "0000"), None);
+        assert_eq!(muse_challenge_body(Some(""), ""), None);
+        assert_eq!(muse_challenge_body(None, t), None);
+    }
+
     /// Only the host of a referrer is logged: a path or query from another site can name its visitor.
     #[test]
     fn referer_host_keeps_only_the_host() {
