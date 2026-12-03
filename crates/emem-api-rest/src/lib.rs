@@ -87455,6 +87455,11 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
     // signal the resolver layer provides (population for the embedded
     // GeoNames tier, importance for the Photon / Nominatim tier).
     let mut disambiguation_required = false;
+    // The place the query names its feature in ("..., Cuttack"), and whether
+    // the answer had to fall back to that place because the feature was not
+    // found there.
+    let place_qualifier = req.place.as_deref().and_then(PlaceQualifier::parse);
+    let mut qualifier_fallback = false;
     // Reject out-of-range coordinates instead of silently clamping/wrapping
     // (a `{lat:120}` used to resolve to lat 90 with no warning, a silent
     // fallback). Same guard the boring endpoints already apply.
@@ -88028,8 +88033,33 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                 } else {
                     None
                 };
+                // Neither geocoder knows the name as asked, and the query names
+                // a place the gazetteer knows: look for the feature inside that
+                // place, else answer the place and say the feature was not found.
+                // "National Rice Research Institute, Cuttack" was a 404.
+                let nothing_found = match (&photon_result, &nominatim_result) {
+                    (Ok(h), Some(Ok(n))) => h.is_empty() && n.is_empty(),
+                    (Err(_), Some(Ok(n))) => n.is_empty(),
+                    _ => false,
+                };
+                let mut rescued: Option<Vec<NominatimHit>> = None;
+                if let Some(q) = place_qualifier
+                    .as_ref()
+                    .filter(|q| nothing_found && q.explicit)
+                {
+                    if let Some((_, area)) = q.first_area() {
+                        let in_box =
+                            photon_lookup_candidates_in(&q.head, 5, Some(area.search_box()))
+                                .await
+                                .unwrap_or_default();
+                        let (hit, found) = qualifier_pick(q, &area, in_box);
+                        qualifier_fallback = !found;
+                        rescued = Some(vec![hit]);
+                    }
+                }
 
                 let hits: Vec<NominatimHit> = match (&photon_result, &nominatim_result) {
+                    _ if rescued.is_some() => rescued.take().unwrap_or_default(),
                     (Ok(h), _) if !h.is_empty() => {
                         // Photon orders by how well the name matches, not by
                         // which place people mean: for "Mount Fuji" a Wisconsin
@@ -88177,6 +88207,25 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                 };
                 place_first_for_qualified_query(p, &mut hits);
                 place_over_business_named_after_it(p, &mut hits);
+                // A first candidate outside the place the query names gives way
+                // to one inside it; with none inside, the feature is searched for
+                // within that place, and failing that the place itself answers.
+                if let Some(q) = place_qualifier.as_ref() {
+                    if !qualifier_fallback && !qualifier_reranks(q, &mut hits) && q.explicit {
+                        if let Some((_, area)) = q.first_area() {
+                            let in_box =
+                                photon_lookup_candidates_in(&q.head, 5, Some(area.search_box()))
+                                    .await
+                                    .unwrap_or_default();
+                            let (hit, found) = qualifier_pick(q, &area, in_box);
+                            qualifier_fallback = !found;
+                            hits.insert(0, hit);
+                        }
+                    }
+                }
+                if qualifier_fallback {
+                    via = "qualifier_area";
+                }
 
                 let mut hit = hits
                     .first()
@@ -88447,6 +88496,23 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
             disambiguation_required = true;
         }
     }
+    // The tiers that match a whole name cannot answer outside a qualifier the
+    // name carries; the fuzzy ones and a replayed row can.
+    let qualifier_outside = place_qualifier
+        .as_ref()
+        .filter(|_| {
+            matches!(
+                via,
+                "photon" | "nominatim" | "cache" | "wikidata" | "overture_admin_fallback"
+            )
+        })
+        .and_then(|q| match q.fit(lat, lng, label.as_deref().unwrap_or("")) {
+            QualifierFit::Outside { qualifier } => Some(qualifier),
+            _ => None,
+        });
+    if qualifier_outside.is_some() {
+        disambiguation_required = true;
+    }
     let cell = emem_codec::cell_from_latlng(lat, lng);
     let cell_str = emem_codec::to_cell64(cell);
     let center = emem_codec::latlng_from_cell64(&cell_str).ok();
@@ -88656,6 +88722,9 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
     // provenance, which is not what the row says.
     let replayed = cache_verdict.as_ref().filter(|_| via == "cache");
     let (is_high_conf, confidence_reason): (bool, &str) = match (replayed, checked) {
+        _ if via == "qualifier_area" => (false, "named_feature_not_found_in_qualifier"),
+        (Some((_, r)), _) if r == "named_feature_not_found_in_qualifier" => (false, r.as_str()),
+        _ if qualifier_outside.is_some() => (false, "answer_outside_query_qualifier"),
         (Some(_), _) if disambiguation_required => (false, "ambiguous_top_two_candidates"),
         (Some((_, r)), _)
             if decision_confirms && !class_mismatch && r != "postcode_without_country" =>
@@ -88761,6 +88830,8 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
             // about the namesake it no longer serves.
             let replayed = cache_verdict.as_ref().filter(|_| via != "wikidata");
             let (is_high_conf_else, reason_else) = match replayed {
+                Some((_, r)) if r == "named_feature_not_found_in_qualifier" => (false, r.as_str()),
+                _ if qualifier_outside.is_some() => (false, "answer_outside_query_qualifier"),
                 _ if disambiguation_required => (false, "ambiguous_top_two_candidates"),
                 _ if decision_confirms && !mismatch_text => (true, "wikidata_confirms_answer"),
                 Some((hc, reason)) => (*hc, reason.as_str()),
@@ -88818,6 +88889,27 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                          match. Refine the query with a country / region qualifier or pass \
                          lat+lng directly."
                     ),
+                );
+            }
+        }
+    }
+    if let Some(q) = place_qualifier.as_ref() {
+        let reason = body
+            .pointer("/selected/confidence_reason")
+            .and_then(JsonValue::as_str)
+            .unwrap_or("")
+            .to_string();
+        if let Some(c) = qualifier_caution(q, &reason, label.as_deref().unwrap_or("")) {
+            if let Some(map) = body.as_object_mut() {
+                map.insert("caution".into(), json!(c));
+                map.insert(
+                    "qualifier".into(),
+                    json!({
+                        "feature": q.head,
+                        "named_in": q.parts,
+                        "answer_is_the_feature": reason != "named_feature_not_found_in_qualifier",
+                        "answer_inside": qualifier_outside.is_none(),
+                    }),
                 );
             }
         }
@@ -89172,6 +89264,9 @@ fn locate_confidence(
         "cache" => (false, "ttl_cache_hit_unknown_provenance"),
         "overture_admin_fallback" => (true, "overture_division_match"),
         "wikidata" => (true, "wikidata_prominence_decision"),
+        // The place a query named its feature in, answered because the
+        // feature was not found there: never the feature itself.
+        "qualifier_area" => (false, "named_feature_not_found_in_qualifier"),
         "photon" | "nominatim" => {
             if importance >= 0.5 {
                 (true, "geocoder_high_importance")
@@ -89323,6 +89418,343 @@ fn place_first_for_qualified_query(query: &str, hits: &mut [NominatimHit]) {
     });
     if let Some(i) = pick {
         hits[..=i].rotate_right(1);
+    }
+}
+
+/// Where a place qualifier in a query lies, from the compiled-in gazetteers
+/// (no network): a country, a first- or second-level region, or a town.
+#[derive(Clone, Debug)]
+struct QualifierArea {
+    label: String,
+    lat: f64,
+    lng: f64,
+    /// (min_lat, max_lat, min_lng, max_lng) for a country or region.
+    bbox: Option<(f64, f64, f64, f64)>,
+    /// How far from `lat`, `lng` a point still counts as in a town, in km.
+    radius_km: f64,
+    kind: &'static str,
+}
+
+impl QualifierArea {
+    fn holds(&self, lat: f64, lng: f64) -> bool {
+        match self.bbox {
+            // A quarter degree of slack for a coastline the box cuts close.
+            Some((s, n, w, e)) => {
+                lat >= s - 0.25 && lat <= n + 0.25 && lng >= w - 0.25 && lng <= e + 0.25
+            }
+            None => haversine_km(self.lat, self.lng, lat, lng) <= self.radius_km,
+        }
+    }
+
+    /// The box a search for the named feature is held to.
+    fn search_box(&self) -> (f64, f64, f64, f64) {
+        self.bbox.unwrap_or_else(|| {
+            let dlat = self.radius_km / 111.0;
+            let dlng = dlat / self.lat.to_radians().cos().abs().max(0.2);
+            (
+                self.lat - dlat,
+                self.lat + dlat,
+                self.lng - dlng,
+                self.lng + dlng,
+            )
+        })
+    }
+}
+
+/// A town smaller than this is too weak a reading of a qualifier to judge an
+/// answer by: a village of the same name as a suburb would move the answer.
+const QUALIFIER_MIN_TOWN_POPULATION: u64 = 15_000;
+
+/// The gazetteer's readings of a qualifier. Empty when none is strong enough,
+/// or when the qualifier is an abbreviation: "ME" is Maine to one caller and
+/// Montenegro to the country table, and "IN" is Indiana or India.
+fn qualifier_areas(text: &str) -> Vec<QualifierArea> {
+    let t = text.trim();
+    if t.chars().filter(|c| c.is_alphanumeric()).count() <= 3 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if let Some(c) = emem_fetch::countries::lookup(t) {
+        if c.min_lat != c.max_lat || c.min_lng != c.max_lng {
+            out.push(QualifierArea {
+                label: c.label(),
+                lat: c.centroid_lat,
+                lng: c.centroid_lng,
+                bbox: Some(c.bbox()),
+                radius_km: 0.0,
+                kind: "country",
+            });
+        }
+    }
+    if let Some(a) = emem_fetch::admin1::lookup(t).filter(|a| a.source_city_count > 0) {
+        out.push(QualifierArea {
+            label: a.label(),
+            lat: a.centroid_lat,
+            lng: a.centroid_lng,
+            bbox: Some(a.bbox()),
+            radius_km: 0.0,
+            kind: "region",
+        });
+    }
+    // A town before the district of the same name: "Cuttack" in a query is
+    // the city, and the district's centroid can lie tens of km from it.
+    for g in emem_fetch::geonames::lookup_candidates(t, 5) {
+        if g.population >= QUALIFIER_MIN_TOWN_POPULATION {
+            out.push(QualifierArea {
+                label: g.label(),
+                lat: g.lat,
+                lng: g.lng,
+                bbox: None,
+                radius_km: if g.population >= 1_000_000 {
+                    60.0
+                } else {
+                    30.0
+                },
+                kind: "town",
+            });
+        }
+    }
+    if let Some(a) = emem_fetch::admin2::lookup(t).filter(|a| a.source_city_count > 0) {
+        out.push(QualifierArea {
+            label: a.label(),
+            lat: a.centroid_lat,
+            lng: a.centroid_lng,
+            bbox: Some(a.bbox()),
+            radius_km: 0.0,
+            kind: "district",
+        });
+    }
+    out
+}
+
+/// Lowercase alphanumeric words, for comparing a qualifier with a label.
+fn plain_words(s: &str) -> Vec<String> {
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// What a query says about where its answer lies: the feature it names
+/// (`head`) and the places it names it in (`parts`, most specific first).
+/// "Central Rice Research Institute, Cuttack" is the institute in Cuttack.
+#[derive(Clone, Debug)]
+struct PlaceQualifier {
+    head: String,
+    parts: Vec<String>,
+    /// Set off by a comma. A place name that only ends the query may be part
+    /// of the name ("New South Wales"), so it can lower confidence and pick
+    /// among candidates, but never sends the answer to that place.
+    explicit: bool,
+}
+
+/// Words that join a name to the place it is named after, so the place ends
+/// the name rather than qualifying it: "Gulf of Guinea", "Bank of India",
+/// "Trinidad and Tobago".
+const NAME_JOINERS: &[&str] = &[
+    "of", "the", "and", "&", "de", "du", "des", "del", "di", "da", "do", "dos", "van", "von", "la",
+    "le", "el", "al",
+];
+
+#[derive(Clone, Debug, PartialEq)]
+enum QualifierFit {
+    /// The answer's label names the qualifier, or it lies inside it.
+    Inside,
+    /// The gazetteer knows the qualifier, and the answer lies outside every
+    /// reading of it.
+    Outside { qualifier: String },
+    /// Nothing here can judge: the qualifier is not in the gazetteer.
+    Unknown,
+}
+
+impl PlaceQualifier {
+    /// The text after the first comma, or else a country, region or town of
+    /// at least 100,000 people that ends a query of three words or more and
+    /// is not joined to the name before it (see [`NAME_JOINERS`]).
+    fn parse(query: &str) -> Option<Self> {
+        let q = query.trim();
+        if latlng_from_query(q).is_some() {
+            return None;
+        }
+        if let Some((head, rest)) = q.split_once(',') {
+            let head = head.trim();
+            let parts: Vec<String> = rest
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(str::to_string)
+                .collect();
+            if head.is_empty() || parts.is_empty() {
+                return None;
+            }
+            return Some(Self {
+                head: head.to_string(),
+                parts,
+                explicit: true,
+            });
+        }
+        let words: Vec<&str> = q.split_whitespace().collect();
+        if words.len() < 3 {
+            return None;
+        }
+        for tail in [2usize, 1] {
+            if words.len() < tail + 2 {
+                continue;
+            }
+            let place = words[words.len() - tail..].join(" ");
+            let known = emem_fetch::countries::lookup(&place).is_some()
+                || emem_fetch::admin1::lookup(&place).is_some_and(|a| a.source_city_count > 0)
+                || emem_fetch::geonames::lookup_primary(&place)
+                    .is_some_and(|g| g.population >= 100_000);
+            let joined = words[words.len() - tail - 1].to_lowercase();
+            if known
+                && !NAME_JOINERS.contains(&joined.as_str())
+                && place.chars().filter(|c| c.is_alphanumeric()).count() > 3
+            {
+                return Some(Self {
+                    head: words[..words.len() - tail].join(" "),
+                    parts: vec![place],
+                    explicit: false,
+                });
+            }
+        }
+        None
+    }
+
+    /// Judge an answer against the most specific qualifier that can be
+    /// judged. A qualifier the label names, or that the gazetteer places
+    /// around the answer, holds. One the gazetteer places elsewhere does not.
+    fn fit(&self, lat: f64, lng: f64, label: &str) -> QualifierFit {
+        self.fit_with(lat, lng, label, qualifier_areas)
+    }
+
+    fn fit_with(
+        &self,
+        lat: f64,
+        lng: f64,
+        label: &str,
+        areas_of: impl Fn(&str) -> Vec<QualifierArea>,
+    ) -> QualifierFit {
+        let label_words = plain_words(label);
+        for part in &self.parts {
+            let words = plain_words(part);
+            if !words.is_empty() && words.iter().all(|w| label_words.contains(w)) {
+                return QualifierFit::Inside;
+            }
+            let areas = areas_of(part);
+            if areas.is_empty() {
+                continue;
+            }
+            return if areas.iter().any(|a| a.holds(lat, lng)) {
+                QualifierFit::Inside
+            } else {
+                QualifierFit::Outside {
+                    qualifier: part.clone(),
+                }
+            };
+        }
+        QualifierFit::Unknown
+    }
+
+    /// The first qualifier the gazetteer knows, with its readings.
+    fn first_area(&self) -> Option<(String, QualifierArea)> {
+        self.parts.iter().find_map(|p| {
+            qualifier_areas(p)
+                .into_iter()
+                .next()
+                .map(|a| (p.clone(), a))
+        })
+    }
+}
+
+/// When the geocoder's first candidate lies outside the place the query
+/// names, a later candidate inside it leads instead. "Central Rice Research
+/// Institute, Cuttack" put a rice institute in the Philippines first. Returns
+/// whether the first candidate now fits.
+fn qualifier_reranks(q: &PlaceQualifier, hits: &mut [NominatimHit]) -> bool {
+    qualifier_reranks_with(q, hits, qualifier_areas)
+}
+
+fn qualifier_reranks_with(
+    q: &PlaceQualifier,
+    hits: &mut [NominatimHit],
+    areas_of: impl Fn(&str) -> Vec<QualifierArea> + Copy,
+) -> bool {
+    let fits = |h: &NominatimHit| {
+        !matches!(
+            q.fit_with(h.lat, h.lng, &h.label, areas_of),
+            QualifierFit::Outside { .. }
+        )
+    };
+    match hits.first() {
+        None => return false,
+        Some(h) if fits(h) => return true,
+        Some(_) => {}
+    }
+    match hits.iter().position(fits) {
+        Some(i) => {
+            hits[..=i].rotate_right(1);
+            true
+        }
+        None => false,
+    }
+}
+
+/// The candidate that answers a qualified query when no candidate lies inside
+/// the qualifier: a search for the feature alone, held to the qualifier's box,
+/// that finds something named like it; else the qualifier's own place, which
+/// the confidence block marks as not the feature asked for.
+fn qualifier_pick(
+    q: &PlaceQualifier,
+    area: &QualifierArea,
+    in_box: Vec<NominatimHit>,
+) -> (NominatimHit, bool) {
+    let named_like = |h: &NominatimHit| {
+        query_label_overlap(&q.head, &format!("{} {}", h.label, h.alt_names))
+            .is_some_and(|o| o >= QUERY_LABEL_OVERLAP_FLOOR)
+            && area.holds(h.lat, h.lng)
+    };
+    if let Some(h) = in_box.into_iter().find(named_like) {
+        return (h, true);
+    }
+    let fallback = NominatimHit {
+        lat: area.lat,
+        lng: area.lng,
+        label: area.label.clone(),
+        // The box is the gazetteer's, and a row written from this hit would
+        // name the geocoder as its source.
+        bbox: None,
+        osm_type: String::new(),
+        osm_id: String::new(),
+        class_: if area.kind == "town" {
+            "place".into()
+        } else {
+            "boundary".into()
+        },
+        type_: area.kind.into(),
+        importance: 0.0,
+        alt_names: String::new(),
+        polygon_geojson: None,
+    };
+    (fallback, false)
+}
+
+/// The sentence a locate answer carries when the query named a place and the
+/// answer is not inside it, or is that place itself because the feature was
+/// not found there.
+fn qualifier_caution(q: &PlaceQualifier, reason: &str, label: &str) -> Option<String> {
+    let qual = q.parts.first()?;
+    match reason {
+        "named_feature_not_found_in_qualifier" => Some(format!(
+            "\"{}\" was not found in or near {qual}. This answer is {label}, the place the query names, not \"{}\". Give coordinates, or another name for the feature.",
+            q.head, q.head
+        )),
+        "answer_outside_query_qualifier" => Some(format!(
+            "The query names {qual}, and this answer ({label}) lies outside it. Do not use it as \"{}\" in {qual}.",
+            q.head
+        )),
+        _ => None,
     }
 }
 
@@ -90458,7 +90890,11 @@ fn polygon_source_static(s: &str) -> Option<&'static str> {
 /// 19: a wide feature matches only as a whole word: "Gobind Sagar" (a
 ///     reservoir in Himachal Pradesh) began with "gobi" and resolved to the
 ///     Gobi desert in Mongolia. Generation-18 rows may hold that answer.
-const LOCATE_RESOLVER_VERSION: u32 = 19;
+/// 20: a query that names a place ("..., Cuttack") is answered inside it, or by
+///     that place with a caution, and is never high confidence outside it.
+///     "Central Rice Research Institute, Cuttack" resolved to a rice institute
+///     in the Philippines at high confidence; generation-19 rows hold that.
+const LOCATE_RESOLVER_VERSION: u32 = 20;
 
 /// 30 d TTL, place-name → centroid is stable. Nominatim's caching
 /// policy explicitly allows long retention. Override via
@@ -91110,6 +91546,16 @@ fn photon_class_prior(osm_key: &str) -> f64 {
 /// Importance is synthesised from `osm_key` because Photon does not expose
 /// Nominatim's `importance` field directly.
 async fn photon_lookup_candidates(q: &str, limit: usize) -> Result<Vec<NominatimHit>, String> {
+    photon_lookup_candidates_in(q, limit, None).await
+}
+
+/// [`photon_lookup_candidates`] held to a box, (min_lat, max_lat, min_lng,
+/// max_lng), which Photon takes as `bbox=minLon,minLat,maxLon,maxLat`.
+async fn photon_lookup_candidates_in(
+    q: &str,
+    limit: usize,
+    within: Option<(f64, f64, f64, f64)>,
+) -> Result<Vec<NominatimHit>, String> {
     let base =
         std::env::var("EMEM_PHOTON_BASE").unwrap_or_else(|_| "https://photon.komoot.io".into());
     let limit = limit.clamp(1, 10);
@@ -91117,8 +91563,11 @@ async fn photon_lookup_candidates(q: &str, limit: usize) -> Result<Vec<Nominatim
     if q_trim.is_empty() {
         return Err("photon: query empty".into());
     }
+    let bbox_param = within
+        .map(|(s, n, w, e)| format!("&bbox={w:.5},{s:.5},{e:.5},{n:.5}"))
+        .unwrap_or_default();
     let url = format!(
-        "{}/api/?q={}&limit={}",
+        "{}/api/?q={}&limit={}{bbox_param}",
         base.trim_end_matches('/'),
         urlencoding(q_trim),
         limit
@@ -105799,6 +106248,184 @@ mod tests {
             alt_names: String::new(),
             polygon_geojson: None,
         }
+    }
+
+    /// Photon's candidates for "Central Rice Research Institute, Cuttack" on
+    /// 2026-12-03: none in Cuttack, and the first was answered at high
+    /// confidence with no call for disambiguation.
+    fn cuttack_query_candidates() -> Vec<NominatimHit> {
+        let mut hits = vec![
+            photon_hit(
+                "Philippine Rice Research Institute Central Experiment Station (research_institute), Muñoz, Nueva Ecija, Philippines",
+                "amenity",
+                15.6711241,
+                120.8964258,
+            ),
+            photon_hit(
+                "Philippine Rice Research Institute (research), Muñoz, Nueva Ecija, Philippines",
+                "office",
+                15.669915,
+                120.8899766,
+            ),
+            photon_hit("IRRI (research), Delhi, India", "office", 28.6265531, 77.1608205),
+        ];
+        hits[0].importance = 1.08;
+        hits
+    }
+
+    #[test]
+    fn a_place_qualifier_is_read_from_a_comma_or_a_known_trailing_name() {
+        let q = PlaceQualifier::parse("Central Rice Research Institute, Cuttack").unwrap();
+        assert_eq!(q.head, "Central Rice Research Institute");
+        assert_eq!(q.parts, vec!["Cuttack".to_string()]);
+        let q = PlaceQualifier::parse("National Rice Research Institute, Cuttack, Odisha").unwrap();
+        assert_eq!(q.parts, vec!["Cuttack".to_string(), "Odisha".to_string()]);
+        assert!(q.explicit);
+        let q = PlaceQualifier::parse("Central Rice Research Institute Cuttack").unwrap();
+        assert_eq!(q.head, "Central Rice Research Institute");
+        assert_eq!(q.parts, vec!["Cuttack".to_string()]);
+        assert!(
+            !q.explicit,
+            "a trailing name never sends the answer to that place"
+        );
+        for bare in [
+            "Mount Fuji",
+            "Pune",
+            "New York City",
+            "28.61, 77.21",
+            ", Cuttack",
+            "Gulf of Guinea",
+            "Bank of India",
+            "Trinidad and Tobago",
+        ] {
+            assert!(PlaceQualifier::parse(bare).is_none(), "{bare}");
+        }
+    }
+
+    /// The gazetteer is compiled in, so this reads no network.
+    #[test]
+    fn the_gazetteer_places_a_qualifier_and_refuses_an_abbreviation() {
+        let cuttack = qualifier_areas("Cuttack");
+        assert!(!cuttack.is_empty(), "Cuttack is in the gazetteer");
+        assert!(
+            cuttack.iter().any(|a| a.holds(20.4625, 85.8830)),
+            "{cuttack:?}"
+        );
+        assert!(!cuttack.iter().any(|a| a.holds(15.6711, 120.8964)));
+        assert_eq!(cuttack[0].kind, "town", "the city leads: {cuttack:?}");
+        assert!(qualifier_areas("ME").is_empty(), "Maine or Montenegro");
+        assert!(qualifier_areas("IN").is_empty(), "Indiana or India");
+        let germany = qualifier_areas("Germany");
+        assert!(germany.iter().any(|a| a.holds(48.137, 11.575)), "Munich");
+    }
+
+    #[test]
+    fn an_answer_outside_the_named_place_is_never_confident() {
+        let q = PlaceQualifier::parse("Central Rice Research Institute, Cuttack").unwrap();
+        let hits = cuttack_query_candidates();
+        // Before: high confidence, no disambiguation, on a fit check that
+        // counted four of five query words in the label.
+        let (high, _) = locate_confidence_checked(
+            "photon",
+            hits[0].importance,
+            false,
+            false,
+            hits.len(),
+            Some("Central Rice Research Institute, Cuttack"),
+            &hits[0].label,
+            "",
+            "amenity",
+        );
+        assert!(high, "the word-fit check alone still passes it");
+        // After: the qualifier places the answer outside Cuttack.
+        assert_eq!(
+            q.fit(hits[0].lat, hits[0].lng, &hits[0].label),
+            QualifierFit::Outside {
+                qualifier: "Cuttack".into()
+            }
+        );
+        let caution =
+            qualifier_caution(&q, "answer_outside_query_qualifier", &hits[0].label).unwrap();
+        assert!(
+            caution.contains("Cuttack") && caution.contains("outside"),
+            "{caution}"
+        );
+
+        // No candidate is in Cuttack, so the order stays and the caller learns
+        // that none fits.
+        let mut reranked = hits.clone();
+        assert!(!qualifier_reranks(&q, &mut reranked));
+        // A candidate inside Cuttack leads when there is one.
+        let mut with_cuttack = hits.clone();
+        with_cuttack.push(photon_hit(
+            "ICAR-National Rice Research Institute (research_institute), Cuttack, Odisha, India",
+            "amenity",
+            20.4510,
+            85.9310,
+        ));
+        assert!(qualifier_reranks(&q, &mut with_cuttack));
+        assert!(with_cuttack[0].label.contains("Cuttack"));
+
+        // A label in another script is judged by where it lies.
+        let dubai = PlaceQualifier::parse("Palm Jumeirah, Dubai").unwrap();
+        assert_eq!(
+            dubai.fit(25.1002, 55.1185, "نخلة الجميرة (island), دبي"),
+            QualifierFit::Inside
+        );
+        // An abbreviation the gazetteer cannot judge leaves the answer alone.
+        let portland = PlaceQualifier::parse("Portland, ME").unwrap();
+        assert_eq!(
+            portland.fit(43.66, -70.26, "Portland (city), Maine, United States"),
+            QualifierFit::Unknown
+        );
+    }
+
+    #[test]
+    fn a_feature_not_found_in_its_place_answers_the_place_and_says_so() {
+        let q = PlaceQualifier::parse("National Rice Research Institute, Cuttack").unwrap();
+        let (qual, area) = q.first_area().expect("Cuttack is known");
+        assert_eq!(qual, "Cuttack");
+        let (box_s, box_n, box_w, box_e) = area.search_box();
+        assert!(box_s < 20.46 && box_n > 20.46 && box_w < 85.88 && box_e > 85.88);
+
+        // Nothing named like it in the box: the place answers, marked.
+        let unrelated = vec![photon_hit(
+            "Cuttack Railway Station (station), Cuttack, Odisha, India",
+            "railway",
+            20.4686,
+            85.8986,
+        )];
+        let (hit, found) = qualifier_pick(&q, &area, unrelated);
+        assert!(!found);
+        assert!(
+            haversine_km(hit.lat, hit.lng, 20.4625, 85.8830) < 30.0,
+            "{}",
+            hit.label
+        );
+        assert!(
+            hit.bbox.is_none(),
+            "the gazetteer box is not the geocoder's"
+        );
+        let (high, reason) = locate_confidence("qualifier_area", 0.0, false, false, 1);
+        assert!(!high);
+        let caution = qualifier_caution(&q, reason, &hit.label).unwrap();
+        assert!(
+            caution.contains("was not found in or near Cuttack"),
+            "{caution}"
+        );
+
+        // Something named like it in the box: that answers.
+        let named = vec![photon_hit(
+            "ICAR-National Rice Research Institute (research_institute), Cuttack, Odisha, India",
+            "amenity",
+            20.4510,
+            85.9310,
+        )];
+        let (hit, found) = qualifier_pick(&q, &area, named);
+        assert!(found);
+        assert!(hit
+            .label
+            .starts_with("ICAR-National Rice Research Institute"));
     }
 
     /// Photon's five candidates for "Aurangabad, Maharashtra" on 2026-11-05.
