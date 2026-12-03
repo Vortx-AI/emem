@@ -503,7 +503,8 @@ const OUT_SUBSTRATES: &str = r#"{"type":"object","required":["schema","registry"
 const OUT_RECALL: &str = r#"{"type":"object","required":["facts","receipt","fact_order"],"properties":{
 "facts":{"type":"array","items":{"type":"object"},"description":"Signed facts at the cell, ordered per fact_order."},
 "fact_order":{"type":"string","description":"The ordering contract for facts, e.g. tslot_ascending. Stated rather than implied so nothing depends on position by accident."},
-"current_by_band":{"type":"object","description":"Per band, the fact_cid with the highest tslot: the current reading. Unslotted facts are excluded, since tslot 0 means undated rather than oldest."},
+"current_by_band":{"type":"object","description":"Per band, the fact_cid with the highest tslot: the newest reading. Unslotted facts are excluded, since tslot 0 means undated rather than oldest."},
+"not_current":{"type":"array","description":"Newest readings past their band's freshness window, each with age_s and the recall that refreshes it."},
 "receipt":{"type":"object","description":"ed25519 receipt over the returned fact_cids. Verify offline; select the rule from its preimage_version. Store and forward it byte-for-byte: preimage_version 2 binds every field it covers, including merkle_proof, so a reshaped receipt reports signature_valid:false on data nobody tampered with."},
 "bands_already_attested_at_cell":{"type":"array","items":{"type":"string"},"description":"What else is readable here without materialising, so an empty result can be told apart from a wrong band name."},
 "materialize_notes":{"type":"array","items":{"type":"object"}}}}"#;

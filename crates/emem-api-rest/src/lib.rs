@@ -15013,6 +15013,13 @@ async fn post_recall(
         // `Fact` schema and removes the index-zip dance for callers.
         enrich_facts_with_cid(&mut v);
         attach_recall_includes(&mut v, req.include.as_deref());
+        let dated =
+            req.tslot.is_some() || req.as_of_tslot.is_some() || req.as_of_signed_at.is_some();
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(resp.facts.iter(), dated),
+            &req.cell,
+        );
         if let Some(map) = v.as_object_mut() {
             if !materialize_notes.is_empty() {
                 map.insert(
@@ -29114,7 +29121,14 @@ fn mcp_fit_recall_to_budget(
     // ahead of materialize notes and the band inventory. Optional fields are
     // removed, not nulled: the mirror is validated, and an absent optional
     // field is valid where a null one is not.
-    const KEEP: &[&str] = &["facts", "receipt", "fact_order", "current_by_band"];
+    const KEEP: &[&str] = &[
+        "facts",
+        "receipt",
+        "fact_order",
+        "current_by_band",
+        "not_current",
+        "not_current_note",
+    ];
     let mut dropped: Vec<(String, &'static str)> = Vec::new();
     let mut k = cut.most_that_fit(&map, &dropped, sizing(narrow));
     while k.is_none_or(|k| k < first_rank) {
@@ -35955,6 +35969,9 @@ async fn mcp_tool_call_inner(
             let (resp, materialize_notes) = recall_with_auto_materialize(&req, s)
                 .await
                 .map_err(mcp_err)?;
+            let dated =
+                req.tslot.is_some() || req.as_of_tslot.is_some() || req.as_of_signed_at.is_some();
+            let currency = newest_reading_currency(resp.facts.iter(), dated);
             let mut v = serde_json::to_value(resp).map_err(|e| (-32603, e.to_string()))?;
             // Echo the applied filter, as REST does, so an agent can confirm
             // which classes shaped the result rather than assume.
@@ -35973,6 +35990,7 @@ async fn mcp_tool_call_inner(
             // not hand back a citation is failing at its one job.
             enrich_facts_with_cid(&mut v);
             attach_recall_includes(&mut v, req.include.as_deref());
+            attach_reading_age(&mut v, &currency, &req.cell);
             if !materialize_notes.is_empty() {
                 if let Some(map) = v.as_object_mut() {
                     map.insert(
@@ -93024,6 +93042,149 @@ fn quality_kernel(tempo: emem_core::tslot::Tempo, dt_s: f64) -> (f64, &'static s
     }
 }
 
+/// One reading in a recall answer: (band, tslot, signed_at).
+type ReadingKey = (String, u64, String);
+
+/// Whether each band's newest reading in a recall is still current. Current
+/// is the rule that decides a refresh: one slot of the band's tempo has not
+/// passed since the reading was signed or last re-checked upstream (see
+/// [`primary_answers_latest`]). A dated recall asks for a past reading, so it
+/// is not judged; nor is a static band.
+fn newest_reading_currency<'a>(
+    facts: impl Iterator<Item = &'a emem_fact::Fact>,
+    dated: bool,
+) -> std::collections::HashMap<ReadingKey, bool> {
+    let mut newest: std::collections::HashMap<&str, &emem_fact::PrimaryFact> = Default::default();
+    if dated {
+        return Default::default();
+    }
+    for f in facts {
+        if let emem_fact::Fact::Primary(p) = f {
+            if band_tempo_for_key(&p.band).is_none_or(|t| t.slot_seconds() == 0) {
+                continue;
+            }
+            let e = newest.entry(p.band.as_str()).or_insert(p);
+            if p.tslot > e.tslot || (p.tslot == e.tslot && p.signed_at > e.signed_at) {
+                *e = p;
+            }
+        }
+    }
+    newest
+        .into_values()
+        .map(|p| {
+            (
+                (p.band.clone(), p.tslot, p.signed_at.clone()),
+                primary_answers_latest(p),
+            )
+        })
+        .collect()
+}
+
+/// "3 d 2 h", "47 min": an age a person reads at a glance.
+fn age_words(secs: i64) -> String {
+    let s = secs.max(0);
+    match s {
+        0..=5_399 => format!("{} min", (s + 30) / 60),
+        5_400..=172_799 => format!("{} h", (s + 1_800) / 3_600),
+        _ => {
+            let (d, h) = (s / 86_400, (s % 86_400 + 1_800) / 3_600);
+            if h == 0 {
+                format!("{d} d")
+            } else {
+                format!("{d} d {h} h")
+            }
+        }
+    }
+}
+
+/// Every reading's age, on every recall, and for each band's newest reading
+/// whether it is current. `current_by_band` names the newest reading held,
+/// which can be days old: a recall of a cell with a three-day-old met.no
+/// forecast served it as the current reading with no age on it. Advisory and
+/// outside the receipt, like `freshness`.
+fn attach_reading_age(
+    v: &mut JsonValue,
+    currency: &std::collections::HashMap<ReadingKey, bool>,
+    cell: &str,
+) {
+    let now = now_unix_s();
+    let mut stale: Vec<JsonValue> = Vec::new();
+    let Some(facts) = v.get_mut("facts").and_then(JsonValue::as_array_mut) else {
+        return;
+    };
+    for f in facts.iter_mut() {
+        let Some(m) = f.as_object_mut() else {
+            continue;
+        };
+        if m.get("kind").and_then(JsonValue::as_str) == Some("absence") {
+            continue;
+        }
+        let (Some(band), Some(tslot), Some(signed_at)) = (
+            m.get("band")
+                .and_then(JsonValue::as_str)
+                .map(str::to_string),
+            m.get("tslot").and_then(JsonValue::as_u64),
+            m.get("signed_at")
+                .and_then(JsonValue::as_str)
+                .map(str::to_string),
+        ) else {
+            continue;
+        };
+        let slot_s = band_tempo_for_key(&band).map_or(0, |t| t.slot_seconds() as i64);
+        let observed = m
+            .get("observed_at")
+            .and_then(JsonValue::as_str)
+            .and_then(rfc3339_to_unix_secs);
+        let (at, basis) = match observed {
+            Some(t) => (Some(t), "observed_at"),
+            None if tslot > 0 && slot_s > 0 => (Some(tslot as i64 * slot_s), "slot_start"),
+            None => (rfc3339_to_unix_secs(&signed_at), "signed_at"),
+        };
+        let Some(at) = at else {
+            continue;
+        };
+        let age = (now - at).max(0);
+        m.insert("age_s".into(), json!(age));
+        m.insert("age_basis".into(), json!(basis));
+        let Some(current) = currency.get(&(band.clone(), tslot, signed_at.clone())) else {
+            continue;
+        };
+        m.insert("current".into(), json!(current));
+        if !current {
+            stale.push(json!({
+                "band": band,
+                "fact_cid": m.get("fact_cid").cloned().unwrap_or(JsonValue::Null),
+                "observed_at": iso8601_utc(at.max(0) as u64),
+                "age_s": age,
+                "signed_at": signed_at,
+                "slot_s": slot_s,
+                "refresh": {"cell": cell, "bands": [band]},
+            }));
+        }
+    }
+    if stale.is_empty() {
+        return;
+    }
+    let named: Vec<String> = stale
+        .iter()
+        .map(|s| {
+            format!(
+                "{} ({} old)",
+                s["band"].as_str().unwrap_or(""),
+                age_words(s["age_s"].as_i64().unwrap_or(0))
+            )
+        })
+        .collect();
+    let note = format!(
+        "Not current: {}. current_by_band names the newest reading held here, and these are older than one slot of their band's tempo since they were read. Recall the cell with these bands named to read them again (each entry's `refresh` is that request).",
+        named.join(", ")
+    );
+    if let Some(map) = v.as_object_mut() {
+        map.insert("not_current".into(), JsonValue::Array(stale));
+        map.insert("not_current_note".into(), json!(note));
+    }
+}
+
 /// The opt-in recall sections, read in ONE place so REST and MCP cannot
 /// disagree about what `include` does. The MCP arm once skipped both, so
 /// `include:["freshness"]` answered over REST and was silently ignored over
@@ -93123,6 +93284,107 @@ fn attach_recall_freshness(value: &mut JsonValue) {
 #[cfg(test)]
 mod recall_freshness_tests {
     use super::*;
+
+    fn weather_fact(s: &AppState, hours_ago: i64) -> emem_fact::Fact {
+        let at = now_unix_s() - hours_ago * 3_600;
+        let at = at - at.rem_euclid(3_600);
+        emem_fact::Fact::Primary(emem_fact::PrimaryFact {
+            cell: "defi.zb4d2.zb62d.ganO".into(),
+            band: "weather.temperature_2m".into(),
+            tslot: (at / 3_600) as u64,
+            value: ciborium::Value::Float(24.5),
+            unit: Some("degC".into()),
+            confidence: 0.9,
+            uncertainty: None,
+            sources: vec![emem_fact::Source {
+                scheme: "met_no".into(),
+                id: "https://api.met.no/weatherapi/locationforecast/2.0/compact".into(),
+                cid: None,
+                hash: None,
+                captured_at: Some(iso8601_utc(at as u64)),
+                url: None,
+            }],
+            derivation: emem_fact::Derivation {
+                fn_key: "met_no_locationforecast_compact@1".into(),
+                args: None,
+            },
+            privacy_class: "public".into(),
+            schema_cid: emem_fact::SchemaCid::new(s.manifests.schema_cid.as_str()),
+            signer: s.identity.pubkey,
+            signed_at: iso8601_utc((at + 600) as u64),
+            served_via: None,
+        })
+    }
+
+    fn as_recall_json(facts: &[emem_fact::Fact]) -> JsonValue {
+        let mut v = json!({"facts": facts, "current_by_band": {}});
+        for f in v["facts"].as_array_mut().unwrap() {
+            let obs = f["sources"][0]["captured_at"].clone();
+            f["observed_at"] = obs;
+        }
+        v
+    }
+
+    /// A three-day-old forecast was served as the current reading with no age
+    /// on it. Every reading now carries its age, and an old newest reading
+    /// says it is not current and how to read it again.
+    #[test]
+    fn an_old_forecast_says_its_age_and_that_it_is_not_current() {
+        let s = crate::tests::test_app_state();
+        let facts = vec![weather_fact(&s, 72)];
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        let f = &v["facts"][0];
+        let age = f["age_s"].as_i64().unwrap();
+        assert!((72 * 3_600..74 * 3_600).contains(&age), "{f}");
+        assert_eq!(f["age_basis"], "observed_at");
+        assert_eq!(f["current"], false);
+        assert_eq!(v["not_current"][0]["band"], "weather.temperature_2m");
+        assert_eq!(
+            v["not_current"][0]["refresh"]["bands"][0],
+            "weather.temperature_2m"
+        );
+        let note = v["not_current_note"].as_str().unwrap();
+        assert!(note.contains("weather.temperature_2m (3 d"), "{note}");
+
+        // This hour's reading is current and says so, with no note.
+        let fresh = vec![weather_fact(&s, 72), weather_fact(&s, 0)];
+        let mut v = as_recall_json(&fresh);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(fresh.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert!(
+            v["facts"][0].get("current").is_none(),
+            "only the newest is judged"
+        );
+        assert_eq!(v["facts"][1]["current"], true);
+        assert!(v.get("not_current").is_none());
+
+        // A dated recall asked for the past: ages, no judgement.
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), true),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert!(v["facts"][0]["age_s"].as_i64().is_some());
+        assert!(v["facts"][0].get("current").is_none());
+        assert!(v.get("not_current").is_none());
+    }
+
+    #[test]
+    fn ages_read_at_a_glance() {
+        assert_eq!(age_words(47 * 60), "47 min");
+        assert_eq!(age_words(5 * 3_600), "5 h");
+        assert_eq!(age_words(72 * 3_600 + 2 * 3_600), "3 d 2 h");
+        assert_eq!(age_words(4 * 86_400), "4 d");
+    }
 
     #[test]
     fn freshness_is_advisory_and_safe() {
