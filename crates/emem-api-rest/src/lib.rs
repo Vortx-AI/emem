@@ -92866,7 +92866,8 @@ fn latency_percentile(p: f64) -> Option<f64> {
 //     ∂u/∂t = D∇²u → fundamental Gaussian decay kernel
 //     Q(τ, t_obs) = exp(-((τ - t_obs)/σ)²) with σ ≈ slot_duration.
 //   - Fast / wave + seasonal (raw S2 NDVI, daily SAR): one full Sentinel-2
-//     revisit cycle (~5 d) repeats; Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)).
+//     revisit cycle (~5 d); Q = 0.5 + 0.5·cos(2π·min(Δt, T/2)/T), which
+//     falls to its floor 0 at T/2 and stays there.
 //   - Ultra-fast / advection (hourly weather, vehicle counts): linear
 //     decay over a few hours, Q = max(0, 1 - Δt/horizon).
 //
@@ -92949,6 +92950,18 @@ struct TemporalRouteReq {
     limit: Option<usize>,
 }
 
+/// The Fast kernel's formula as served. One string, so `quality_kernel` and
+/// the `/v1/temporal_route` math note cannot state two different rules.
+const FAST_WAVE_FORMULA: &str = "Q = 0.5 + 0.5·cos(2π·min(Δt, T/2)/T); non-increasing in Δt, floor 0 from Δt = T/2; ∂²u/∂t² = c²∇²u with T ≈ Sentinel-2 revisit";
+
+/// The Fast kernel: a half cosine over the first half period, then the floor.
+/// Never larger at an older age than at a younger one.
+fn fast_wave_quality(dt: f64, period: f64) -> f64 {
+    let half = period / 2.0;
+    let phase = 2.0 * std::f64::consts::PI * dt.abs().min(half) / period;
+    (0.5 + 0.5 * phase.cos()).clamp(0.0, 1.0)
+}
+
 /// Quality kernel families. Maps directly to the PDE class associated
 /// with each Tempo bucket. Kept in this file because the math is the
 /// protocol-level contract, the band registry just declares the
@@ -92987,17 +93000,15 @@ fn quality_kernel(tempo: emem_core::tslot::Tempo, dt_s: f64) -> (f64, &'static s
         }
         // Fast (daily): wave + seasonal. Sentinel-2 5-day revisit ≈
         // T_seasonal here. Half-cosine gives exactly 1.0 at Δt=0,
-        // 0.5 at Δt=T/4, 0 at Δt=T/2.
+        // 0.5 at Δt=T/4, 0 at Δt=T/2, and stays at the floor 0 after
+        // that. The cosine alone climbs back to 1 at Δt=T, which scored a
+        // reading one revisit old as fresh.
         Tempo::Fast => {
             let period = (Tempo::Fast.slot_seconds() as f64) * 5.0; // ≈ S2 revisit
-            let phase = 2.0 * std::f64::consts::PI * dt / period;
-            let q = (0.5 + 0.5 * phase.cos()).clamp(0.0, 1.0);
-            // Hard cutoff once we're past one full period.
-            let q = if dt > period { 0.0 } else { q };
             (
-                q,
+                fast_wave_quality(dt, period),
                 "wave_seasonal",
-                "Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)); ∂²u/∂t² = c²∇²u with T ≈ Sentinel-2 revisit",
+                FAST_WAVE_FORMULA,
             )
         }
         // Ultra-fast (hourly): advection. After ~6 h, the value is moot.
@@ -93127,6 +93138,42 @@ mod recall_freshness_tests {
         let mut scalar = json!(42);
         attach_recall_freshness(&mut scalar);
         assert_eq!(scalar, json!(42));
+    }
+
+    /// An older reading never scores fresher than a younger one, under any
+    /// tempo. The Fast kernel's cosine rose back to 1 at one revisit, so a
+    /// reading five days old scored as fresh as a new one.
+    #[test]
+    fn quality_never_rises_with_age() {
+        use emem_core::tslot::Tempo;
+        for tempo in [
+            Tempo::Static,
+            Tempo::Slow,
+            Tempo::Medium,
+            Tempo::Composite16Day,
+            Tempo::Composite8Day,
+            Tempo::Fast,
+            Tempo::UltraFast,
+        ] {
+            let (q0, _, _) = quality_kernel(tempo, 0.0);
+            assert_eq!(q0, 1.0, "{tempo:?} at age 0");
+            // Ten seconds apart over three years, then far past every horizon.
+            let mut last = q0;
+            let mut dt = 0.0_f64;
+            while dt < 3.0 * 366.0 * 86_400.0 {
+                let (q, _, _) = quality_kernel(tempo, dt);
+                assert!((0.0..=1.0).contains(&q), "{tempo:?} at {dt} s: {q}");
+                assert!(q <= last, "{tempo:?} rose from {last} to {q} at {dt} s");
+                last = q;
+                dt += if dt < 30.0 * 86_400.0 { 10.0 } else { 3_600.0 };
+            }
+        }
+        // The Fast values that did not change: 1 at 0, 0.5 at T/4, 0 at T/2.
+        let t = Tempo::Fast.slot_seconds() as f64 * 5.0;
+        assert!((quality_kernel(Tempo::Fast, t / 4.0).0 - 0.5).abs() < 1e-12);
+        assert!(quality_kernel(Tempo::Fast, t / 2.0).0.abs() < 1e-12);
+        assert_eq!(quality_kernel(Tempo::Fast, t).0, 0.0, "one revisit old");
+        assert_eq!(quality_kernel(Tempo::Fast, 0.9 * t).0, 0.0);
     }
 
     #[test]
@@ -93451,7 +93498,7 @@ async fn temporal_route_inner(
                 "static":           "Q = 1 (no decay)",
                 "slow_ar1":         "Q = max(0, 1 - Δt/T_slot); annual cadence; T_slot = 1 year",
                 "heat_gaussian":    "Q = exp(-(Δt/σ)²); ∂u/∂t = D∇²u; σ = monthly slot",
-                "wave_seasonal":    "Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)); ∂²u/∂t² = c²∇²u; T ≈ Sentinel-2 revisit",
+                "wave_seasonal":    FAST_WAVE_FORMULA,
                 "advection_linear": "Q = max(0, 1 - Δt/horizon); ∂u/∂t + v·∇u = 0; horizon ≈ 6 slots",
             },
             "reference": "Physics-informed PDE operators per band class, one Temporal Dynamics Module per class.",
