@@ -2429,7 +2429,14 @@ pub async fn post_band_raster(
     State(s): State<AppState>,
     EmemJson(req): EmemJson<BandRasterReq>,
 ) -> Result<Json<JsonValue>, ApiError> {
-    Ok(Json(band_raster(req, &s).await?))
+    let b = &req.bbox;
+    let read_as = crate::bbox_read_as_json((b.min_lat, b.max_lat, b.min_lng, b.max_lng));
+    let mut v = band_raster(req, &s).await?;
+    // Beside the signed record, not in it: the record's layout is fixed.
+    if let Some(m) = v.as_object_mut() {
+        m.insert("aoi_read_as".into(), read_as);
+    }
+    Ok(Json(v))
 }
 
 /// `GET /v1/artifacts/:cid` — the raw canonical bytes, immutable forever

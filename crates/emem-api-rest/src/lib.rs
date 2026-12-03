@@ -21055,35 +21055,24 @@ async fn post_query_region(
     EmemJson(req): EmemJson<QueryRegionRestReq>,
 ) -> Result<Json<JsonValue>, ApiError> {
     // Convert the loose REST shape into the canonical primitive shape.
+    let mut region_bbox: Option<(f64, f64, f64, f64)> = None;
     let geometry = if let Some(g) = req.geometry.as_deref().filter(|s| !s.is_empty()) {
         g.to_string()
     } else if let Some(bb) = req.bbox {
         // bbox is `[west, south, east, north]` (longitude first, the
         // GeoJSON convention `examples/agent-walkthroughs.md` uses).
         // sample_cells_in_bbox takes `(min_lat, max_lat, min_lng, max_lng)`.
-        let (west, south, east, north) = (bb[0], bb[1], bb[2], bb[3]);
-        if !west.is_finite() || !south.is_finite() || !east.is_finite() || !north.is_finite() {
-            return Err(ApiError(
+        let (south, north, west, east) = bbox_wsen(&bb[..]).map_err(|m| {
+            ApiError(
                 StatusCode::BAD_REQUEST,
                 ErrorBody {
                     code: ErrorCode::InvalidArgument,
-                    message: "bbox values must be finite (got NaN/Inf)".into(),
+                    message: m,
                     details: None,
                 },
-            ));
-        }
-        if west > east || south > north {
-            return Err(ApiError(
-                StatusCode::BAD_REQUEST,
-                ErrorBody {
-                    code: ErrorCode::InvalidArgument,
-                    message: format!(
-                        "bbox must be [west, south, east, north] with west<=east and south<=north; got {bb:?}"
-                    ),
-                    details: None,
-                },
-            ));
-        }
+            )
+        })?;
+        region_bbox = Some((south, north, west, east));
         // Default cap is bbox-area driven so a small park (~1 km²) doesn't
         // pay the full 256-cell cost while a large region (~10 000 km²)
         // gets a denser sample. Clamped to [64, 1024]; honoured `max_cells`
@@ -21135,7 +21124,11 @@ async fn post_query_region(
         scope: req.scope,
     };
     let resp = query_region(&inner, &s).await?;
-    Ok(Json(serde_json::to_value(resp).unwrap_or(json!({}))))
+    let mut v = serde_json::to_value(resp).unwrap_or(json!({}));
+    if let (Some(b), Some(map)) = (region_bbox, v.as_object_mut()) {
+        map.insert("bbox_read_as".into(), bbox_read_as_json(b));
+    }
+    Ok(Json(v))
 }
 
 /// Build a `resolved_from` JSON object surfacing every place name we
@@ -75692,6 +75685,48 @@ struct EudrOperator {
     address: Option<String>,
 }
 
+/// A `[west, south, east, north]` array (GeoJSON order) as
+/// `(min_lat, max_lat, min_lng, max_lng)`, refused when a value is out of
+/// range or the corners are swapped. Read latitude first, a bbox near
+/// Ludhiana, [75.60, 30.74, 75.61, 30.75], is a valid box in the Arctic, so
+/// only the checks stop a wrong reading from passing as a right one.
+fn bbox_wsen(a: &[f64]) -> Result<(f64, f64, f64, f64), String> {
+    let [w, s, e, n] = a else {
+        return Err(format!(
+            "a bbox array is [west, south, east, north] in degrees, four numbers; got {}",
+            a.len()
+        ));
+    };
+    for (name, v, limit) in [
+        ("west", *w, 180.0_f64),
+        ("south", *s, 90.0),
+        ("east", *e, 180.0),
+        ("north", *n, 90.0),
+    ] {
+        if !v.is_finite() || v.abs() > limit {
+            return Err(format!(
+                "bbox {name} = {v} is outside [-{limit}, {limit}]; a bbox array is [west, south, east, north], longitude first"
+            ));
+        }
+    }
+    if w > e || s > n {
+        return Err(format!(
+            "bbox {a:?} has west > east or south > north; a bbox array is [west, south, east, north], longitude first"
+        ));
+    }
+    Ok((*s, *n, *w, *e))
+}
+
+/// A `(min_lat, max_lat, min_lng, max_lng)` box as it was read, with its
+/// centre, so a caller sees where the box landed before trusting the answer.
+pub(crate) fn bbox_read_as_json(b: (f64, f64, f64, f64)) -> JsonValue {
+    let (lat, lng) = ((b.0 + b.1) / 2.0, (b.2 + b.3) / 2.0);
+    json!({
+        "min_lat": b.0, "max_lat": b.1, "min_lng": b.2, "max_lng": b.3,
+        "centre": {"lat": lat, "lng": lng, "cell": emem_codec::geo::cell64_from_latlng(lat, lng)},
+    })
+}
+
 /// Tuple returned by [`extract_plot_geometry`]: (bbox, optional polygon,
 /// area in hectares). The bbox is `(min_lat, max_lat, min_lng, max_lng)`.
 type EudrPlotGeometry = ((f64, f64, f64, f64), Option<emem_core::Polygon>, f64);
@@ -75702,15 +75737,13 @@ type EudrPlotGeometry = ((f64, f64, f64, f64), Option<emem_core::Polygon>, f64);
 fn extract_plot_geometry(geojson: &JsonValue) -> Result<EudrPlotGeometry, String> {
     // Bbox shortcut: {bbox: [minlng, minlat, maxlng, maxlat]}.
     if let Some(bbox_arr) = geojson.get("bbox").and_then(|v| v.as_array()) {
-        if bbox_arr.len() == 4 {
-            let nums: Vec<f64> = bbox_arr.iter().filter_map(|v| v.as_f64()).collect();
-            if nums.len() == 4 {
-                let (mn_ln, mn_la, mx_ln, mx_la) = (nums[0], nums[1], nums[2], nums[3]);
-                let bbox = (mn_la, mx_la, mn_ln, mx_ln);
-                let area = approx_plot_area_ha(bbox);
-                return Ok((bbox, None, area));
-            }
+        let nums: Vec<f64> = bbox_arr.iter().filter_map(|v| v.as_f64()).collect();
+        if nums.len() != bbox_arr.len() {
+            return Err("bbox values must be numbers: [west, south, east, north]".into());
         }
+        let bbox = bbox_wsen(&nums)?;
+        let area = approx_plot_area_ha(bbox);
+        return Ok((bbox, None, area));
     }
     // GeoJSON Polygon.
     if let Some(typ) = geojson.get("type").and_then(|v| v.as_str()) {
@@ -103150,6 +103183,36 @@ mod tests {
         // One sample on 3.69 ha is 192 m of spacing, and that still weakens.
         let v = verdict_support(&cells, &tmf, 3.69, 1);
         assert_eq!(v["level"], "weak", "{v}");
+    }
+
+    /// A bbox array read in the wrong order lands in the wrong place without
+    /// an error. Read latitude first, [75.60, 30.74, 75.61, 30.75] (near
+    /// Ludhiana) is a box at 75.6 N; read in GeoJSON order it is Ludhiana.
+    /// What cannot be a [w, s, e, n] box is refused, not read another way.
+    #[test]
+    fn a_bbox_array_is_read_west_south_east_north_and_range_checked() {
+        let b = bbox_wsen(&[75.60, 30.74, 75.61, 30.75]).unwrap();
+        assert_eq!(b, (30.74, 30.75, 75.60, 75.61));
+        let c = &bbox_read_as_json(b)["centre"];
+        assert!((c["lat"].as_f64().unwrap() - 30.745).abs() < 1e-9, "{c}");
+        assert!((c["lng"].as_f64().unwrap() - 75.605).abs() < 1e-9, "{c}");
+        // Latitude first with a longitude past 90: refused, not read.
+        let e = bbox_wsen(&[30.74, 95.60, 30.75, 95.61]).unwrap_err();
+        assert!(
+            e.contains("south = 95.6") && e.contains("west, south, east, north"),
+            "{e}"
+        );
+        assert!(
+            bbox_wsen(&[75.61, 30.74, 75.60, 30.75]).is_err(),
+            "west > east"
+        );
+        assert!(bbox_wsen(&[75.6, 30.7, 75.61]).is_err());
+        assert!(bbox_wsen(&[f64::NAN, 30.7, 75.61, 30.8]).is_err());
+        // The EUDR and field-signal plots read the same array the same way.
+        let plot = extract_plot_geometry(&json!({"bbox": [75.60, 30.74, 75.61, 30.75]})).unwrap();
+        assert_eq!(plot.0, (30.74, 30.75, 75.60, 75.61));
+        assert!(extract_plot_geometry(&json!({"bbox": [30.74, 95.6, 30.75, 95.61]})).is_err());
+        assert!(extract_plot_geometry(&json!({"bbox": [75.61, 30.74, 75.60, 30.75]})).is_err());
     }
 
     #[test]
