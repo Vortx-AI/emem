@@ -3,7 +3,7 @@
   "mcpServers": {
     "emem": {
       "type": "streamable-http",
-      "url": "https://emem.dev/mcp/account",
+      "url": "https://emem.dev/mcp/app",
       "extensions": {
         "com.openai": {
           "auth": {
@@ -15,7 +15,7 @@
             "tokenUrl": "https://emem.dev/account/token",
             "registrationUrl": "https://emem.dev/account/register",
             "authorizationServerBase": "https://emem.dev/account",
-            "resource": "https://emem.dev/mcp/account",
+            "resource": "https://emem.dev/mcp/app",
             "baseScopes": [
               "memory.read",
               "memory.write",
