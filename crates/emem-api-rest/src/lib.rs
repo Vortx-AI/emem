@@ -13976,14 +13976,27 @@ fn superseded_read(p: &emem_fact::PrimaryFact) -> bool {
     })
 }
 
+/// How far back a reading signed lately can lie and still be what a read of
+/// the newest gave: 90 days, or 12 slots of a slower band. A dated read signs
+/// a past slot today, so its `signed_at` alone made it the newest: a recall
+/// of a cell whose only PM2.5 was a 2025 reading answered with it as
+/// current. An older newest reading still answers once a read of the newest
+/// finds it again (`latest_checked`).
+const LATEST_READ_REACH_S: i64 = 90 * 86_400;
+
 fn primary_answers_latest(p: &emem_fact::PrimaryFact) -> bool {
     if superseded_read(p) {
         return false;
     }
-    let slot = band_tempo_for_key(&p.band).map_or(0, |t| t.slot_seconds() as i64);
-    let since = now_unix_s() - slot;
-    slot == 0
-        || p.signed_at.as_str() >= iso8601_utc(since.max(0) as u64).as_str()
+    let Some(tempo) = band_tempo_for_key(&p.band).filter(|t| t.slot_seconds() > 0) else {
+        return true;
+    };
+    let now = now_unix_s();
+    let slot = tempo.slot_seconds() as i64;
+    let since = now - slot;
+    let reach = LATEST_READ_REACH_S.max(12 * slot);
+    let within_reach = p.tslot >= emem_core::tslot::Tslot::from_unix(now - reach, tempo).0;
+    (within_reach && p.signed_at.as_str() >= iso8601_utc(since.max(0) as u64).as_str())
         || latest_checked(&p.cell, &p.band).is_some_and(|t| t >= since)
 }
 
@@ -93506,6 +93519,33 @@ mod recall_freshness_tests {
         assert!(v.get("not_current").is_none());
     }
 
+    /// A dated read of June 2025 PM2.5, signed this minute, was the only
+    /// reading at the cell; an undated recall took it as the newest and said
+    /// it was current. It is not the latest answer, so the recall reads the
+    /// newest, and a reading of this hour signed now still is.
+    #[test]
+    fn a_past_reading_signed_today_is_not_the_latest() {
+        let s = crate::tests::test_app_state();
+        let mut old = weather_fact(&s, 550 * 24);
+        if let emem_fact::Fact::Primary(p) = &mut old {
+            p.signed_at = iso8601_utc(now_unix_s() as u64);
+            assert!(!primary_answers_latest(p), "a 2025 slot signed today");
+        }
+        let facts = vec![old];
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert_eq!(v["facts"][0]["current"], false, "{v}");
+        assert!(v["not_current_note"].as_str().unwrap().contains("550 d"));
+
+        if let emem_fact::Fact::Primary(p) = &weather_fact(&s, 0) {
+            assert!(primary_answers_latest(p), "this hour, signed now");
+        }
+    }
+
     #[test]
     fn ages_read_at_a_glance() {
         assert_eq!(age_words(47 * 60), "47 min");
@@ -106484,7 +106524,7 @@ mod tests {
             let fact = Fact::Primary(PrimaryFact {
                 cell: cell.clone(),
                 band: "indices.ndvi".into(),
-                tslot: 20000,
+                tslot: today,
                 value: ciborium::Value::Float(v),
                 unit: None,
                 confidence: 0.95,
@@ -106504,8 +106544,8 @@ mod tests {
                 privacy_class: "public".into(),
                 schema_cid: emem_fact::SchemaCid::new(s.manifests.schema_cid.as_str()),
                 signer: s.identity.pubkey,
-                // Signed now: warm means within the band's slot, and a
-                // reading older than that is re-checked upstream.
+                // Today's slot, signed now: warm means signed within the
+                // band's slot, of a slot a read of the newest could give.
                 signed_at: chrono_iso8601_utc(),
                 served_via: None,
             });
