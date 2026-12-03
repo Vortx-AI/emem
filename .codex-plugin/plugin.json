@@ -1,7 +1,7 @@
 {
   "name": "emem",
   "version": "2.5.0",
-  "description": "Verifiable shared memory for AI agents: resolve a place to one canonical address, recall Ed25519-signed Earth-observation facts, and hand another agent a token it can check offline.",
+  "description": "Shared, verifiable memory of the physical world for AI: ask about a place, get a signed reading with a citation token anyone can check, and keep what you choose in your emem account.",
   "author": {
     "name": "Vortx AI",
     "email": "avijeet@vortx.ai",
@@ -19,20 +19,20 @@
     "content-addressed",
     "agent-memory"
   ],
-  "skills": "./plugins/emem/skills",
   "mcpServers": "./plugins/emem/.mcp.json",
   "interface": {
     "displayName": "emem",
-    "shortDescription": "Signed Earth facts and shared memory that another agent can verify offline.",
-    "longDescription": "emem gives every place one address (a cell64) and every observation one signed fact. Agents recall satellite, weather, elevation, soil and land-cover facts with Ed25519 receipts, cite them with tokens, and write their own signed notes. A second agent checks any fact, note or receipt offline, without trusting the first. You sign in with an emem account when you connect.",
-    "developerName": "Vortx AI",
-    "category": "Research",
+    "shortDescription": "Shared, verifiable AI memory",
+    "longDescription": "emem is a shared, verifiable memory of the physical world for AI. Every place resolves to one canonical address, every observation about it becomes one signed fact you can verify offline, and every fact has a short citation token that resolves anywhere to the byte-identical signed value. Ask about a place (elevation, vegetation, surface water, built-up context, flood signals), change over time, or places that look alike, and get back citable, ed25519-signed receipts. Connecting needs an emem account: sign in with a passkey, Google, GitHub, your company's single sign-on or a link sent by email. Signed in, the app also keeps what you choose in your account's memory: saved readings, private notes, files cut into citable sections, and watches on places. These stay private to your account until you share one item by an unlisted link.",
+    "developerName": "Vortx AI Private Limited",
+    "category": "Developer Tools",
     "capabilities": [
       "Interactive",
       "Read",
       "Write"
     ],
     "websiteURL": "https://emem.dev",
+    "supportURL": "https://emem.dev/support",
     "privacyPolicyURL": "https://emem.dev/privacy",
     "termsOfServiceURL": "https://emem.dev/terms",
     "brandColor": "#1F6F5C",
@@ -41,6 +41,11 @@
     "screenshots": [
       "./web/og-image.png",
       "./web/emem-strip.png"
+    ],
+    "defaultPrompt": [
+      "What is the elevation at Helsinki-Vantaa Airport?",
+      "Give me a citation token for the NDVI at Napa Valley, California.",
+      "Save the elevation reading at Helsinki-Vantaa Airport to my emem memory."
     ]
   }
 }
