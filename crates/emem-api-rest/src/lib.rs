@@ -5648,7 +5648,7 @@ async fn get_readonly_profile() -> Json<JsonValue> {
         "cost": "free",
         "approval": "none",
         "safe_to_invoke_without_asking": true,
-        "why_that_is_safe": "Reads need no key, mutate nothing, and are rate-limited rather than billed. Every read returns an ed25519 receipt you can verify offline, so a call costs you one round trip and commits you to nothing. Writing is the other half and does need a key you hold.",
+        "why_that_is_safe": "Reads mutate nothing; on emem.dev they need an account (sign in, or an API key), and a node you run needs no key. Every read returns an ed25519 receipt you can verify offline, so a call costs you one round trip and commits you to nothing. Writing is the other half and does need a key you hold.",
         "start_here": start,
         "read_only_tools": read_tools,
         "read_only_tool_count": read_tools.len(),
@@ -7887,7 +7887,7 @@ fn a2a_agent_card(s: &AppState, extended: bool) -> JsonValue {
                 "pii_possible_in_agent_written_memory": true,
                 "stored_agent_memory": {
                     "what": "The memory verbs (memory_create, memory_str_replace, memory_insert, memory_rename, memory_delete) persist the full file text, its path, the content address, the writer's ed25519 pubkey, the write signature and the timestamp.",
-                    "readable_by": "Ordinary entries: everyone, with no key and no account; this responder's memory is a shared commons. Entries written with kind: vault are AEAD-sealed and return ciphertext unless the caller presents a valid vault_capability signature, and are never indexed by search. The operator CAN read vault plaintext: the AEAD key derives from this responder's own ed25519 secret, so a vault protects bytes from other callers and from disk theft, not from Vortx AI Private Limited.",
+                    "readable_by": "Ordinary entries: every caller this node lets read (any account on emem.dev, anyone on a node with no accounts); this responder's memory is a shared commons. Entries written with kind: vault are AEAD-sealed and return ciphertext unless the caller presents a valid vault_capability signature, and are never indexed by search. The operator CAN read vault plaintext: the AEAD key derives from this responder's own ed25519 secret, so a vault protects bytes from other callers and from disk theft, not from Vortx AI Private Limited.",
                     "write_isolation": "Writes are signed. Under /memories/by_attester/<pubkey8>/ only the matching key may write; elsewhere the first attester to create a path owns it; and a legacy record with no persisted attester is frozen, refused to every key including the operator's. A mismatch returns 403 memory_namespace_violation.",
                     "retention": "indefinite",
                     "deletion": "memory_delete unlinks the path from the index; the content-addressed blob and prior versions remain, because the write log is append-only and issued receipts must stay verifiable. Unpublish, not erasure.",
@@ -8184,7 +8184,7 @@ async fn well_known_mcp(State(s): State<AppState>) -> Json<JsonValue> {
             // privacy, and there is none: this store is a commons.
             "read_isolation": {
                 "default": "none",
-                "detail": "Ordinary entries have no per-caller read isolation: any caller, with no key and no account, can list and read them, including files other agents wrote. This is deliberate, and it is what makes the store useful, because one agent can resolve and verify what another wrote.",
+                "detail": "Ordinary entries have no per-caller read isolation: any caller this node lets read (any account on emem.dev) can list and read them, including files other agents wrote. This is deliberate, and it is what makes the store useful, because one agent can resolve and verify what another wrote.",
                 "opt_in": {
                     "mechanism": "write with kind: \"vault\"",
                     "detail": "A vault entry is AEAD-sealed at rest. memory_view returns ciphertext to any caller who does not present a valid `vault_capability`, an ed25519 signature over blake3(\"emem.vault_open|\" + path + \"|\" + nonce). Vault entries are never indexed, so emem_memory_search cannot surface them.",
@@ -35008,7 +35008,7 @@ fn mcp_render_prompt(name: &str, args: &JsonValue) -> Result<JsonValue, (i64, St
                 format!(
                     "{body}\n\nThe A2A endpoint is POST https://emem.dev/a2a/tasks, which speaks \
                      message/send and message/stream (SSE). Async lifecycle is at \
-                     /v1/a2a/tasks. Reads need no key; writing needs an ed25519 key you hold."
+                     /v1/a2a/tasks. Reads on emem.dev need an account; writing needs an ed25519 key you hold."
                 ),
             )
         }
