@@ -3938,6 +3938,7 @@ fn served_html_pages() -> Vec<&'static str> {
         TEAMS_HTML,
         AIRGAP_HTML,
         CONTACT_HTML,
+        MODELS_HTML,
         THE_LONG_VERSION_HTML,
         REFERENCE_HTML,
         WHITEPAPER_HTML,
