@@ -32617,7 +32617,7 @@ Ask about any place on Earth, and emem reads it from orbit and from open sensors
 Every reading has one address, is named by its own bytes, and is signed. \
 Another agent reads the same bytes, not a summary of them, and checks them without trusting whoever handed them over. \
 Every fact says how it was produced, so you know what it is worth. \
-Reads need no key and no account.";
+Reads on emem.dev need an account (sign in, or an API key); a node you run needs none.";
 
 const MCP_PREAMBLE: &str = "emem is shared, verifiable memory of the physical world. It stops two agents using different words for the same thing.\nOne place has one address (cell64). One observation has one signed fact (fact_cid). One object has one identity (emem:entity:<cid>).\nGive another agent an emem:fact: token. You both read the same signed bytes. Either of you can verify them offline. Neither has to trust the other.\nAn emem:entity: token is weaker. Its hash comes from an anchor, not from the whole record. Treat it as a shared reference, not as shared bytes.\nTokens pin the words. If the words hold and the number still moves, emem_change_attribution says why, term by term, with fact ids. The numeric split of that delta is roadmap, not shipped.";
 

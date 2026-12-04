@@ -435,7 +435,7 @@ def render(sub: dict, live: dict) -> str:
         f"`{PUBLISHED_ORIGIN}/mcp/full` at generation time: the name exists, and the MCP annotations "
         "here are the annotations the server sends.",
         "",
-        "Reads need no key and no account. None of emem's write verbs is exposed in this app.",
+        "Reads on emem.dev need an account (sign in, or an API key); a node you run needs none. None of emem's write verbs is exposed in this app.",
         "",
     ]
     for name in sub["tools"]:
