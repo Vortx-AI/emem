@@ -5,8 +5,10 @@
         Cut FILE into units, hash each one, and print a pointer.v1 index
         note on stdout: one `·` row per unit and the Merkle root in the
         front matter. Markdown is cut at its headings (the shallowest level
-        that occurs at least twice); anything else into fixed byte ranges
-        (default 65536). Nothing is sent anywhere; publishing the note is a
+        that occurs at least twice, outside fenced code; by paragraph when no
+        level repeats), exactly as emem's browser encoder and files.rs cut
+        it; anything else into fixed byte
+        ranges (default 65536). Nothing is sent anywhere; publishing the note is a
         separate, signed emem_memory_create.
 
     tree_proof.py check ROW.json NOTE.md [FILE]
@@ -101,31 +103,122 @@ def rows(text: str):
     return out
 
 
+# Rust's char::is_whitespace, which files.rs splits, trims and tests blank
+# lines with. Python's str.split() also splits at U+001C to U+001F.
+WS = "\t\n\x0b\x0c\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+WS_RUN = re.compile("[" + WS + "]+")
+PACK = 4096
+MAX_UNITS = 512
+
+
+def clean(label: str) -> str:
+    """A label that sits in one table cell, as emem's files.rs makes it."""
+    t = " ".join(x for x in WS_RUN.split(label.replace("|", " ")) if x)
+    t = t.lstrip("# ")[:80].rstrip(" ")
+    return "untitled" if not t or t.lower() == "what" else t
+
+
+def blank(line: bytes) -> bool:
+    return line.decode("utf-8").strip(WS) == ""
+
+
+def line_ranges(data: bytes):
+    """Byte ranges of the lines, each with its \\n."""
+    out, s = [], 0
+    for i, b in enumerate(data):
+        if b == 10:
+            out.append((s, i + 1))
+            s = i + 1
+    if s < len(data):
+        out.append((s, len(data)))
+    return out
+
+
+def paragraphs(data: bytes):
+    """Paragraphs packed to about PACK bytes, as files.rs cut_paragraphs:
+    (label, start, end)."""
+    ls = line_ranges(data)
+    bl = [blank(data[a:b]) for a, b in ls]
+    paras, start = [], 0
+    for i, (a, b) in enumerate(ls):
+        if not bl[i] and (bl[i + 1] if i + 1 < len(ls) else True):
+            end, j = b, i + 1
+            while j < len(ls) and bl[j]:
+                end = ls[j][1]
+                j += 1
+            paras.append([start, end])
+            start = end
+    if start < len(data):
+        if paras:
+            paras[-1][1] = len(data)
+        else:
+            paras.append([start, len(data)])
+    units = []
+    for s, e in paras:
+        if e - s > 4 * PACK:
+            a = s
+            for _, le in line_ranges(data[s:e]):
+                if s + le - a >= PACK:
+                    units.append([a, s + le])
+                    a = s + le
+            if a < e:
+                units.append([a, e])
+            continue
+        if units and units[-1][1] == s and e - units[-1][0] <= PACK:
+            units[-1][1] = e
+        else:
+            units.append([s, e])
+
+    def first(s, e):
+        for a, b in line_ranges(data[s:e]):
+            if not blank(data[s + a:s + b]):
+                return data[s + a:s + b].decode("utf-8")
+        return ""
+
+    return [(clean(first(s, e)), s, e) for s, e in units]
+
+
+def distinct(units):
+    """A repeated label gets " (n)", as files.rs cut does."""
+    seen, out = {}, []
+    for lab, s, e in units:
+        n = seen.get(lab, 0) + 1
+        seen[lab] = n
+        out.append((f"{lab[:72]} ({n})" if n > 1 else lab, s, e))
+    return out
+
+
 def units(data: bytes, chunk: int, name: str):
-    """(label, offset, length) per unit."""
-    if name.lower().endswith((".md", ".markdown")):
+    """(label, offset, length) per unit. Markdown is cut as emem cuts a file it
+    keeps and as its browser encoder does: lines end at \\n, a fence opens with
+    ``` or ~~~, a heading is 1 to 6 # and a space."""
+    if name.lower().endswith((".md", ".markdown", ".mdx")):
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             text = None
         if text is not None:
-            starts, fence = {}, False
-            pos = 0
-            for line in text.splitlines(keepends=True):
-                if line.lstrip().startswith("```"):
+            starts, fence, pos = {}, False, 0
+            lines = text.split("\n")
+            for i, line in enumerate(lines):
+                if line.lstrip().startswith(("```", "~~~")):
                     fence = not fence
-                m = None if fence else re.match(r"(#{1,6}) +(\S.*)", line)
-                if m:
-                    starts.setdefault(len(m.group(1)), []).append((len(text[:pos].encode()), m.group(2).strip()))
-                pos += len(line)
+                elif not fence and re.match(r"#{1,6} ", line):
+                    level = len(line) - len(line.lstrip("#"))
+                    starts.setdefault(level, []).append((pos, clean(line.rstrip())))
+                pos += len(line.encode()) + (i < len(lines) - 1)
             level = min((lv for lv, s in starts.items() if len(s) >= 2), default=None)
             if level is not None:
                 cuts = starts[level]
                 if cuts[0][0] > 0:
                     cuts = [(0, "preamble")] + cuts
                 bounds = [c[0] for c in cuts] + [len(data)]
-                return [(re.sub(r"[|\s]+", " ", lab)[:80] or "section", bounds[i], bounds[i + 1] - bounds[i])
-                        for i, (_, lab) in enumerate(cuts)]
+                return [(lab, bounds[i], bounds[i + 1] - bounds[i]) for i, (_, lab) in enumerate(cuts)]
+            # No heading level repeats: paragraphs, as files.rs cuts a kept file.
+            us = paragraphs(data)
+            while len(us) > MAX_UNITS:
+                us = [(us[i][0], us[i][1], us[min(i + 1, len(us) - 1)][2]) for i in range(0, len(us), 2)]
+            return [(lab, a, b - a) for lab, a, b in distinct(us)]
     n = max(1, -(-len(data) // chunk))
     return [(f"bytes {i * chunk}", i * chunk, min(chunk, len(data) - i * chunk)) for i in range(n)]
 
@@ -204,11 +297,38 @@ def check(row_path: str, note_path: str, file_path) -> int:
     return 0 if ok else 1
 
 
+# Cuts pinned here and in emem's own tests (crates/emem-accounts/testdata/
+# file_cuts.json, which files.rs and the browser encoder both check), so the
+# three cutters give one root for one file.
+def title_only_md() -> str:
+    t = "# Field visit, one title only\n\n"
+    for i in range(1, 8):
+        t += ("what\n" if i == 3 else f"Plot {i} notes\n") + "The gauge read 2.4 m and the bank held. " * 22 + "\n\u3000\n\n"
+    return t
+
+
+CUTS = [
+    ("survey.md", "Lead\n## A\nx\n## B\ny\n", [("preamble", 0, 5), ("A", 5, 7), ("B", 12, 7)]),
+    ("flat.md", "# Only one\n\ntext\n", [("Only one", 0, 17)]),
+    ("title-only.md", title_only_md(), [("Field visit, one title only", 0, 3619), ("Plot 5 notes", 3619, 2697)]),
+]
+
+
+def cut_test() -> bool:
+    ok = True
+    for name, text, want in CUTS:
+        got = units(text.encode(), 65536, name)
+        same = got == want
+        ok &= same
+        print(f"cut     {'MATCH   ' if same else 'MISMATCH'}  {name}" + ("" if same else f"  {got}"))
+    return ok
+
+
 def main() -> int:
     a = sys.argv[1:]
     try:
         if a == ["--self-test"]:
-            return 0 if self_test() else 1
+            return 0 if self_test() & cut_test() else 1
         if a and a[0] == "build" and len(a) >= 2:
             chunk = int(a[a.index("--chunk") + 1]) if "--chunk" in a else 65536
             source = a[a.index("--source") + 1] if "--source" in a else ""
