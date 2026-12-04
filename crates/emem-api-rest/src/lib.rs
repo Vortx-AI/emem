@@ -390,6 +390,7 @@ const BESIDE_SEARCH_HTML: &str = include_str!("../../../web/beside-search.html")
 const TEAMS_HTML: &str = include_str!("../../../web/teams.html");
 const AIRGAP_HTML: &str = include_str!("../../../web/airgap.html");
 const CONTACT_HTML: &str = include_str!("../../../web/contact.html");
+const MODELS_HTML: &str = include_str!("../../../web/models.html");
 /// `/the-long-version`, the narrative that used to BE the homepage: the
 /// living album, what drifts without a shared memory, the loop, the proof,
 /// and the 30-second connect. It moved here on 2026-08-26 when the homepage
@@ -993,6 +994,7 @@ pub fn router(state: AppState) -> Router {
         .route("/teams", get(serve_teams))
         .route("/airgap", get(serve_airgap))
         .route("/contact", get(serve_contact))
+        .route("/models", get(serve_models))
         // Both were 404s that people typed or followed (79 hits in three days).
         .route(
             "/connect",
@@ -4323,6 +4325,9 @@ async fn serve_airgap(headers: HeaderMap) -> Response {
 
 async fn serve_contact(headers: HeaderMap) -> Response {
     html_or_md(&headers, CONTACT_HTML, LLMS_TXT)
+}
+async fn serve_models(headers: HeaderMap) -> Response {
+    html_or_md(&headers, MODELS_HTML, LLMS_TXT)
 }
 async fn serve_the_long_version(headers: HeaderMap) -> Response {
     html_or_md(&headers, THE_LONG_VERSION_HTML, LLMS_TXT)

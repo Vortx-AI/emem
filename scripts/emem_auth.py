@@ -64,7 +64,7 @@ OPEN = (
              "/channel.json", "/collaboration", "/data/relay-recording.json", "/tools",
              "/demos*", "/arcade*", "/worlds*", "/splats", "/splats/", "/splats/*path",
              "/agents", "/agents.md", "/how-it-works", "/solutions", "/eudr",
-             "/agriculture", "/beside-search", "/teams", "/airgap", "/contact",
+             "/agriculture", "/beside-search", "/teams", "/airgap", "/contact", "/models",
              "/connect", "/developers", "/the-long-version", "/reference", "/gallery",
              "/api")),
     ("GET", ("/docs*", "/skills*", "/whitepaper*", "/integrations*", "/spec*",

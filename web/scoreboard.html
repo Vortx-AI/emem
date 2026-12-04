@@ -117,6 +117,11 @@ svg{width:100%;height:100%;display:block}
 .st.done{background:rgba(74,222,128,.16);color:var(--ok)}
 
 /* transport */
+.models{padding:.8rem 1rem 1.2rem;border-top:1px solid var(--rule);overflow-x:auto}
+.models h2{font-size:var(--t-sm);margin:0 0 .5rem}.models h2 em{color:var(--mute);font-style:normal;font-weight:400}
+.models table{border-collapse:collapse;font-size:var(--t-2xs);min-width:48rem}
+.models th,.models td{border-bottom:1px solid var(--rule);padding:.35rem .6rem .35rem 0;text-align:left;vertical-align:top;color:var(--ink-2)}
+.models th{color:var(--mute);font-weight:600}
 .foot{display:flex;align-items:center;gap:.7rem;padding:.5rem 1rem;
   border-top:1px solid var(--rule);background:var(--paper-2);flex-wrap:wrap}
 .scrub{flex:1;min-width:180px;accent-color:var(--ink-2)}
@@ -175,6 +180,7 @@ input.scrub{min-height:24px}
 <a href="/whitepaper"><b>Whitepaper</b><span>the math and the proofs</span></a>
 <a href="/spec"><b>Spec</b><span>implement the wire format</span></a>
 <a href="/the-long-version"><b>The long read</b><span>the album, the loop, the proof</span></a>
+<a href="/models"><b>Models</b><span>download open OCR models</span></a>
 <a href="/agents"><b>Attesters</b><span>every key that writes</span></a>
 <a href="/v1/log/sth"><b>Log head</b><span>pin a signed head</span></a>
 </div></details>
@@ -236,6 +242,15 @@ they are doing different jobs.<div id="why2" style="margin-top:.35rem;color:var(
     and executed by an independent agent, not by this responder. Scored by <code>/v1/scoreboard</code>.
     Scrub or press play to replay the race from turn 1. <span id="thinWarn"></span></div>
 </div>
+
+<section class="models" id="models" aria-labelledby="models-h">
+  <h2 id="models-h">Models <em>supervised OCR, open weights</em></h2>
+  <table>
+    <tr><th>model</th><th>task</th><th>trained by</th><th>score</th><th>runs on</th><th>download</th></tr>
+    <tr><td><a href="/models#emem-indic-ocr-v1">emem Indic OCR v1</a></td><td>printed text blocks, 22 Indian languages + English</td><td>supervised</td><td>dev 71.07 (Sarvam bench, macro word acc, 1,173 blocks); test score: coming</td><td>CPU, no GPU needed</td><td><a href="https://huggingface.co/ememdev/emem-indic-ocr-v1" rel="noopener">huggingface.co/ememdev/emem-indic-ocr-v1</a></td></tr>
+    <tr><td><a href="/models#emem-indic-ocr-v1-split">emem Indic OCR v1, split and sealed</a></td><td>the same reading; the device sends an HPKE-sealed embedding, not the picture</td><td>supervised</td><td>same text as v1, token for token (3 of 3 blocks checked)</td><td>device: 439 M encoder; reader: 467 M decoder</td><td><a href="https://huggingface.co/ememdev/emem-indic-ocr-v1-split" rel="noopener">huggingface.co/ememdev/emem-indic-ocr-v1-split</a></td></tr>
+  </table>
+</section>
 
 <script>
 (function(){
@@ -501,6 +516,7 @@ they are doing different jobs.<div id="why2" style="margin-top:.35rem;color:var(
 <li><a href="/whitepaper">Whitepaper</a></li>
 <li><a href="/spec">Spec</a></li>
 <li><a href="/the-long-version">The long read</a></li>
+<li><a href="/models">Models</a></li>
 <li><a href="/agents">Attesters</a></li>
 <li><a href="/v1/log/sth">Log head</a></li>
 <li><a href="https://vortx-ai.github.io/esa_poster/" target="_blank" rel="noopener noreferrer">ESA poster</a></li>

@@ -57,6 +57,7 @@ PAGES = [
     ("/teams", "teams.html"),
     ("/airgap", "airgap.html"),
     ("/contact", "contact.html"),
+    ("/models", "models.html"),
     ("/reference", "reference.html"),
     ("/a2a", "a2a.html"),
     ("/guard", "guard.html"),
