@@ -374,7 +374,7 @@ pub const INTENTS: &[Intent] = &[
         capability: "",
         coverage: Coverage::No,
         why: "Writing requires an ed25519 key you hold and a per-verb preimage you sign; there is no server-side signing route, and there should not be. A signature the responder could produce on your behalf would attest nothing about you, which would make every downstream verification meaningless.",
-        instead: "Read freely: every read path is open and needs no key, no token and no account. Generate a keypair only when you want to write. Bearer tokens exist on the OAuth surface but gate nothing.",
+        instead: "Read with an account on the hosted node (sign in, or send an account API key as an `Authorization: Bearer` header with the memory read scope), or run your own node, which has no accounts and needs no key. Generate a keypair only when you want to write. An account grants reads; only your own signature grants a write.",
         tool: "",
         rest: "",
         first_call: "",

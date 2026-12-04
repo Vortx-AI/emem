@@ -141,8 +141,14 @@ def render(reg, origin=DEFAULT_ORIGIN):
     core_n = core_loop_size(origin)
     out += ["", f"**MCP**  `https://emem.dev/mcp` ({core_n}-tool core loop) · "
             "`https://emem.dev/mcp/full` (everything)", "",
-            "**READS NEED NO KEY.** No account, no token, no bearer. A key is "
-            "required only to WRITE, because a signature the responder could "
+            "**READS NEED AN ACCOUNT ON EMEM.DEV.** Sign in when your MCP client "
+            "connects to `https://emem.dev/mcp` (OAuth), or send an account API "
+            "key as `Authorization: Bearer emk_...` with the `memory.read` scope. "
+            "Without one, a read gets 401 `sign_in_required`. Discovery, the "
+            "transparency log, receipt checks, content fetched by its content id "
+            "and citation-token resolution stay open. A node you run from this "
+            "repository has no accounts and needs no key. A WRITE also needs your "
+            "own Ed25519 signature, because a signature the responder could "
             "produce for you would attest nothing about you.", "",
             "**VERIFY, DO NOT TRUST.** Every read carries an ed25519 receipt. "
             "Check it with `emem_verify_receipt`, or offline at "

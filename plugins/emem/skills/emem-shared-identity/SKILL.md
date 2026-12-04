@@ -169,7 +169,7 @@ The refusal message tells you which problem you have:
 
 ## Why a write needs T3
 
-Reads are free at every tier. A note in your own namespace needs only a
+No tier gates a read. A note in your own namespace needs only a
 signature (T1). A link or a mint changes what every other agent
 resolves a name to. That is the main poisoning risk, so these writes
 need `T3_declared`.

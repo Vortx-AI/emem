@@ -82,7 +82,7 @@ These parts of the model do not ship today:
 
 ### Try it: one read and one check
 
-These two calls need no key and write nothing. Both ran on 7 November
+These two calls write nothing. On emem.dev the recall needs an account API key (`Authorization: Bearer emk_...`); the receipt check needs none. Both ran on 7 November
 2026. The cell `defi.zb592.nUkO.zEzE` is near Mount Fuji.
 
 Ask what emem knew about PM2.5 there on 1 October 2026:

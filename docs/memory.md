@@ -170,7 +170,8 @@ causes:
 
 ### Step 4: read the note and check the author
 
-Anyone can read a note without a key. `GET /memories/<path>` returns the
+Any account can read a note. On emem.dev, send an account API key as
+`Authorization: Bearer emk_...`; a node you run needs none. `GET /memories/<path>` returns the
 bytes as Markdown, with the `file_cid` in the `ETag` header:
 
 ```sh
