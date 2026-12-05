@@ -16,7 +16,7 @@
     "signing",
     "agent-memory"
   ],
-  "icon": "icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://emem.dev/privacy",
   "userConfig": {
     "signing_seed_hex": {
