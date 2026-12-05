@@ -8,7 +8,7 @@ description: Answers urban-analysis questions with signed emem facts and says wh
 | | |
 |---|---|
 | Use it when | The user asks how built-up, dense, connected or lit a place is, compares districts, or needs an area total for roads or buildings. |
-| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). No key for the MCP tools; a REST call needs an API key. |
+| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | One signed fact for each band, each with an `emem:fact:` token and the source release. An area call also gives the sample size and the coverage fraction. |
 | Calls | `POST /v1/recall` (MCP `emem_recall`), `POST /v1/recall_polygon` (MCP `emem_recall_polygon`). |
 

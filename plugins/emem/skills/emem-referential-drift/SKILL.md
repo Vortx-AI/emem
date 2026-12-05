@@ -8,7 +8,7 @@ description: Stops two agents, or one agent in two sessions, from reporting diff
 | | |
 |---|---|
 | Use it when | A number moves between agents, sessions or documents, and it must stay the signed number. |
-| You need | A cell64, or an `emem:fact:` token. No key for the MCP tools; a REST call needs an API key. |
+| You need | A cell64, or an `emem:fact:` token. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | A citation token, a match grade (`matches`, `drift`), a per-term change ledger, and a list of signed disagreements. |
 | Calls | `emem_recall`, `emem_memory_token_resolve`, `emem_echo_verify`, `emem_change_attribution`, `emem_memory_contradictions`. Each has a REST route. |
 
