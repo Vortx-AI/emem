@@ -8,7 +8,7 @@ description: Returns the top-K places most similar to a seed place by cosine ove
 | | |
 |---|---|
 | Use it when | The user asks for places that look like a seed place, for example "find cities like Bangalore". |
-| You need | A place name or a coordinate for the seed. No key for the MCP tools; a REST call needs an API key. |
+| You need | A place name or a coordinate for the seed. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | Up to `k` neighbour cells, each with a cosine `score`, a place label and a coordinate. You also get a signed `receipt` and an `interpretation` block. If the seed has no stored vector, you get `cid_not_found`. |
 | Calls | `emem_locate`, then `emem_find_similar`. Over REST: `POST /v1/locate`, then `POST /v1/find_similar`. |
 

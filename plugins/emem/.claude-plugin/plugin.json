@@ -19,7 +19,7 @@
     "content-addressed",
     "agent-memory"
   ],
-  "icon": "./icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://emem.dev/privacy",
   "supportUrl": "https://emem.dev/support",
   "termsOfServiceUrl": "https://emem.dev/terms"

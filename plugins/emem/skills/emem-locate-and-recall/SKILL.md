@@ -8,7 +8,7 @@ description: Resolves a place name to an emem cell64 address and recalls signed 
 | | |
 |---|---|
 | Use it when | The user asks for a measurable value at one named place or one coordinate. |
-| You need | A place name, or `lat` and `lng`, or a `cell64` you already have. No key for the MCP tools; a REST call needs an API key. |
+| You need | A place name, or `lat` and `lng`, or a `cell64` you already have. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | Signed facts, one `emem:fact:` token for each fact, and an Ed25519 receipt. |
 | Calls | `emem_locate`, then `emem_recall` (MCP). Or `POST /v1/locate`, then `POST /v1/recall`. |
 

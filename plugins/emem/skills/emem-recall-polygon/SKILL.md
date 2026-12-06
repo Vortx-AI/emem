@@ -8,7 +8,7 @@ description: Recalls signed Earth-observation facts at sampled cells inside an a
 | | |
 |---|---|
 | Use it when | The user asks about an area, not one point. |
-| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. No key for the MCP tools; a REST call needs an API key. |
+| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | Facts for each sampled cell, one Ed25519 receipt for each cell, and the sample size and coverage. |
 | Calls | `emem_recall_polygon` (MCP). Or `POST /v1/recall_polygon`. |
 

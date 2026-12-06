@@ -8,7 +8,7 @@ description: Prepares emem facts for use in research. A reviewer must know what 
 | | |
 |---|---|
 | Use it when | You cite emem values in a paper, report, thesis or dataset, or a reviewer asks how you got a figure. |
-| You need | A `cell64` and the bands you cite. No key for the MCP tools; a REST call needs an API key. |
+| You need | A `cell64` and the bands you cite. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | The fields that define each value, an estimand sentence for each band, and a methods and data-availability text with tokens. |
 | Calls | `emem_recall`, then `emem_change_attribution` if a value changed (MCP). Or `POST /v1/recall`, `GET /v1/materializers` and `POST /v1/change_attribution`. |
 

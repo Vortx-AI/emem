@@ -8,7 +8,7 @@ description: Checks a draft before you send it. Finds every emem citation in the
 | | |
 |---|---|
 | Use it when | A draft that cites emem is ready to send to a user or to another agent. |
-| You need | The draft text, with its `emem:fact:` tokens in the prose. No key for the MCP tools; a REST call needs an API key. |
+| You need | The draft text, with its `emem:fact:` tokens in the prose. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | `allow` or `deny`, a reason code, a `fix`, and one state for each citation. |
 | Calls | `emem_guard_verdict` (MCP). Or `POST /v1/guard/verdict`. |
 

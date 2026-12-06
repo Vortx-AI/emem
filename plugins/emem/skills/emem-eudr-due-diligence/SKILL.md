@@ -8,7 +8,7 @@ description: Produces a signed, Annex II shaped Due Diligence Statement under th
 | | |
 |---|---|
 | Use it when | A supplier, importer or auditor asks if a plot of an EUDR commodity is deforestation-free, or needs per-cell evidence for an Article 12 record. |
-| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. No key for the MCP tools; a REST call needs an API key. |
+| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | A verdict for each plot and for the statement, a TRACES NT shaped envelope, one signed fact for each plot (or for each cell on the sampled method), and an Ed25519 receipt. |
 | Calls | `POST /v1/eudr_dds` (MCP `emem_eudr_dds`). To warm a cold plot first: `POST /v1/locate`, `POST /v1/recall`. |
 
