@@ -211,8 +211,9 @@ for dirpath, _dirs, names in os.walk(ROOT):
         data = open(f, "rb").read()
         if any(c in inside for c in ':\\*?"<>|'):
             findings.append((rel(f), 1, "file-type", "a character in the path that not every computer keeps"))
-        if inside.startswith(".claude-plugin" + os.sep) and name != "plugin.json":
-            findings.append((rel(f), 1, "file-type", "only plugin.json belongs in .claude-plugin/"))
+        # The plugin directory reads the listing icon from .claude-plugin/icon.png (or .jpg).
+        if inside.startswith(".claude-plugin" + os.sep) and name not in ("plugin.json", "icon.png", "icon.jpg"):
+            findings.append((rel(f), 1, "file-type", "only plugin.json and the icon belong in .claude-plugin/"))
         if ext in IMAGE_MAGIC:
             if not data.startswith(IMAGE_MAGIC[ext]):
                 findings.append((rel(f), 1, "file-type", f"not the {ext} image its name says"))

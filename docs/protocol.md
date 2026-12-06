@@ -1851,7 +1851,7 @@ The script does these steps in this order:
 4. It hashes the stream with BLAKE3 to a 32-byte digest.
 5. It checks the signature over that digest, not over the stream.
 
-Get a receipt to check. These two calls are reads and need no key:
+Get a receipt to check. The recall needs an account API key on emem.dev (`Authorization: Bearer emk_...`); the receipt check needs none:
 
 ```sh
 curl -s -X POST https://emem.dev/v1/recall -H 'content-type: application/json' \
@@ -2178,7 +2178,7 @@ second proves the responder persisted the bytes.
 #### 7.5.1 Check a note's authorship by hand
 
 This check proves which key wrote the bytes of a note at its path. It
-does not prove that the note is true. Reads need no key.
+does not prove that the note is true. On emem.dev the read needs your signed-in connection or an account API key.
 
 1. Read the note's metadata with the MCP tool `emem_memory_view` and the
    argument `{"path": "<path>"}`. Keep the `authorship` block.

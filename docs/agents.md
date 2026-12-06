@@ -24,7 +24,7 @@
 **DO NOT USE emem WHEN**
 
 - **Memory only you can read.** There are no owner-scoped reads. Instead: Self-host with /v1/guard/selfhost, or keep private state in your own store and publish only the claims you want checkable.
-- **Take part without holding a key.** Writing requires an ed25519 key you hold and a per-verb preimage you sign; there is no server-side signing route, and there should not be. Instead: Read freely: every read path is open and needs no key, no token and no account.
+- **Take part without holding a key.** Writing requires an ed25519 key you hold and a per-verb preimage you sign; there is no server-side signing route, and there should not be. Instead: Read with an account on the hosted node (sign in, or send an account API key as an `Authorization: Bearer` header with the memory read scope), or run your own node, which has no accounts and needs no key.
 
 **PARTLY**
 
@@ -55,7 +55,7 @@ emem_recall           # facts at a place, signed, with a receipt
 
 **MCP**  `https://emem.dev/mcp` (18-tool core loop) · `https://emem.dev/mcp/full` (everything)
 
-**READS NEED NO KEY.** No account, no token, no bearer. A key is required only to WRITE, because a signature the responder could produce for you would attest nothing about you.
+**READS NEED AN ACCOUNT ON EMEM.DEV.** Sign in when your MCP client connects to `https://emem.dev/mcp` (OAuth), or send an account API key as `Authorization: Bearer emk_...` with the `memory.read` scope. Without one, a read gets 401 `sign_in_required`. Discovery, the transparency log, receipt checks, content fetched by its content id and citation-token resolution stay open. A node you run from this repository has no accounts and needs no key. A WRITE also needs your own Ed25519 signature, because a signature the responder could produce for you would attest nothing about you.
 
 **VERIFY, DO NOT TRUST.** Every read carries an ed25519 receipt. Check it with `emem_verify_receipt`, or offline at [/verify](https://emem.dev/verify). A read you did not verify is hearsay, including one from us.
 
@@ -1509,7 +1509,7 @@ Facts are different. The responder makes each fact from a registered
 source. No caller writes a fact, and no fact field is free text. So a fact
 cannot carry an instruction.
 
-Reads are free. A write needs more trust when it reaches more agents:
+No tier gates a read. On emem.dev a read needs an account (see the top of this page). A write needs more trust when it reaches more agents:
 
 - A note in your own namespace needs only your signature (tier T1).
 - A write to the shared entity space (`emem_entity`, `emem_entity_link`)

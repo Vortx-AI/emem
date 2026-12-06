@@ -406,6 +406,7 @@ const SCHEMA_INTENT: &str = r#"{"type":"object","required":["type"],
 "geometry":{"type":"object","description":"area_over_time: GeoJSON Polygon; or bbox {min_lat,min_lng,max_lat,max_lng}."},
 "bbox":{"type":"object"},
 "areas":{"type":"array","maxItems":6,"description":"area_over_time: up to 6 {id,geometry|bbox} on one chart"},
+"fields":{"type":"array","maxItems":500,"description":"area_over_time: [{id,geometry}] polygons in place of geometry/bbox. Other emem_field_series inputs pass through."},
 "index":{"type":"string","enum":["ndvi","ndwi","ndmi","lswi","evi","nbr","ndti","ndsi","mndwi","ndre","cire","ci_re","mtci","vv","vh","vh_vv"]},
 "start_date":{"type":"string","description":"YYYY-MM-DD"},
 "end_date":{"type":"string","description":"YYYY-MM-DD"},
@@ -503,7 +504,8 @@ const OUT_SUBSTRATES: &str = r#"{"type":"object","required":["schema","registry"
 const OUT_RECALL: &str = r#"{"type":"object","required":["facts","receipt","fact_order"],"properties":{
 "facts":{"type":"array","items":{"type":"object"},"description":"Signed facts at the cell, ordered per fact_order."},
 "fact_order":{"type":"string","description":"The ordering contract for facts, e.g. tslot_ascending. Stated rather than implied so nothing depends on position by accident."},
-"current_by_band":{"type":"object","description":"Per band, the fact_cid with the highest tslot: the current reading. Unslotted facts are excluded, since tslot 0 means undated rather than oldest."},
+"current_by_band":{"type":"object","description":"Per band, the fact_cid with the highest tslot: the newest reading. Unslotted facts are excluded, since tslot 0 means undated rather than oldest."},
+"not_current":{"type":"array","description":"Newest readings past their band's freshness window, each with age_s and the recall that refreshes it."},
 "receipt":{"type":"object","description":"ed25519 receipt over the returned fact_cids. Verify offline; select the rule from its preimage_version. Store and forward it byte-for-byte: preimage_version 2 binds every field it covers, including merkle_proof, so a reshaped receipt reports signature_valid:false on data nobody tampered with."},
 "bands_already_attested_at_cell":{"type":"array","items":{"type":"string"},"description":"What else is readable here without materialising, so an empty result can be told apart from a wrong band name."},
 "materialize_notes":{"type":"array","items":{"type":"object"}}}}"#;
@@ -2905,7 +2907,7 @@ pub const TOOLS: &[ToolDescriptor] = &[
     ToolDescriptor {
         name: "emem_intent",
         title: "Intent-routed planner",
-        description: "State what you want in one typed object and get the answer. You do not choose a primitive. `type` selects the intent AND the other fields that the tool reads. Send only the fields in its row. The plan runs in the same call: you get results, not a list of calls.\n\ntype | needs | optional | answers\nwhere_is | description | | cell64 for a named place\nwhat_is_here | cell OR place | description | what is attested at a location\nis_like | a, b | | cosine similarity of two cells\ndid_change | cell, band, window | | delta for one band over [start,end] tslots\nfind_like | key | k, filter | nearest cells by embedding\nconfirm | claim, cell | | verdict and the signed facts behind it\nask | description | place/cell/lat+lng | free-text question, packaged answer\narea_over_time | geometry, bbox OR areas; start_date, end_date | index, max_scenes | index of an area for each overpass, with spread and anomaly\n\nAn unknown or missing `type` returns a `needs_intent_type` envelope with the valid values. It is not a hard error.",
+        description: "State what you want in one typed object and get the answer. You do not choose a primitive. `type` selects the intent AND the other fields that the tool reads. Send only the fields in its row. The plan runs in the same call: you get results, not a list of calls.\n\ntype | needs | optional | answers\nwhere_is | description | | cell64 for a named place\nwhat_is_here | cell OR place | description | what is attested at a location\nis_like | a, b | | cosine similarity of two cells\ndid_change | cell, band, window | | delta for one band over [start,end] tslots\nfind_like | key | k, filter | nearest cells by embedding\nconfirm | claim, cell | | verdict and the signed facts behind it\nask | description | place/cell/lat+lng | free-text question, packaged answer\narea_over_time | geometry, bbox, areas OR fields; start_date, end_date | index, max_scenes | index of an area for each overpass, with spread and anomaly\n\nAn unknown or missing `type` returns a `needs_intent_type` envelope with the valid values. It is not a hard error.",
         when_to_use: "Call this when the question matches one of the eight rows and you prefer to state the goal. Otherwise call the primitive. A band at a cell is emem_recall. A region is emem_recall_polygon. A free-text question about a place is emem_ask (type:\"ask\" sends it there). `window` takes tslots, not dates: get them from emem_trajectory. `areas` puts up to 6 areas on one chart. You can call a tool that this text names but your list does not show, by name, through tools/call.",
         input_schema: SCHEMA_INTENT,
         output_schema: None,

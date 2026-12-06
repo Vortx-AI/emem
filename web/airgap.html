@@ -160,6 +160,7 @@ code,pre{font-variant-ligatures:none}
 <a href="/whitepaper"><b>Whitepaper</b><span>the math and the proofs</span></a>
 <a href="/spec"><b>Spec</b><span>implement the wire format</span></a>
 <a href="/the-long-version"><b>The long read</b><span>the album, the loop, the proof</span></a>
+<a href="/models"><b>Models</b><span>download open OCR models</span></a>
 <a href="/agents"><b>Attesters</b><span>every key that writes</span></a>
 <a href="/v1/log/sth"><b>Log head</b><span>pin a signed head</span></a>
 </div></details>
@@ -470,6 +471,7 @@ python3 verify.py fact.json --facts facts
 <li><a href="/whitepaper">Whitepaper</a></li>
 <li><a href="/spec">Spec</a></li>
 <li><a href="/the-long-version">The long read</a></li>
+<li><a href="/models">Models</a></li>
 <li><a href="/agents">Attesters</a></li>
 <li><a href="/v1/log/sth">Log head</a></li>
 <li><a href="https://vortx-ai.github.io/esa_poster/" target="_blank" rel="noopener noreferrer">ESA poster</a></li>
@@ -508,7 +510,7 @@ python3 verify.py fact.json --facts facts
       </div>
       <!--ports:end-->
 </div>
-<div class="sf-bottom"><span>Apache-2.0 &middot; built by <a href="https://vortx.ai" target="_blank" rel="noopener noreferrer">vortx.ai</a></span><span><a href="https://github.com/Vortx-AI/emem" target="_blank" rel="noopener noreferrer">github</a> &middot; <a href="/privacy">privacy &middot; terms</a></span></div>
+<div class="sf-bottom"><span>Apache-2.0 &middot; built by <a href="https://vortx.ai" target="_blank" rel="noopener noreferrer">vortx.ai</a></span><span><a href="https://github.com/Vortx-AI/emem" target="_blank" rel="noopener noreferrer">github</a> &middot; <a href="/privacy">privacy &middot; terms</a> &middot; <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a></span></div>
 </footer>
 <script>(function(){var el=document.querySelector('[data-proof]');if(!el)return;var enc=new TextEncoder();function u32(o,n){o.push(n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255);}function be8(n){var o=new Uint8Array(8),v=BigInt(n);for(var i=7;i>=0;i--){o[i]=Number(v&255n);v>>=8n;}return o;}function pre(d,segs){var o=[],b=enc.encode(d);o.push.apply(o,enc.encode('emem.preimage.v1\0'));u32(o,b.length);o.push.apply(o,b);segs.forEach(function(s){o.push(s[0]);u32(o,s[1].length);for(var i=0;i<s[1].length;i++)o.push(s[1][i]);});return new Uint8Array(o);}function say(ok,t){el.innerHTML=(ok?'<b class="ok">&#10003;</b> ':'<b class="no">&#10007;</b> ')+t;}function run(){var I=globalThis.ememVerifyInternals;if(!I)return say(false,'verifier did not load');Promise.all([fetch('/.well-known/emem.json').then(function(r){return r.json();}),fetch('/v1/log/sth').then(function(r){return r.json();})]).then(function(x){var k=x[0].responder&&x[0].responder.pubkey_b32,h=x[1].sth,pk=I.b32decode(h.responder_pubkey_b32);var d=I.blake3(pre('emem.translog.sth.v1',[[1,be8(h.tree_size)],[2,I.b32decode(h.root_b32)],[3,enc.encode(h.signed_at)],[4,pk]]));var ok=h.responder_pubkey_b32===k&&I.ed.verify(I.b32decode(h.signature_b32),d,pk);say(ok,'log head <a href="/verify?q=https%3A%2F%2Femem.dev%2Fv1%2Flog%2Fsth">'+Number(h.tree_size).toLocaleString('en')+' entries</a>, signed '+h.signed_at.slice(11,16)+'Z, '+(ok?'signature checked in this tab':'signature did NOT verify'));}).catch(function(){say(false,'log head unreachable');});}function go(){if(globalThis.ememVerifyInternals)return run();var s=document.createElement('script');s.src='/emem-verify-core.js';s.onload=run;s.onerror=function(){say(false,'verifier did not load');};document.head.appendChild(s);}(window.requestIdleCallback||function(f){setTimeout(f,1200);})(go);})();</script>
 <!--foot:end-->

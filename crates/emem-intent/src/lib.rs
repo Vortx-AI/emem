@@ -82,6 +82,38 @@ pub enum Intent {
         /// in place of `geometry`/`bbox`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         areas: Option<serde_json::Value>,
+        /// The other `emem_field_series` inputs, forwarded as sent and checked
+        /// there. Left out of this variant, they were dropped without a word:
+        /// a body with `fields` and no `bbox` worked on /v1/field_series and
+        /// failed here with "give the area as `bbox` or `geometry`".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fields: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sensor: Option<Box<serde_json::Value>>,
+        #[serde(
+            default,
+            alias = "min_valid_share",
+            skip_serializing_if = "Option::is_none"
+        )]
+        min_clear_fraction: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        inner_buffer_m: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        min_support_px: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        orbit: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        qa_reject_bits: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        blocks: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        memory: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pool: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mask_policy: Option<Box<serde_json::Value>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        canopy_loss: Option<Box<serde_json::Value>>,
     },
 }
 
@@ -206,9 +238,20 @@ pub fn plan(intent: &Intent) -> Plan {
             end_date,
             max_scenes,
             areas,
-        } => vec![ToolCall {
-            primitive: "emem_field_series".into(),
-            args: area_over_time_args(
+            fields,
+            sensor,
+            min_clear_fraction,
+            inner_buffer_m,
+            min_support_px,
+            orbit,
+            qa_reject_bits,
+            blocks,
+            memory,
+            pool,
+            mask_policy,
+            canopy_loss,
+        } => {
+            let mut args = area_over_time_args(
                 geometry.as_ref(),
                 bbox.as_ref(),
                 index.as_deref(),
@@ -216,8 +259,33 @@ pub fn plan(intent: &Intent) -> Plan {
                 end_date,
                 *max_scenes,
                 areas.as_ref(),
-            ),
-        }],
+            );
+            let passed = [
+                ("fields", fields),
+                ("sensor", sensor),
+                ("min_clear_fraction", min_clear_fraction),
+                ("inner_buffer_m", inner_buffer_m),
+                ("min_support_px", min_support_px),
+                ("orbit", orbit),
+                ("qa_reject_bits", qa_reject_bits),
+                ("blocks", blocks),
+                ("memory", memory),
+                ("pool", pool),
+                ("mask_policy", mask_policy),
+                ("canopy_loss", canopy_loss),
+            ];
+            if let ciborium::Value::Map(m) = &mut args {
+                for (k, v) in passed {
+                    if let Some(v) = v.clone().and_then(|v| json_to_cbor(*v).ok()) {
+                        m.push((ciborium::Value::Text(k.into()), v));
+                    }
+                }
+            }
+            vec![ToolCall {
+                primitive: "emem_field_series".into(),
+                args,
+            }]
+        }
     };
     Plan { calls }
 }
@@ -560,6 +628,18 @@ mod tests {
                 end_date: "2026-01-01".into(),
                 max_scenes: Some(8),
                 areas: None,
+                fields: None,
+                sensor: None,
+                min_clear_fraction: None,
+                inner_buffer_m: None,
+                min_support_px: None,
+                orbit: None,
+                qa_reject_bits: None,
+                blocks: None,
+                memory: None,
+                pool: None,
+                mask_policy: None,
+                canopy_loss: None,
             },
         ];
         for v in &variants {
@@ -576,6 +656,40 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// `fields` and the other field_series inputs reach the call. They were
+    /// dropped, and a fields-only body failed for want of a bbox.
+    #[test]
+    fn area_over_time_passes_fields_and_the_other_series_inputs() {
+        let i: Intent = serde_json::from_value(serde_json::json!({
+            "type": "area_over_time", "index": "ndvi",
+            "start_date": "2025-06-01", "end_date": "2025-06-20",
+            "fields": [{"id": "a", "geometry": {"type": "Polygon", "coordinates": [[[73.856, 18.52], [73.8575, 18.52], [73.8575, 18.5212], [73.856, 18.52]]]}}],
+            "pool": true, "min_valid_share": 0.4, "sensor": "sentinel-2", "mask_policy": [0, 1, 3]
+        }))
+        .unwrap();
+        let p = plan(&i);
+        let args = &p.calls[0].args;
+        let f = cbor_get(args, "fields").expect("fields reach the call");
+        assert!(
+            matches!(f, ciborium::Value::Array(a) if a.len() == 1),
+            "{f:?}"
+        );
+        assert!(matches!(
+            cbor_get(args, "pool"),
+            Some(ciborium::Value::Bool(true))
+        ));
+        assert!(
+            cbor_get(args, "min_clear_fraction").is_some(),
+            "the alias lands"
+        );
+        assert!(cbor_get(args, "sensor").is_some());
+        assert!(matches!(
+            cbor_get(args, "mask_policy"),
+            Some(ciborium::Value::Array(_))
+        ));
+        assert!(cbor_get(args, "bbox").is_none() && cbor_get(args, "orbit").is_none());
     }
 
     /// The geometry rides as nested CBOR, so the primitive reads a polygon,

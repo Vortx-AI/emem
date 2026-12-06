@@ -1089,11 +1089,21 @@ fn when_phrase(r: &Reading, now_unix: i64) -> String {
     }
     match r.observed_unix {
         Some(t) => {
-            let days = (now_unix - t).max(0) / DAY;
-            let ago = match days {
-                0 => "today".to_string(),
-                1 => "1 day ago".to_string(),
-                n => format!("{n} days ago"),
+            let age = (now_unix - t).max(0);
+            // A band read more than once a day is aged in hours: "today" put an
+            // hourly forecast from the small hours beside a question about now.
+            let ago = if r.slot_s > 0 && r.slot_s < DAY {
+                let mut a = format!("{} old", crate::age_words(age));
+                if age > r.slot_s {
+                    a.push_str(", older than the band's cadence, so not the current value");
+                }
+                a
+            } else {
+                match age / DAY {
+                    0 => "today".to_string(),
+                    1 => "1 day ago".to_string(),
+                    n => format!("{n} days ago"),
+                }
             };
             let what = if r.band.starts_with("s2.") || r.band.starts_with("indices.") {
                 "the Sentinel-2 scene of"
@@ -1523,6 +1533,11 @@ pub(crate) fn direct_answer(inp: &AnswerInputs) -> Option<JsonValue> {
                     "at": lead.observed_unix.map(day_of_unix),
                     "basis": lead.observed_basis,
                     "age_days": lead.observed_unix.map(|t| (now - t).max(0) / DAY),
+                    "age_s": lead.observed_unix.map(|t| (now - t).max(0)),
+                    "within_cadence": lead
+                        .observed_unix
+                        .filter(|_| lead.slot_s > 0)
+                        .map(|t| now - t <= lead.slot_s),
                 })
             },
         );
@@ -2101,6 +2116,44 @@ mod tests {
         );
         r.slot_s = 3600;
         r
+    }
+
+    /// An hourly reading is aged in hours and, past its cadence, called what it
+    /// is: the newest held, not the current value. A reading from 01:00 was
+    /// "today" at 14:00, beside a question about now.
+    #[test]
+    fn an_hourly_reading_past_its_cadence_says_it_is_not_current() {
+        let now = at(2026, 12, 3, 14, 10);
+        let mut old = reading(
+            "weather.temperature_2m",
+            28.3,
+            Some("degC"),
+            Some(at(2026, 12, 3, 1, 0)),
+            "source_capture_time",
+        );
+        old.slot_s = 3600;
+        let w = when_phrase(&old, now);
+        assert!(
+            w.contains("13 h old") && w.contains("not the current value"),
+            "{w}"
+        );
+        assert!(!w.contains("today"), "{w}");
+        let mut fresh = old.clone();
+        fresh.observed_unix = Some(at(2026, 12, 3, 14, 0));
+        let w = when_phrase(&fresh, now);
+        assert!(
+            w.contains("10 min old") && !w.contains("not the current"),
+            "{w}"
+        );
+        // A daily band keeps its day grain.
+        let daily = reading(
+            "power.t2m",
+            25.0,
+            Some("degC"),
+            Some(at(2026, 12, 1, 0, 0)),
+            "slot_start",
+        );
+        assert!(when_phrase(&daily, now).contains("2 days ago"));
     }
 
     fn rain_answer(q: &str, now: i64, readings: &[Reading]) -> JsonValue {

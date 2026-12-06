@@ -72,7 +72,7 @@ WEIGHT_BUDGET_GZIP = {
 # as HTML is fair game; this list is the crawl seed, not the limit.
 SEEDS = [
     "/", "/how-it-works", "/solutions", "/beside-search", "/teams", "/airgap", "/eudr", "/agriculture",
-    "/contact", "/reference", "/verify", "/a2a",
+    "/contact", "/models", "/reference", "/verify", "/a2a",
     "/channel", "/collaboration", "/worlds", "/card", "/docs/gallery",
     "/gallery", "/demos", "/demos/signed-answer",
     "/demos/verify-before-publish", "/demos/handoff",

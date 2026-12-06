@@ -8,7 +8,7 @@ description: Turns a scanned document into signed, checkable evidence with emem.
 | | |
 |---|---|
 | Use it when | An agent must read fields from a residue lab report or a land record, and must show which image and text each field came from. |
-| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. No key for the MCP tools; a REST call needs an API key. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
+| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
 | You get | The OCR text with a signed receipt, the parsed fields with a second signed receipt, and the line and byte offset of each value. |
 | Calls | `POST /v1/ocr` (MCP `emem_ocr`), `POST /v1/lab_report_parse`, `POST /v1/land_record_parse`, and `GET /.well-known/emem.json` for the published key. |
 

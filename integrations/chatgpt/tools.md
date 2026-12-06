@@ -10,7 +10,7 @@
 
 The app declares **18 tools**. Each one below is checked against `https://emem.dev/mcp/full` at generation time: the name exists, and the MCP annotations here are the annotations the server sends.
 
-Reads need no key and no account. None of emem's write verbs is exposed in this app.
+Reads on emem.dev need an account (sign in, or an API key); a node you run needs none. None of emem's write verbs is exposed in this app.
 
 ## `emem_ask`
 

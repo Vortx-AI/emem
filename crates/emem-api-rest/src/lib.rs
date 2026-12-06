@@ -44,6 +44,7 @@
 
 use std::sync::{Arc, LazyLock};
 
+mod algorithm_errata;
 mod ask_agent;
 mod ask_foundation;
 mod band_raster;
@@ -389,6 +390,7 @@ const BESIDE_SEARCH_HTML: &str = include_str!("../../../web/beside-search.html")
 const TEAMS_HTML: &str = include_str!("../../../web/teams.html");
 const AIRGAP_HTML: &str = include_str!("../../../web/airgap.html");
 const CONTACT_HTML: &str = include_str!("../../../web/contact.html");
+const MODELS_HTML: &str = include_str!("../../../web/models.html");
 /// `/the-long-version`, the narrative that used to BE the homepage: the
 /// living album, what drifts without a shared memory, the loop, the proof,
 /// and the 30-second connect. It moved here on 2026-08-26 when the homepage
@@ -978,7 +980,7 @@ pub fn router(state: AppState) -> Router {
         .route("/whitepaper/v1.md", get(serve_whitepaper_v1_md))
         .route("/integrations", get(serve_integrations_md))
         .route("/integrations.md", get(serve_integrations_md))
-        .route("/spec", get(serve_spec_md))
+        .route("/spec", get(serve_policy_page))
         .route("/spec.md", get(serve_spec_md))
         .route("/clients", get(serve_clients_md))
         .route("/clients.md", get(serve_clients_md))
@@ -992,6 +994,7 @@ pub fn router(state: AppState) -> Router {
         .route("/teams", get(serve_teams))
         .route("/airgap", get(serve_airgap))
         .route("/contact", get(serve_contact))
+        .route("/models", get(serve_models))
         // Both were 404s that people typed or followed (79 hits in three days).
         .route(
             "/connect",
@@ -1122,6 +1125,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/.well-known/openai-apps-challenge",
             get(serve_apps_challenge),
+        )
+        .route(
+            "/.well-known/muse-challenge/:token",
+            get(serve_muse_challenge),
         )
         // SEP-1649 server-card endpoint (MCP 2025-11-25 spec drafts;
         // adopted by Claude Desktop / Cursor / VS Code ahead of merge).
@@ -1312,16 +1319,16 @@ pub fn router(state: AppState) -> Router {
         .route("/docs/ATTESTING.md", get(serve_attesting))
         // Policy docs published under stable URLs so server.json's
         // privacyPolicyUrl / termsOfServiceUrl / supportUrl resolve.
-        .route("/privacy", get(serve_privacy_md))
+        .route("/privacy", get(serve_policy_page))
         .route("/privacy.md", get(serve_privacy_md))
         .route("/docs/PRIVACY.md", get(serve_privacy_md))
-        .route("/terms", get(serve_terms_md))
+        .route("/terms", get(serve_policy_page))
         .route("/terms.md", get(serve_terms_md))
         .route("/docs/TERMS.md", get(serve_terms_md))
-        .route("/support", get(serve_support_md))
+        .route("/support", get(serve_policy_page))
         .route("/support.md", get(serve_support_md))
         .route("/docs/SUPPORT.md", get(serve_support_md))
-        .route("/security", get(serve_security_md))
+        .route("/security", get(serve_policy_page))
         .route("/security.md", get(serve_security_md))
         .route("/docs/SECURITY.md", get(serve_security_md))
         .route("/materializers.md", get(serve_materializers_md))
@@ -3184,7 +3191,7 @@ async fn rate_limit_layer(
         return next.run(req).await;
     }
 
-    let ip = client_ip(&req).unwrap_or_else(|| "unknown".to_string());
+    let ip = client_ip(&req).unwrap_or_else(no_peer_bucket);
     let now = Instant::now();
     let rps = rate_limit_rps();
     let burst = rate_limit_burst();
@@ -3300,6 +3307,21 @@ fn check_daily_quota(ip: &str, endpoint: &'static str, max_per_day: u32) -> bool
     }
     bucket.count += 1;
     true
+}
+
+/// The rate-limit bucket of a request with no peer address. The server always
+/// attaches one (`into_make_service_with_connect_info`), so only an in-process
+/// call lacks it, and in this crate those are the tests. The buckets are a
+/// process-wide static and a test binary runs every test in one process, so
+/// one shared bucket let parallel tests spend each other's burst, and tests
+/// failed with 429s that depended on what else was running. Each test thread
+/// gets its own bucket.
+fn no_peer_bucket() -> String {
+    if cfg!(test) {
+        format!("unknown:{:?}", std::thread::current().id())
+    } else {
+        "unknown".to_string()
+    }
 }
 
 fn client_ip(req: &axum::http::Request<axum::body::Body>) -> Option<String> {
@@ -3916,6 +3938,7 @@ fn served_html_pages() -> Vec<&'static str> {
         TEAMS_HTML,
         AIRGAP_HTML,
         CONTACT_HTML,
+        MODELS_HTML,
         THE_LONG_VERSION_HTML,
         REFERENCE_HTML,
         WHITEPAPER_HTML,
@@ -4303,6 +4326,9 @@ async fn serve_airgap(headers: HeaderMap) -> Response {
 
 async fn serve_contact(headers: HeaderMap) -> Response {
     html_or_md(&headers, CONTACT_HTML, LLMS_TXT)
+}
+async fn serve_models(headers: HeaderMap) -> Response {
+    html_or_md(&headers, MODELS_HTML, LLMS_TXT)
 }
 async fn serve_the_long_version(headers: HeaderMap) -> Response {
     html_or_md(&headers, THE_LONG_VERSION_HTML, LLMS_TXT)
@@ -5623,7 +5649,7 @@ async fn get_readonly_profile() -> Json<JsonValue> {
         "cost": "free",
         "approval": "none",
         "safe_to_invoke_without_asking": true,
-        "why_that_is_safe": "Reads need no key, mutate nothing, and are rate-limited rather than billed. Every read returns an ed25519 receipt you can verify offline, so a call costs you one round trip and commits you to nothing. Writing is the other half and does need a key you hold.",
+        "why_that_is_safe": "Reads mutate nothing; on emem.dev they need an account (sign in, or an API key), and a node you run needs no key. Every read returns an ed25519 receipt you can verify offline, so a call costs you one round trip and commits you to nothing. Writing is the other half and does need a key you hold.",
         "start_here": start,
         "read_only_tools": read_tools,
         "read_only_tool_count": read_tools.len(),
@@ -5968,6 +5994,75 @@ async fn serve_agent_walkthroughs() -> Response {
 async fn serve_attesting() -> Response {
     text_response("text/markdown; charset=utf-8", ATTESTING_MD)
 }
+/// The policy pages and the spec: `(route, Markdown source, its .md URL,
+/// the docs page a person reads)`. The docs pages are the book's
+/// `docs/policies/*.md` chapters, which include the root files, so the words
+/// have one source.
+const POLICY_PAGES: [(&str, &str, &str, &str); 5] = [
+    (
+        "/privacy",
+        PRIVACY_MD,
+        "/privacy.md",
+        "/docs/policies/privacy.html",
+    ),
+    ("/terms", TERMS_MD, "/terms.md", "/docs/policies/terms.html"),
+    (
+        "/security",
+        SECURITY_MD,
+        "/security.md",
+        "/docs/policies/security.html",
+    ),
+    (
+        "/support",
+        SUPPORT_MD,
+        "/support.md",
+        "/docs/policies/support.html",
+    ),
+    ("/spec", SPEC_MD, "/spec.md", "/docs/protocol.html"),
+];
+
+/// A caller that asks for Markdown gets the source; anyone else (a browser)
+/// is sent to the page in the docs design. These routes answered Markdown to
+/// every caller, so the sign-in page and every footer sent a person to raw
+/// source. The `.md` routes still answer Markdown whatever the `Accept`.
+fn markdown_or_docs_page(
+    headers: &HeaderMap,
+    markdown: &'static str,
+    md_url: &str,
+    page: &str,
+) -> Response {
+    let accept = headers
+        .get(ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if accept.contains("text/markdown") {
+        let mut r = text_response("text/markdown; charset=utf-8", markdown);
+        r.headers_mut()
+            .insert(axum::http::header::VARY, HeaderValue::from_static("accept"));
+        return r;
+    }
+    Response::builder()
+        .status(StatusCode::FOUND)
+        .header(axum::http::header::LOCATION, page)
+        .header(axum::http::header::VARY, "accept")
+        .header(
+            axum::http::header::LINK,
+            format!("<{md_url}>; rel=\"alternate\"; type=\"text/markdown\""),
+        )
+        .header(CONTENT_TYPE, "text/plain; charset=utf-8")
+        .body(axum::body::Body::from(format!(
+            "{page}\nThe Markdown source is at {md_url}, or send Accept: text/markdown.\n"
+        )))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+async fn serve_policy_page(uri: axum::http::Uri, headers: HeaderMap) -> Response {
+    match POLICY_PAGES.iter().find(|p| p.0 == uri.path()) {
+        Some(&(_, md, md_url, page)) => markdown_or_docs_page(&headers, md, md_url, page),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 async fn serve_privacy_md() -> Response {
     text_response("text/markdown; charset=utf-8", PRIVACY_MD)
 }
@@ -6016,6 +6111,32 @@ async fn serve_apps_challenge() -> Response {
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
     }
 }
+/// Meta's Muse connector proves the MCP host by fetching
+/// `/.well-known/muse-challenge/<token>` over HTTPS and expects
+/// `muse-challenge=<token>` as plain text, with no sign-in and no redirect.
+/// The token is per-operator, like the OpenAI one, so it comes from
+/// `EMEM_MUSE_CHALLENGE` (the bare token, or the whole `muse-challenge=` line).
+async fn serve_muse_challenge(Path(token): Path<String>) -> Response {
+    let configured = std::env::var("EMEM_MUSE_CHALLENGE").ok();
+    match muse_challenge_body(configured.as_deref(), &token) {
+        Some(body) => Response::builder()
+            .status(StatusCode::OK)
+            .header(CONTENT_TYPE, "text/plain; charset=utf-8")
+            .body(axum::body::Body::from(body))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+fn muse_challenge_body(configured: Option<&str>, asked: &str) -> Option<String> {
+    let token = configured?.trim();
+    let token = token
+        .strip_prefix("muse-challenge=")
+        .unwrap_or(token)
+        .trim();
+    (!token.is_empty() && token == asked).then(|| format!("muse-challenge={token}"))
+}
+
 async fn serve_support_md() -> Response {
     text_response("text/markdown; charset=utf-8", SUPPORT_MD)
 }
@@ -7767,7 +7888,7 @@ fn a2a_agent_card(s: &AppState, extended: bool) -> JsonValue {
                 "pii_possible_in_agent_written_memory": true,
                 "stored_agent_memory": {
                     "what": "The memory verbs (memory_create, memory_str_replace, memory_insert, memory_rename, memory_delete) persist the full file text, its path, the content address, the writer's ed25519 pubkey, the write signature and the timestamp.",
-                    "readable_by": "Ordinary entries: everyone, with no key and no account; this responder's memory is a shared commons. Entries written with kind: vault are AEAD-sealed and return ciphertext unless the caller presents a valid vault_capability signature, and are never indexed by search. The operator CAN read vault plaintext: the AEAD key derives from this responder's own ed25519 secret, so a vault protects bytes from other callers and from disk theft, not from Vortx AI Private Limited.",
+                    "readable_by": "Ordinary entries: every caller this node lets read (any account on emem.dev, anyone on a node with no accounts); this responder's memory is a shared commons. Entries written with kind: vault are AEAD-sealed and return ciphertext unless the caller presents a valid vault_capability signature, and are never indexed by search. The operator CAN read vault plaintext: the AEAD key derives from this responder's own ed25519 secret, so a vault protects bytes from other callers and from disk theft, not from Vortx AI Private Limited.",
                     "write_isolation": "Writes are signed. Under /memories/by_attester/<pubkey8>/ only the matching key may write; elsewhere the first attester to create a path owns it; and a legacy record with no persisted attester is frozen, refused to every key including the operator's. A mismatch returns 403 memory_namespace_violation.",
                     "retention": "indefinite",
                     "deletion": "memory_delete unlinks the path from the index; the content-addressed blob and prior versions remain, because the write log is append-only and issued receipts must stay verifiable. Unpublish, not erasure.",
@@ -8064,7 +8185,7 @@ async fn well_known_mcp(State(s): State<AppState>) -> Json<JsonValue> {
             // privacy, and there is none: this store is a commons.
             "read_isolation": {
                 "default": "none",
-                "detail": "Ordinary entries have no per-caller read isolation: any caller, with no key and no account, can list and read them, including files other agents wrote. This is deliberate, and it is what makes the store useful, because one agent can resolve and verify what another wrote.",
+                "detail": "Ordinary entries have no per-caller read isolation: any caller this node lets read (any account on emem.dev) can list and read them, including files other agents wrote. This is deliberate, and it is what makes the store useful, because one agent can resolve and verify what another wrote.",
                 "opt_in": {
                     "mechanism": "write with kind: \"vault\"",
                     "detail": "A vault entry is AEAD-sealed at rest. memory_view returns ciphertext to any caller who does not present a valid `vault_capability`, an ed25519 signature over blake3(\"emem.vault_open|\" + path + \"|\" + nonce). Vault entries are never indexed, so emem_memory_search cannot surface them.",
@@ -8649,8 +8770,7 @@ async fn serve_example_gemini() -> Response {
             "ed25519",
             "content-addressed",
             "earth-observation",
-            "satellite",
-            "no-api-key"
+            "satellite"
         ],
         "mcpServers": {
             "emem": {
@@ -12493,12 +12613,12 @@ fn algorithm_here(
 
 fn project_algorithm_entry(a: &emem_core::algorithms::Algorithm, summary: bool) -> JsonValue {
     if !summary {
-        let mut full = serde_json::to_value(a).unwrap_or(json!({}));
+        let mut full = algorithm_errata::algorithm_as_served(a);
         full["here"] = algorithm_here(a, is_retired);
         return full;
     }
     let inputs: Vec<&str> = a.inputs.iter().filter_map(|i| i.band.as_deref()).collect();
-    json!({
+    let mut out = json!({
         "here":          algorithm_here(a, is_retired),
         "key":           a.key,
         "kind":          a.kind,
@@ -12520,7 +12640,9 @@ fn project_algorithm_entry(a: &emem_core::algorithms::Algorithm, summary: bool) 
         "runtime_path":       a.runtime_path,
         "partial_runtime":    a.partial_runtime,
         "summary":       true,
-    })
+    });
+    algorithm_errata::apply_algorithm_errata(&a.key, &mut out);
+    out
 }
 
 /// Project one entry of the `/v1/ask` `algorithms_for_question[]` list.
@@ -12535,7 +12657,7 @@ fn project_algorithm_for_question(
     inputs: &[&str],
     verbose: bool,
 ) -> JsonValue {
-    if verbose {
+    let mut out = if verbose {
         json!({
             "topic":            topic,
             "key":              a.key,
@@ -12563,7 +12685,9 @@ fn project_algorithm_for_question(
             "partial_runtime":    a.partial_runtime,
             "here":               algorithm_here(a, is_retired),
         })
-    }
+    };
+    algorithm_errata::apply_algorithm_errata(&a.key, &mut out);
+    out
 }
 
 async fn algorithms(axum::extract::Query(q): axum::extract::Query<PageQuery>) -> Json<JsonValue> {
@@ -12636,7 +12760,7 @@ async fn algorithm_detail(
     let reg = &*emem_core::algorithms::DEFAULT;
     match reg.lookup(&key) {
         Some(a) => {
-            let mut full = serde_json::to_value(a).unwrap_or(json!({}));
+            let mut full = algorithm_errata::algorithm_as_served(a);
             full["here"] = algorithm_here(a, is_retired);
             Ok(Json(full))
         }
@@ -13902,14 +14026,27 @@ fn superseded_read(p: &emem_fact::PrimaryFact) -> bool {
     })
 }
 
+/// How far back a reading signed lately can lie and still be what a read of
+/// the newest gave: 90 days, or 12 slots of a slower band. A dated read signs
+/// a past slot today, so its `signed_at` alone made it the newest: a recall
+/// of a cell whose only PM2.5 was a 2025 reading answered with it as
+/// current. An older newest reading still answers once a read of the newest
+/// finds it again (`latest_checked`).
+const LATEST_READ_REACH_S: i64 = 90 * 86_400;
+
 fn primary_answers_latest(p: &emem_fact::PrimaryFact) -> bool {
     if superseded_read(p) {
         return false;
     }
-    let slot = band_tempo_for_key(&p.band).map_or(0, |t| t.slot_seconds() as i64);
-    let since = now_unix_s() - slot;
-    slot == 0
-        || p.signed_at.as_str() >= iso8601_utc(since.max(0) as u64).as_str()
+    let Some(tempo) = band_tempo_for_key(&p.band).filter(|t| t.slot_seconds() > 0) else {
+        return true;
+    };
+    let now = now_unix_s();
+    let slot = tempo.slot_seconds() as i64;
+    let since = now - slot;
+    let reach = LATEST_READ_REACH_S.max(12 * slot);
+    let within_reach = p.tslot >= emem_core::tslot::Tslot::from_unix(now - reach, tempo).0;
+    (within_reach && p.signed_at.as_str() >= iso8601_utc(since.max(0) as u64).as_str())
         || latest_checked(&p.cell, &p.band).is_some_and(|t| t >= since)
 }
 
@@ -15013,6 +15150,13 @@ async fn post_recall(
         // `Fact` schema and removes the index-zip dance for callers.
         enrich_facts_with_cid(&mut v);
         attach_recall_includes(&mut v, req.include.as_deref());
+        let dated =
+            req.tslot.is_some() || req.as_of_tslot.is_some() || req.as_of_signed_at.is_some();
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(resp.facts.iter(), dated),
+            &req.cell,
+        );
         if let Some(map) = v.as_object_mut() {
             if !materialize_notes.is_empty() {
                 map.insert(
@@ -21043,35 +21187,24 @@ async fn post_query_region(
     EmemJson(req): EmemJson<QueryRegionRestReq>,
 ) -> Result<Json<JsonValue>, ApiError> {
     // Convert the loose REST shape into the canonical primitive shape.
+    let mut region_bbox: Option<(f64, f64, f64, f64)> = None;
     let geometry = if let Some(g) = req.geometry.as_deref().filter(|s| !s.is_empty()) {
         g.to_string()
     } else if let Some(bb) = req.bbox {
         // bbox is `[west, south, east, north]` (longitude first, the
         // GeoJSON convention `examples/agent-walkthroughs.md` uses).
         // sample_cells_in_bbox takes `(min_lat, max_lat, min_lng, max_lng)`.
-        let (west, south, east, north) = (bb[0], bb[1], bb[2], bb[3]);
-        if !west.is_finite() || !south.is_finite() || !east.is_finite() || !north.is_finite() {
-            return Err(ApiError(
+        let (south, north, west, east) = bbox_wsen(&bb[..]).map_err(|m| {
+            ApiError(
                 StatusCode::BAD_REQUEST,
                 ErrorBody {
                     code: ErrorCode::InvalidArgument,
-                    message: "bbox values must be finite (got NaN/Inf)".into(),
+                    message: m,
                     details: None,
                 },
-            ));
-        }
-        if west > east || south > north {
-            return Err(ApiError(
-                StatusCode::BAD_REQUEST,
-                ErrorBody {
-                    code: ErrorCode::InvalidArgument,
-                    message: format!(
-                        "bbox must be [west, south, east, north] with west<=east and south<=north; got {bb:?}"
-                    ),
-                    details: None,
-                },
-            ));
-        }
+            )
+        })?;
+        region_bbox = Some((south, north, west, east));
         // Default cap is bbox-area driven so a small park (~1 km²) doesn't
         // pay the full 256-cell cost while a large region (~10 000 km²)
         // gets a denser sample. Clamped to [64, 1024]; honoured `max_cells`
@@ -21123,7 +21256,11 @@ async fn post_query_region(
         scope: req.scope,
     };
     let resp = query_region(&inner, &s).await?;
-    Ok(Json(serde_json::to_value(resp).unwrap_or(json!({}))))
+    let mut v = serde_json::to_value(resp).unwrap_or(json!({}));
+    if let (Some(b), Some(map)) = (region_bbox, v.as_object_mut()) {
+        map.insert("bbox_read_as".into(), bbox_read_as_json(b));
+    }
+    Ok(Json(v))
 }
 
 /// Build a `resolved_from` JSON object surfacing every place name we
@@ -29114,7 +29251,14 @@ fn mcp_fit_recall_to_budget(
     // ahead of materialize notes and the band inventory. Optional fields are
     // removed, not nulled: the mirror is validated, and an absent optional
     // field is valid where a null one is not.
-    const KEEP: &[&str] = &["facts", "receipt", "fact_order", "current_by_band"];
+    const KEEP: &[&str] = &[
+        "facts",
+        "receipt",
+        "fact_order",
+        "current_by_band",
+        "not_current",
+        "not_current_note",
+    ];
     let mut dropped: Vec<(String, &'static str)> = Vec::new();
     let mut k = cut.most_that_fit(&map, &dropped, sizing(narrow));
     while k.is_none_or(|k| k < first_rank) {
@@ -32473,7 +32617,7 @@ Ask about any place on Earth, and emem reads it from orbit and from open sensors
 Every reading has one address, is named by its own bytes, and is signed. \
 Another agent reads the same bytes, not a summary of them, and checks them without trusting whoever handed them over. \
 Every fact says how it was produced, so you know what it is worth. \
-Reads need no key and no account.";
+Reads on emem.dev need an account (sign in, or an API key); a node you run needs none.";
 
 const MCP_PREAMBLE: &str = "emem is shared, verifiable memory of the physical world. It stops two agents using different words for the same thing.\nOne place has one address (cell64). One observation has one signed fact (fact_cid). One object has one identity (emem:entity:<cid>).\nGive another agent an emem:fact: token. You both read the same signed bytes. Either of you can verify them offline. Neither has to trust the other.\nAn emem:entity: token is weaker. Its hash comes from an anchor, not from the whole record. Treat it as a shared reference, not as shared bytes.\nTokens pin the words. If the words hold and the number still moves, emem_change_attribution says why, term by term, with fact ids. The numeric split of that delta is roadmap, not shipped.";
 
@@ -34243,7 +34387,7 @@ fn mcp_read_resource(uri: &str) -> Result<JsonValue, (i64, String)> {
     if let Some(key) = uri.strip_prefix("emem://algorithm/") {
         let reg = &*emem_core::algorithms::DEFAULT;
         if let Some(a) = reg.lookup(key) {
-            let json = serde_json::to_string(a).unwrap_or_else(|_| "{}".to_string());
+            let json = algorithm_errata::algorithm_as_served(a).to_string();
             return Ok(json!({
                 "uri":      uri,
                 "mimeType": "application/json",
@@ -34864,7 +35008,7 @@ fn mcp_render_prompt(name: &str, args: &JsonValue) -> Result<JsonValue, (i64, St
                 format!(
                     "{body}\n\nThe A2A endpoint is POST https://emem.dev/a2a/tasks, which speaks \
                      message/send and message/stream (SSE). Async lifecycle is at \
-                     /v1/a2a/tasks. Reads need no key; writing needs an ed25519 key you hold."
+                     /v1/a2a/tasks. Reads on emem.dev need an account; writing needs an ed25519 key you hold."
                 ),
             )
         }
@@ -35955,6 +36099,9 @@ async fn mcp_tool_call_inner(
             let (resp, materialize_notes) = recall_with_auto_materialize(&req, s)
                 .await
                 .map_err(mcp_err)?;
+            let dated =
+                req.tslot.is_some() || req.as_of_tslot.is_some() || req.as_of_signed_at.is_some();
+            let currency = newest_reading_currency(resp.facts.iter(), dated);
             let mut v = serde_json::to_value(resp).map_err(|e| (-32603, e.to_string()))?;
             // Echo the applied filter, as REST does, so an agent can confirm
             // which classes shaped the result rather than assume.
@@ -35973,6 +36120,7 @@ async fn mcp_tool_call_inner(
             // not hand back a citation is failing at its one job.
             enrich_facts_with_cid(&mut v);
             attach_recall_includes(&mut v, req.include.as_deref());
+            attach_reading_age(&mut v, &currency, &req.cell);
             if !materialize_notes.is_empty() {
                 if let Some(map) = v.as_object_mut() {
                     map.insert(
@@ -36501,7 +36649,7 @@ async fn mcp_tool_call_inner(
                             {"type": "find_like",    "required": ["key"]},
                             {"type": "confirm",      "required": ["claim", "cell"]},
                             {"type": "ask",          "required": ["description"], "optional": ["place", "cell", "lat+lng"]},
-                            {"type": "area_over_time", "required": ["start_date", "end_date"], "required_one_of": ["geometry", "bbox", "areas"], "optional": ["index", "max_scenes"]},
+                            {"type": "area_over_time", "required": ["start_date", "end_date"], "required_one_of": ["geometry", "bbox", "areas", "fields"], "optional": ["index", "max_scenes", "sensor", "min_clear_fraction", "inner_buffer_m", "min_support_px", "orbit", "qa_reject_bits", "blocks", "memory", "pool", "mask_policy", "canopy_loss"]},
                         ],
                         // `valid_types` enumerated the outer union and stopped
                         // there, so the two variants that take a nested one
@@ -36791,7 +36939,7 @@ async fn mcp_tool_call_inner(
                 serde_json::from_value(args).map_err(|e| (-32602, e.to_string()))?;
             let reg = &*emem_core::algorithms::DEFAULT;
             match reg.lookup(&a.key) {
-                Some(algo) => Ok(serde_json::to_value(algo).unwrap_or(json!({}))),
+                Some(algo) => Ok(algorithm_errata::algorithm_as_served(algo)),
                 None => Err((
                     -(ErrorCode::CidNotFound as i64),
                     format!(
@@ -37298,7 +37446,7 @@ fn openapi_spec() -> JsonValue {
             "/v1/fetch":             {"post":{"summary":"REST mirror of MCP `emem_fetch`. Resolve a fact by `{cid}` OR materialize `{cell, band[, tslot]}` (cell may be place name).","operationId":"emem_fetch_post","tags":["fetch"],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/FetchReq"}}}},"responses":{"200":json_ok}}},
             "/v1/verify":            {"post":{"summary":"verify a structured claim","operationId":"emem_verify","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VerifyReq"}}}},"responses":{"200":json_ok}}},
             "/v1/verify_receipt":    {"post":{"summary":"offline-verify any responder's receipt (algebra: verify): rebuild the canonical preimage under the rule the receipt's own `preimage_version` names and check ed25519 against the embedded responder pubkey (or the override). Works on any responder's receipt without trusting this server. Pass the receipt EXACTLY as it was returned: preimage_version 2 binds every field it covers, including `merkle_proof` and `preimage_version` itself, so a reshaped receipt fails the same way a forged one does. Those two are the only omissions that reach a signature failure rather than a 400. When this responder can prove which of the two it is, `reason` is `receipt_reshaped_after_signing` rather than `signature_invalid` and `failure_detail` names the field. Neither ever returns `valid: true`.","operationId":"emem_verify_receipt","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["receipt"],"properties":{"receipt":{"type":"object","description":"The receipt object returned by any /v1/* response","properties":{"request_id":{"type":"string"},"served_at":{"type":"string"},"primitive":{"type":"string"},"cells":{"type":"array","items":{"type":"string"}},"fact_cids":{"type":"array","items":{"type":"string"}},"responder_pubkey_b32":{"type":"string"},"signature_b32":{"type":"string"}}},"pubkey_b32":{"type":"string","description":"Optional override; defaults to receipt.responder_pubkey_b32"}}}}}},"responses":{"200":json_ok}}},
-            "/v1/intent":            {"post":{"summary":"typed agent intent → execution plan. Body is a tagged Intent enum: pass `{type:\"where_is\",description:...}`, `{type:\"what_is_here\",cell:...|place:...}`, `{type:\"is_like\",a:...,b:...}`, `{type:\"did_change\",cell,band,window:[u64,u64]}`, `{type:\"find_like\",key,k?,filter?}`, `{type:\"confirm\",claim,cell}`, `{type:\"ask\",description,place?,cell?}`, or `{type:\"area_over_time\",geometry|bbox|areas,start_date,end_date,index?,max_scenes?}`. New variants ship under semver.","operationId":"emem_intent","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["type"],"properties":{"type":{"type":"string","enum":["where_is","what_is_here","is_like","did_change","find_like","confirm","ask","area_over_time"]},"cell":{"type":"string"},"place":{"type":"string"},"lat":{"type":"number"},"lng":{"type":"number"},"geometry":{"type":"object","description":"area_over_time: GeoJSON Polygon or Feature, WGS-84"},"bbox":{"type":"object","properties":{"min_lat":{"type":"number"},"min_lng":{"type":"number"},"max_lat":{"type":"number"},"max_lng":{"type":"number"}}},"index":{"type":"string","enum":["ndvi","ndwi","ndmi","lswi","evi","nbr","ndti","ndsi","mndwi","ndre","cire","ci_re","mtci","vv","vh","vh_vv"]},"start_date":{"type":"string"},"end_date":{"type":"string"},"max_scenes":{"type":"integer","minimum":3,"maximum":96},"areas":{"type":"array","maxItems":6,"items":{"type":"object","properties":{"id":{"type":"string"},"geometry":{"type":"object"},"bbox":{"type":"object"}}},"description":"area_over_time: up to 6 areas on one chart, in place of geometry/bbox; the answer adds chart_rows"},"description":{"type":"string"},"a":{"type":"string"},"b":{"type":"string"},"band":{"type":"string"},"window":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2},"key":{"type":"string"},"k":{"type":"integer"},"filter":{"$ref":"#/components/schemas/Claim"},"claim":{"$ref":"#/components/schemas/Claim"}}}}}},"responses":{"200":json_ok}}},
+            "/v1/intent":            {"post":{"summary":"typed agent intent → execution plan. Body is a tagged Intent enum: pass `{type:\"where_is\",description:...}`, `{type:\"what_is_here\",cell:...|place:...}`, `{type:\"is_like\",a:...,b:...}`, `{type:\"did_change\",cell,band,window:[u64,u64]}`, `{type:\"find_like\",key,k?,filter?}`, `{type:\"confirm\",claim,cell}`, `{type:\"ask\",description,place?,cell?}`, or `{type:\"area_over_time\",geometry|bbox|areas|fields,start_date,end_date,index?,max_scenes?}` (the other /v1/field_series inputs pass through as sent). New variants ship under semver.","operationId":"emem_intent","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["type"],"properties":{"type":{"type":"string","enum":["where_is","what_is_here","is_like","did_change","find_like","confirm","ask","area_over_time"]},"cell":{"type":"string"},"place":{"type":"string"},"lat":{"type":"number"},"lng":{"type":"number"},"geometry":{"type":"object","description":"area_over_time: GeoJSON Polygon or Feature, WGS-84"},"bbox":{"type":"object","properties":{"min_lat":{"type":"number"},"min_lng":{"type":"number"},"max_lat":{"type":"number"},"max_lng":{"type":"number"}}},"index":{"type":"string","enum":["ndvi","ndwi","ndmi","lswi","evi","nbr","ndti","ndsi","mndwi","ndre","cire","ci_re","mtci","vv","vh","vh_vv"]},"start_date":{"type":"string"},"end_date":{"type":"string"},"max_scenes":{"type":"integer","minimum":3,"maximum":96},"areas":{"type":"array","maxItems":6,"items":{"type":"object","properties":{"id":{"type":"string"},"geometry":{"type":"object"},"bbox":{"type":"object"}}},"description":"area_over_time: up to 6 areas on one chart, in place of geometry/bbox; the answer adds chart_rows"},"fields":{"type":"array","maxItems":500,"items":{"type":"object","properties":{"id":{"type":"string"},"geometry":{"type":"object"}}},"description":"area_over_time: up to 500 field polygons [{id, geometry}], in place of geometry/bbox, as /v1/field_series takes them"},"sensor":{"type":"string","enum":["sentinel-2","landsat","sentinel-1"]},"min_clear_fraction":{"type":"number"},"inner_buffer_m":{"type":"number"},"min_support_px":{"type":"integer"},"orbit":{"type":"integer"},"qa_reject_bits":{"type":"array","items":{"type":"integer"}},"blocks":{"type":"integer"},"memory":{"type":"boolean"},"pool":{"type":"boolean"},"mask_policy":{"type":"array","items":{"type":"integer"}},"canopy_loss":{"type":"object","properties":{"from":{"type":"string"},"to":{"type":"string"}}},"description":{"type":"string"},"a":{"type":"string"},"b":{"type":"string"},"band":{"type":"string"},"window":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2},"key":{"type":"string"},"k":{"type":"integer"},"filter":{"$ref":"#/components/schemas/Claim"},"claim":{"$ref":"#/components/schemas/Claim"}}}}}},"responses":{"200":json_ok}}},
             "/v1/ask":               {"post":{"summary":"single-shot free-text answer with signed evidence. The envelope carries `reasoning`: the ordered stages (located, routed, recalled, scored) with the fact_cids each grounded, and one emem:state: address per stage. Send `Accept: text/event-stream` to receive the same stages as they complete, one emem.ask_stage.v1 JSON object per event, ending in an `answer` stage that carries the envelope a plain POST returns for the same body, or a `failed` stage. One additional event, schema `emem.spatial_trace_event.v1` with `stage: \"splat\"`, is emitted at `recalled`: the signed readings as drawable primitives (band, value, unit, age, provenance class, and an index into the fact_cids already cited), so a consumer can render the evidence before the prose is written. The same projection is in every envelope under `spatial_trace`. One route, negotiated by Accept; there is no separate stream path.","operationId":"emem_ask","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AskReq"}}}},"responses":{"200":{"description":"application/json envelope by default; text/event-stream of emem.ask_stage.v1 events when the request sends Accept: text/event-stream","content":{"application/json":{"schema":{"type":"object"}},"text/event-stream":{"schema":{"type":"string"}}}}}}},
             "/v1/hunt":              {"post":{"summary":"hunter-mode event discovery: pick an event keyword (algal_bloom, deforestation, flood_extent, wildfire, urban_heat_island, methane_plume, landslide, drought, soil_salinity, crop_stress, water_turbidity, oil_slick) plus a region (free-text or polygon_bbox); returns the top 8 ranked hotspots with cell64, primary-band value, fact_cid, and scene URL. Algal-bloom and water-turbidity ranks are NDWI-gated; UHI uses a slow-band fan-out cap. Tessera embedding rerank fires when ≥3 cells have geotessera vectors, otherwise the response falls back to primary-scalar order with the reason exposed. Oil-slick is honestly not-yet-implemented; closest available physics are flood_extent_sar_threshold@1 and water_turbidity_red_band@1.","operationId":"emem_hunt","tags":["hunter"],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/HuntReq"}}}},"responses":{"200":json_ok}}},
             "/v1/eudr_dds":          {"post":{"summary":"EUDR Due Diligence Statement: polygon-in, signed Annex II envelope out. By default every 10 m pixel of a polygon is read and each plot signs one fact holding its areas (method raster); forest_rule jrc_only takes forest from the JRC GFC2020 map. Per Regulation (EU) 2023/1115, Article 2(4) forest definition (>10% canopy, >0.5 ha, >5 m height, excluding agricultural use), Article 2(28) geolocation rule (POINT ≤4 ha non-cattle, POLYGON >4 ha or cattle), Article 9 + Annex II envelope shape. Each plot's verdict combines JRC GFC2020 baseline + Hansen GFC v1.13 loss-year + (when wired) WRI Sims 2025 driver attribution + RADD SAR fallback. Set `request_visual_evidence: true` on any plot to attach a Sentinel-2 NDVI + Sentinel-1 VV-backscatter annual timeline from 2020 through the current year (+ per-cell scene.png URLs) as compliance-grade visual evidence, under its own 60 s budget (EMEM_EUDR_VISUAL_BUDGET_SECS): a first-time plot whose timeline does not finish returns its verdict with `visual_evidence.verdict: \"incomplete\"`, and a repeat fills it in from what was stored. Each plot also carries a `loss_year_histogram`: the per-year distribution of Hansen loss-year over the plot's pixels (raster) or sampled cells (calendar years, plus `after_cutoff_cells`), emitted as its own signed `forest_change.lossyear_histogram` derivative whose CID is folded into the receipt, so the loss-year breakdown is a verifiable figure, not an unsigned sample (weight by the plot's `sampled_polygon_fraction` to extrapolate to the full polygon). The endpoint honestly excludes Article 9(1)(b) legality (land tenure, FPIC, country-of-origin laws); the response surfaces a structured `legality_disclaimer`. Response includes an ed25519-signed `receipt` over the per-cell fact_cids (the first EMEM_EUDR_RECEIPT_MAX_FACTS by cid when there are more, disclosed as `receipt_fact_cids_capped` and `receipt_fact_cids_total`); verifiable offline at `/verify` (or `/v1/verify_receipt`). Every sampled cell's facts decide the verdict and are stored, because each plot's `per_cell_rows_cid` addresses all of them, inlined or not (`facts_computed` vs `facts_persisted`, per plot and in total); every fact_cid in the response, and every one behind `per_cell_rows_cid`, resolves at /v1/facts/<cid>.","operationId":"emem_eudr_dds","tags":["eudr"],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EudrDdsReq"}}}},"responses":{"200":json_ok}}},
@@ -57324,6 +57472,23 @@ async fn materialize_cams_band(
     sign_and_persist(s, fact, &signed_at).await
 }
 
+/// The day a recall's NASA POWER read targets. No bound reads five days
+/// back, inside the window POWER has published. A bound reads noon UTC of its
+/// daily slot: the asked day for `tslot`, and for `as_of_tslot` that day or,
+/// when it is newer than POWER has published, five days back. The read took
+/// five days back for every bound, so a recall of 2025-06-01 signed a reading
+/// of last week under it.
+fn power_target_unix(bound: Option<DateBound>, now_unix: i64) -> Option<i64> {
+    let b = bound?;
+    let day = emem_core::tslot::Tempo::Fast;
+    let noon = emem_core::tslot::Tslot(b.tslot).to_unix_start(day) + 43_200;
+    Some(if b.exact {
+        noon
+    } else {
+        noon.min(now_unix - 5 * 86_400)
+    })
+}
+
 /// The instant a recall's hourly read (ERA5, marine) targets: the last
 /// second of the bound's hourly slot, never past now. `None` (no bound) is
 /// now.
@@ -68195,10 +68360,11 @@ async fn materialize_bands_once(
                     }
                 }
             }
-            // NASA POWER reanalysis. Recall path: latest available daily
-            // value (target_unix=None → 2-day-ago).
+            // NASA POWER reanalysis. Recall path: the newest published day, or
+            // the day a dated recall asks for (from 1981).
             b_name if b_name.starts_with("power.") => {
-                match materialize_power_band(cell64, s, b, None).await {
+                let target = power_target_unix(bound, now_unix_s());
+                match materialize_power_band(cell64, s, b, target).await {
                     Ok(cid) => {
                         tracing::info!(
                             target: "emem::materialize",
@@ -68228,9 +68394,12 @@ async fn materialize_bands_once(
                     }
                 }
             }
-            // Open-Meteo CAMS air-quality. Recall path: current hour.
+            // Open-Meteo CAMS air-quality. Recall path: the current hour, or the
+            // hour a dated recall asks for, which the archive keeps from
+            // 2013-08-01. This read the current hour for every bound.
             b_name if b_name.starts_with("cams.") => {
-                match materialize_cams_band(cell64, s, b, None).await {
+                let target = bound.map(|_| hourly_target_unix(bound_tslot, now_unix_s()));
+                match materialize_cams_band(cell64, s, b, target).await {
                     Ok(cid) => {
                         tracing::info!(
                             target: "emem::materialize",
@@ -75669,6 +75838,48 @@ struct EudrOperator {
     address: Option<String>,
 }
 
+/// A `[west, south, east, north]` array (GeoJSON order) as
+/// `(min_lat, max_lat, min_lng, max_lng)`, refused when a value is out of
+/// range or the corners are swapped. Read latitude first, a bbox near
+/// Ludhiana, [75.60, 30.74, 75.61, 30.75], is a valid box in the Arctic, so
+/// only the checks stop a wrong reading from passing as a right one.
+fn bbox_wsen(a: &[f64]) -> Result<(f64, f64, f64, f64), String> {
+    let [w, s, e, n] = a else {
+        return Err(format!(
+            "a bbox array is [west, south, east, north] in degrees, four numbers; got {}",
+            a.len()
+        ));
+    };
+    for (name, v, limit) in [
+        ("west", *w, 180.0_f64),
+        ("south", *s, 90.0),
+        ("east", *e, 180.0),
+        ("north", *n, 90.0),
+    ] {
+        if !v.is_finite() || v.abs() > limit {
+            return Err(format!(
+                "bbox {name} = {v} is outside [-{limit}, {limit}]; a bbox array is [west, south, east, north], longitude first"
+            ));
+        }
+    }
+    if w > e || s > n {
+        return Err(format!(
+            "bbox {a:?} has west > east or south > north; a bbox array is [west, south, east, north], longitude first"
+        ));
+    }
+    Ok((*s, *n, *w, *e))
+}
+
+/// A `(min_lat, max_lat, min_lng, max_lng)` box as it was read, with its
+/// centre, so a caller sees where the box landed before trusting the answer.
+pub(crate) fn bbox_read_as_json(b: (f64, f64, f64, f64)) -> JsonValue {
+    let (lat, lng) = ((b.0 + b.1) / 2.0, (b.2 + b.3) / 2.0);
+    json!({
+        "min_lat": b.0, "max_lat": b.1, "min_lng": b.2, "max_lng": b.3,
+        "centre": {"lat": lat, "lng": lng, "cell": emem_codec::geo::cell64_from_latlng(lat, lng)},
+    })
+}
+
 /// Tuple returned by [`extract_plot_geometry`]: (bbox, optional polygon,
 /// area in hectares). The bbox is `(min_lat, max_lat, min_lng, max_lng)`.
 type EudrPlotGeometry = ((f64, f64, f64, f64), Option<emem_core::Polygon>, f64);
@@ -75679,15 +75890,13 @@ type EudrPlotGeometry = ((f64, f64, f64, f64), Option<emem_core::Polygon>, f64);
 fn extract_plot_geometry(geojson: &JsonValue) -> Result<EudrPlotGeometry, String> {
     // Bbox shortcut: {bbox: [minlng, minlat, maxlng, maxlat]}.
     if let Some(bbox_arr) = geojson.get("bbox").and_then(|v| v.as_array()) {
-        if bbox_arr.len() == 4 {
-            let nums: Vec<f64> = bbox_arr.iter().filter_map(|v| v.as_f64()).collect();
-            if nums.len() == 4 {
-                let (mn_ln, mn_la, mx_ln, mx_la) = (nums[0], nums[1], nums[2], nums[3]);
-                let bbox = (mn_la, mx_la, mn_ln, mx_ln);
-                let area = approx_plot_area_ha(bbox);
-                return Ok((bbox, None, area));
-            }
+        let nums: Vec<f64> = bbox_arr.iter().filter_map(|v| v.as_f64()).collect();
+        if nums.len() != bbox_arr.len() {
+            return Err("bbox values must be numbers: [west, south, east, north]".into());
         }
+        let bbox = bbox_wsen(&nums)?;
+        let area = approx_plot_area_ha(bbox);
+        return Ok((bbox, None, area));
     }
     // GeoJSON Polygon.
     if let Some(typ) = geojson.get("type").and_then(|v| v.as_str()) {
@@ -87455,6 +87664,11 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
     // signal the resolver layer provides (population for the embedded
     // GeoNames tier, importance for the Photon / Nominatim tier).
     let mut disambiguation_required = false;
+    // The place the query names its feature in ("..., Cuttack"), and whether
+    // the answer had to fall back to that place because the feature was not
+    // found there.
+    let place_qualifier = req.place.as_deref().and_then(PlaceQualifier::parse);
+    let mut qualifier_fallback = false;
     // Reject out-of-range coordinates instead of silently clamping/wrapping
     // (a `{lat:120}` used to resolve to lat 90 with no warning, a silent
     // fallback). Same guard the boring endpoints already apply.
@@ -88028,8 +88242,33 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                 } else {
                     None
                 };
+                // Neither geocoder knows the name as asked, and the query names
+                // a place the gazetteer knows: look for the feature inside that
+                // place, else answer the place and say the feature was not found.
+                // "National Rice Research Institute, Cuttack" was a 404.
+                let nothing_found = match (&photon_result, &nominatim_result) {
+                    (Ok(h), Some(Ok(n))) => h.is_empty() && n.is_empty(),
+                    (Err(_), Some(Ok(n))) => n.is_empty(),
+                    _ => false,
+                };
+                let mut rescued: Option<Vec<NominatimHit>> = None;
+                if let Some(q) = place_qualifier
+                    .as_ref()
+                    .filter(|q| nothing_found && q.explicit)
+                {
+                    if let Some((_, area)) = q.first_area() {
+                        let in_box =
+                            photon_lookup_candidates_in(&q.head, 5, Some(area.search_box()))
+                                .await
+                                .unwrap_or_default();
+                        let (hit, found) = qualifier_pick(q, &area, in_box);
+                        qualifier_fallback = !found;
+                        rescued = Some(vec![hit]);
+                    }
+                }
 
                 let hits: Vec<NominatimHit> = match (&photon_result, &nominatim_result) {
+                    _ if rescued.is_some() => rescued.take().unwrap_or_default(),
                     (Ok(h), _) if !h.is_empty() => {
                         // Photon orders by how well the name matches, not by
                         // which place people mean: for "Mount Fuji" a Wisconsin
@@ -88177,6 +88416,25 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                 };
                 place_first_for_qualified_query(p, &mut hits);
                 place_over_business_named_after_it(p, &mut hits);
+                // A first candidate outside the place the query names gives way
+                // to one inside it; with none inside, the feature is searched for
+                // within that place, and failing that the place itself answers.
+                if let Some(q) = place_qualifier.as_ref() {
+                    if !qualifier_fallback && !qualifier_reranks(q, &mut hits) && q.explicit {
+                        if let Some((_, area)) = q.first_area() {
+                            let in_box =
+                                photon_lookup_candidates_in(&q.head, 5, Some(area.search_box()))
+                                    .await
+                                    .unwrap_or_default();
+                            let (hit, found) = qualifier_pick(q, &area, in_box);
+                            qualifier_fallback = !found;
+                            hits.insert(0, hit);
+                        }
+                    }
+                }
+                if qualifier_fallback {
+                    via = "qualifier_area";
+                }
 
                 let mut hit = hits
                     .first()
@@ -88447,6 +88705,23 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
             disambiguation_required = true;
         }
     }
+    // The tiers that match a whole name cannot answer outside a qualifier the
+    // name carries; the fuzzy ones and a replayed row can.
+    let qualifier_outside = place_qualifier
+        .as_ref()
+        .filter(|_| {
+            matches!(
+                via,
+                "photon" | "nominatim" | "cache" | "wikidata" | "overture_admin_fallback"
+            )
+        })
+        .and_then(|q| match q.fit(lat, lng, label.as_deref().unwrap_or("")) {
+            QualifierFit::Outside { qualifier } => Some(qualifier),
+            _ => None,
+        });
+    if qualifier_outside.is_some() {
+        disambiguation_required = true;
+    }
     let cell = emem_codec::cell_from_latlng(lat, lng);
     let cell_str = emem_codec::to_cell64(cell);
     let center = emem_codec::latlng_from_cell64(&cell_str).ok();
@@ -88656,6 +88931,9 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
     // provenance, which is not what the row says.
     let replayed = cache_verdict.as_ref().filter(|_| via == "cache");
     let (is_high_conf, confidence_reason): (bool, &str) = match (replayed, checked) {
+        _ if via == "qualifier_area" => (false, "named_feature_not_found_in_qualifier"),
+        (Some((_, r)), _) if r == "named_feature_not_found_in_qualifier" => (false, r.as_str()),
+        _ if qualifier_outside.is_some() => (false, "answer_outside_query_qualifier"),
         (Some(_), _) if disambiguation_required => (false, "ambiguous_top_two_candidates"),
         (Some((_, r)), _)
             if decision_confirms && !class_mismatch && r != "postcode_without_country" =>
@@ -88761,6 +89039,8 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
             // about the namesake it no longer serves.
             let replayed = cache_verdict.as_ref().filter(|_| via != "wikidata");
             let (is_high_conf_else, reason_else) = match replayed {
+                Some((_, r)) if r == "named_feature_not_found_in_qualifier" => (false, r.as_str()),
+                _ if qualifier_outside.is_some() => (false, "answer_outside_query_qualifier"),
                 _ if disambiguation_required => (false, "ambiguous_top_two_candidates"),
                 _ if decision_confirms && !mismatch_text => (true, "wikidata_confirms_answer"),
                 Some((hc, reason)) => (*hc, reason.as_str()),
@@ -88818,6 +89098,27 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                          match. Refine the query with a country / region qualifier or pass \
                          lat+lng directly."
                     ),
+                );
+            }
+        }
+    }
+    if let Some(q) = place_qualifier.as_ref() {
+        let reason = body
+            .pointer("/selected/confidence_reason")
+            .and_then(JsonValue::as_str)
+            .unwrap_or("")
+            .to_string();
+        if let Some(c) = qualifier_caution(q, &reason, label.as_deref().unwrap_or("")) {
+            if let Some(map) = body.as_object_mut() {
+                map.insert("caution".into(), json!(c));
+                map.insert(
+                    "qualifier".into(),
+                    json!({
+                        "feature": q.head,
+                        "named_in": q.parts,
+                        "answer_is_the_feature": reason != "named_feature_not_found_in_qualifier",
+                        "answer_inside": qualifier_outside.is_none(),
+                    }),
                 );
             }
         }
@@ -89172,6 +89473,9 @@ fn locate_confidence(
         "cache" => (false, "ttl_cache_hit_unknown_provenance"),
         "overture_admin_fallback" => (true, "overture_division_match"),
         "wikidata" => (true, "wikidata_prominence_decision"),
+        // The place a query named its feature in, answered because the
+        // feature was not found there: never the feature itself.
+        "qualifier_area" => (false, "named_feature_not_found_in_qualifier"),
         "photon" | "nominatim" => {
             if importance >= 0.5 {
                 (true, "geocoder_high_importance")
@@ -89323,6 +89627,343 @@ fn place_first_for_qualified_query(query: &str, hits: &mut [NominatimHit]) {
     });
     if let Some(i) = pick {
         hits[..=i].rotate_right(1);
+    }
+}
+
+/// Where a place qualifier in a query lies, from the compiled-in gazetteers
+/// (no network): a country, a first- or second-level region, or a town.
+#[derive(Clone, Debug)]
+struct QualifierArea {
+    label: String,
+    lat: f64,
+    lng: f64,
+    /// (min_lat, max_lat, min_lng, max_lng) for a country or region.
+    bbox: Option<(f64, f64, f64, f64)>,
+    /// How far from `lat`, `lng` a point still counts as in a town, in km.
+    radius_km: f64,
+    kind: &'static str,
+}
+
+impl QualifierArea {
+    fn holds(&self, lat: f64, lng: f64) -> bool {
+        match self.bbox {
+            // A quarter degree of slack for a coastline the box cuts close.
+            Some((s, n, w, e)) => {
+                lat >= s - 0.25 && lat <= n + 0.25 && lng >= w - 0.25 && lng <= e + 0.25
+            }
+            None => haversine_km(self.lat, self.lng, lat, lng) <= self.radius_km,
+        }
+    }
+
+    /// The box a search for the named feature is held to.
+    fn search_box(&self) -> (f64, f64, f64, f64) {
+        self.bbox.unwrap_or_else(|| {
+            let dlat = self.radius_km / 111.0;
+            let dlng = dlat / self.lat.to_radians().cos().abs().max(0.2);
+            (
+                self.lat - dlat,
+                self.lat + dlat,
+                self.lng - dlng,
+                self.lng + dlng,
+            )
+        })
+    }
+}
+
+/// A town smaller than this is too weak a reading of a qualifier to judge an
+/// answer by: a village of the same name as a suburb would move the answer.
+const QUALIFIER_MIN_TOWN_POPULATION: u64 = 15_000;
+
+/// The gazetteer's readings of a qualifier. Empty when none is strong enough,
+/// or when the qualifier is an abbreviation: "ME" is Maine to one caller and
+/// Montenegro to the country table, and "IN" is Indiana or India.
+fn qualifier_areas(text: &str) -> Vec<QualifierArea> {
+    let t = text.trim();
+    if t.chars().filter(|c| c.is_alphanumeric()).count() <= 3 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if let Some(c) = emem_fetch::countries::lookup(t) {
+        if c.min_lat != c.max_lat || c.min_lng != c.max_lng {
+            out.push(QualifierArea {
+                label: c.label(),
+                lat: c.centroid_lat,
+                lng: c.centroid_lng,
+                bbox: Some(c.bbox()),
+                radius_km: 0.0,
+                kind: "country",
+            });
+        }
+    }
+    if let Some(a) = emem_fetch::admin1::lookup(t).filter(|a| a.source_city_count > 0) {
+        out.push(QualifierArea {
+            label: a.label(),
+            lat: a.centroid_lat,
+            lng: a.centroid_lng,
+            bbox: Some(a.bbox()),
+            radius_km: 0.0,
+            kind: "region",
+        });
+    }
+    // A town before the district of the same name: "Cuttack" in a query is
+    // the city, and the district's centroid can lie tens of km from it.
+    for g in emem_fetch::geonames::lookup_candidates(t, 5) {
+        if g.population >= QUALIFIER_MIN_TOWN_POPULATION {
+            out.push(QualifierArea {
+                label: g.label(),
+                lat: g.lat,
+                lng: g.lng,
+                bbox: None,
+                radius_km: if g.population >= 1_000_000 {
+                    60.0
+                } else {
+                    30.0
+                },
+                kind: "town",
+            });
+        }
+    }
+    if let Some(a) = emem_fetch::admin2::lookup(t).filter(|a| a.source_city_count > 0) {
+        out.push(QualifierArea {
+            label: a.label(),
+            lat: a.centroid_lat,
+            lng: a.centroid_lng,
+            bbox: Some(a.bbox()),
+            radius_km: 0.0,
+            kind: "district",
+        });
+    }
+    out
+}
+
+/// Lowercase alphanumeric words, for comparing a qualifier with a label.
+fn plain_words(s: &str) -> Vec<String> {
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// What a query says about where its answer lies: the feature it names
+/// (`head`) and the places it names it in (`parts`, most specific first).
+/// "Central Rice Research Institute, Cuttack" is the institute in Cuttack.
+#[derive(Clone, Debug)]
+struct PlaceQualifier {
+    head: String,
+    parts: Vec<String>,
+    /// Set off by a comma. A place name that only ends the query may be part
+    /// of the name ("New South Wales"), so it can lower confidence and pick
+    /// among candidates, but never sends the answer to that place.
+    explicit: bool,
+}
+
+/// Words that join a name to the place it is named after, so the place ends
+/// the name rather than qualifying it: "Gulf of Guinea", "Bank of India",
+/// "Trinidad and Tobago".
+const NAME_JOINERS: &[&str] = &[
+    "of", "the", "and", "&", "de", "du", "des", "del", "di", "da", "do", "dos", "van", "von", "la",
+    "le", "el", "al",
+];
+
+#[derive(Clone, Debug, PartialEq)]
+enum QualifierFit {
+    /// The answer's label names the qualifier, or it lies inside it.
+    Inside,
+    /// The gazetteer knows the qualifier, and the answer lies outside every
+    /// reading of it.
+    Outside { qualifier: String },
+    /// Nothing here can judge: the qualifier is not in the gazetteer.
+    Unknown,
+}
+
+impl PlaceQualifier {
+    /// The text after the first comma, or else a country, region or town of
+    /// at least 100,000 people that ends a query of three words or more and
+    /// is not joined to the name before it (see [`NAME_JOINERS`]).
+    fn parse(query: &str) -> Option<Self> {
+        let q = query.trim();
+        if latlng_from_query(q).is_some() {
+            return None;
+        }
+        if let Some((head, rest)) = q.split_once(',') {
+            let head = head.trim();
+            let parts: Vec<String> = rest
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(str::to_string)
+                .collect();
+            if head.is_empty() || parts.is_empty() {
+                return None;
+            }
+            return Some(Self {
+                head: head.to_string(),
+                parts,
+                explicit: true,
+            });
+        }
+        let words: Vec<&str> = q.split_whitespace().collect();
+        if words.len() < 3 {
+            return None;
+        }
+        for tail in [2usize, 1] {
+            if words.len() < tail + 2 {
+                continue;
+            }
+            let place = words[words.len() - tail..].join(" ");
+            let known = emem_fetch::countries::lookup(&place).is_some()
+                || emem_fetch::admin1::lookup(&place).is_some_and(|a| a.source_city_count > 0)
+                || emem_fetch::geonames::lookup_primary(&place)
+                    .is_some_and(|g| g.population >= 100_000);
+            let joined = words[words.len() - tail - 1].to_lowercase();
+            if known
+                && !NAME_JOINERS.contains(&joined.as_str())
+                && place.chars().filter(|c| c.is_alphanumeric()).count() > 3
+            {
+                return Some(Self {
+                    head: words[..words.len() - tail].join(" "),
+                    parts: vec![place],
+                    explicit: false,
+                });
+            }
+        }
+        None
+    }
+
+    /// Judge an answer against the most specific qualifier that can be
+    /// judged. A qualifier the label names, or that the gazetteer places
+    /// around the answer, holds. One the gazetteer places elsewhere does not.
+    fn fit(&self, lat: f64, lng: f64, label: &str) -> QualifierFit {
+        self.fit_with(lat, lng, label, qualifier_areas)
+    }
+
+    fn fit_with(
+        &self,
+        lat: f64,
+        lng: f64,
+        label: &str,
+        areas_of: impl Fn(&str) -> Vec<QualifierArea>,
+    ) -> QualifierFit {
+        let label_words = plain_words(label);
+        for part in &self.parts {
+            let words = plain_words(part);
+            if !words.is_empty() && words.iter().all(|w| label_words.contains(w)) {
+                return QualifierFit::Inside;
+            }
+            let areas = areas_of(part);
+            if areas.is_empty() {
+                continue;
+            }
+            return if areas.iter().any(|a| a.holds(lat, lng)) {
+                QualifierFit::Inside
+            } else {
+                QualifierFit::Outside {
+                    qualifier: part.clone(),
+                }
+            };
+        }
+        QualifierFit::Unknown
+    }
+
+    /// The first qualifier the gazetteer knows, with its readings.
+    fn first_area(&self) -> Option<(String, QualifierArea)> {
+        self.parts.iter().find_map(|p| {
+            qualifier_areas(p)
+                .into_iter()
+                .next()
+                .map(|a| (p.clone(), a))
+        })
+    }
+}
+
+/// When the geocoder's first candidate lies outside the place the query
+/// names, a later candidate inside it leads instead. "Central Rice Research
+/// Institute, Cuttack" put a rice institute in the Philippines first. Returns
+/// whether the first candidate now fits.
+fn qualifier_reranks(q: &PlaceQualifier, hits: &mut [NominatimHit]) -> bool {
+    qualifier_reranks_with(q, hits, qualifier_areas)
+}
+
+fn qualifier_reranks_with(
+    q: &PlaceQualifier,
+    hits: &mut [NominatimHit],
+    areas_of: impl Fn(&str) -> Vec<QualifierArea> + Copy,
+) -> bool {
+    let fits = |h: &NominatimHit| {
+        !matches!(
+            q.fit_with(h.lat, h.lng, &h.label, areas_of),
+            QualifierFit::Outside { .. }
+        )
+    };
+    match hits.first() {
+        None => return false,
+        Some(h) if fits(h) => return true,
+        Some(_) => {}
+    }
+    match hits.iter().position(fits) {
+        Some(i) => {
+            hits[..=i].rotate_right(1);
+            true
+        }
+        None => false,
+    }
+}
+
+/// The candidate that answers a qualified query when no candidate lies inside
+/// the qualifier: a search for the feature alone, held to the qualifier's box,
+/// that finds something named like it; else the qualifier's own place, which
+/// the confidence block marks as not the feature asked for.
+fn qualifier_pick(
+    q: &PlaceQualifier,
+    area: &QualifierArea,
+    in_box: Vec<NominatimHit>,
+) -> (NominatimHit, bool) {
+    let named_like = |h: &NominatimHit| {
+        query_label_overlap(&q.head, &format!("{} {}", h.label, h.alt_names))
+            .is_some_and(|o| o >= QUERY_LABEL_OVERLAP_FLOOR)
+            && area.holds(h.lat, h.lng)
+    };
+    if let Some(h) = in_box.into_iter().find(named_like) {
+        return (h, true);
+    }
+    let fallback = NominatimHit {
+        lat: area.lat,
+        lng: area.lng,
+        label: area.label.clone(),
+        // The box is the gazetteer's, and a row written from this hit would
+        // name the geocoder as its source.
+        bbox: None,
+        osm_type: String::new(),
+        osm_id: String::new(),
+        class_: if area.kind == "town" {
+            "place".into()
+        } else {
+            "boundary".into()
+        },
+        type_: area.kind.into(),
+        importance: 0.0,
+        alt_names: String::new(),
+        polygon_geojson: None,
+    };
+    (fallback, false)
+}
+
+/// The sentence a locate answer carries when the query named a place and the
+/// answer is not inside it, or is that place itself because the feature was
+/// not found there.
+fn qualifier_caution(q: &PlaceQualifier, reason: &str, label: &str) -> Option<String> {
+    let qual = q.parts.first()?;
+    match reason {
+        "named_feature_not_found_in_qualifier" => Some(format!(
+            "\"{}\" was not found in or near {qual}. This answer is {label}, the place the query names, not \"{}\". Give coordinates, or another name for the feature.",
+            q.head, q.head
+        )),
+        "answer_outside_query_qualifier" => Some(format!(
+            "The query names {qual}, and this answer ({label}) lies outside it. Do not use it as \"{}\" in {qual}.",
+            q.head
+        )),
+        _ => None,
     }
 }
 
@@ -90458,7 +91099,11 @@ fn polygon_source_static(s: &str) -> Option<&'static str> {
 /// 19: a wide feature matches only as a whole word: "Gobind Sagar" (a
 ///     reservoir in Himachal Pradesh) began with "gobi" and resolved to the
 ///     Gobi desert in Mongolia. Generation-18 rows may hold that answer.
-const LOCATE_RESOLVER_VERSION: u32 = 19;
+/// 20: a query that names a place ("..., Cuttack") is answered inside it, or by
+///     that place with a caution, and is never high confidence outside it.
+///     "Central Rice Research Institute, Cuttack" resolved to a rice institute
+///     in the Philippines at high confidence; generation-19 rows hold that.
+const LOCATE_RESOLVER_VERSION: u32 = 20;
 
 /// 30 d TTL, place-name → centroid is stable. Nominatim's caching
 /// policy explicitly allows long retention. Override via
@@ -91110,6 +91755,16 @@ fn photon_class_prior(osm_key: &str) -> f64 {
 /// Importance is synthesised from `osm_key` because Photon does not expose
 /// Nominatim's `importance` field directly.
 async fn photon_lookup_candidates(q: &str, limit: usize) -> Result<Vec<NominatimHit>, String> {
+    photon_lookup_candidates_in(q, limit, None).await
+}
+
+/// [`photon_lookup_candidates`] held to a box, (min_lat, max_lat, min_lng,
+/// max_lng), which Photon takes as `bbox=minLon,minLat,maxLon,maxLat`.
+async fn photon_lookup_candidates_in(
+    q: &str,
+    limit: usize,
+    within: Option<(f64, f64, f64, f64)>,
+) -> Result<Vec<NominatimHit>, String> {
     let base =
         std::env::var("EMEM_PHOTON_BASE").unwrap_or_else(|_| "https://photon.komoot.io".into());
     let limit = limit.clamp(1, 10);
@@ -91117,8 +91772,11 @@ async fn photon_lookup_candidates(q: &str, limit: usize) -> Result<Vec<Nominatim
     if q_trim.is_empty() {
         return Err("photon: query empty".into());
     }
+    let bbox_param = within
+        .map(|(s, n, w, e)| format!("&bbox={w:.5},{s:.5},{e:.5},{n:.5}"))
+        .unwrap_or_default();
     let url = format!(
-        "{}/api/?q={}&limit={}",
+        "{}/api/?q={}&limit={}{bbox_param}",
         base.trim_end_matches('/'),
         urlencoding(q_trim),
         limit
@@ -92417,7 +93075,8 @@ fn latency_percentile(p: f64) -> Option<f64> {
 //     ∂u/∂t = D∇²u → fundamental Gaussian decay kernel
 //     Q(τ, t_obs) = exp(-((τ - t_obs)/σ)²) with σ ≈ slot_duration.
 //   - Fast / wave + seasonal (raw S2 NDVI, daily SAR): one full Sentinel-2
-//     revisit cycle (~5 d) repeats; Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)).
+//     revisit cycle (~5 d); Q = 0.5 + 0.5·cos(2π·min(Δt, T/2)/T), which
+//     falls to its floor 0 at T/2 and stays there.
 //   - Ultra-fast / advection (hourly weather, vehicle counts): linear
 //     decay over a few hours, Q = max(0, 1 - Δt/horizon).
 //
@@ -92500,6 +93159,18 @@ struct TemporalRouteReq {
     limit: Option<usize>,
 }
 
+/// The Fast kernel's formula as served. One string, so `quality_kernel` and
+/// the `/v1/temporal_route` math note cannot state two different rules.
+const FAST_WAVE_FORMULA: &str = "Q = 0.5 + 0.5·cos(2π·min(Δt, T/2)/T); non-increasing in Δt, floor 0 from Δt = T/2; ∂²u/∂t² = c²∇²u with T ≈ Sentinel-2 revisit";
+
+/// The Fast kernel: a half cosine over the first half period, then the floor.
+/// Never larger at an older age than at a younger one.
+fn fast_wave_quality(dt: f64, period: f64) -> f64 {
+    let half = period / 2.0;
+    let phase = 2.0 * std::f64::consts::PI * dt.abs().min(half) / period;
+    (0.5 + 0.5 * phase.cos()).clamp(0.0, 1.0)
+}
+
 /// Quality kernel families. Maps directly to the PDE class associated
 /// with each Tempo bucket. Kept in this file because the math is the
 /// protocol-level contract, the band registry just declares the
@@ -92538,17 +93209,15 @@ fn quality_kernel(tempo: emem_core::tslot::Tempo, dt_s: f64) -> (f64, &'static s
         }
         // Fast (daily): wave + seasonal. Sentinel-2 5-day revisit ≈
         // T_seasonal here. Half-cosine gives exactly 1.0 at Δt=0,
-        // 0.5 at Δt=T/4, 0 at Δt=T/2.
+        // 0.5 at Δt=T/4, 0 at Δt=T/2, and stays at the floor 0 after
+        // that. The cosine alone climbs back to 1 at Δt=T, which scored a
+        // reading one revisit old as fresh.
         Tempo::Fast => {
             let period = (Tempo::Fast.slot_seconds() as f64) * 5.0; // ≈ S2 revisit
-            let phase = 2.0 * std::f64::consts::PI * dt / period;
-            let q = (0.5 + 0.5 * phase.cos()).clamp(0.0, 1.0);
-            // Hard cutoff once we're past one full period.
-            let q = if dt > period { 0.0 } else { q };
             (
-                q,
+                fast_wave_quality(dt, period),
                 "wave_seasonal",
-                "Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)); ∂²u/∂t² = c²∇²u with T ≈ Sentinel-2 revisit",
+                FAST_WAVE_FORMULA,
             )
         }
         // Ultra-fast (hourly): advection. After ~6 h, the value is moot.
@@ -92561,6 +93230,149 @@ fn quality_kernel(tempo: emem_core::tslot::Tempo, dt_s: f64) -> (f64, &'static s
                 "Q = max(0, 1 - Δt/horizon); ∂u/∂t + v·∇u = 0 with horizon ≈ 6 slots",
             )
         }
+    }
+}
+
+/// One reading in a recall answer: (band, tslot, signed_at).
+type ReadingKey = (String, u64, String);
+
+/// Whether each band's newest reading in a recall is still current. Current
+/// is the rule that decides a refresh: one slot of the band's tempo has not
+/// passed since the reading was signed or last re-checked upstream (see
+/// [`primary_answers_latest`]). A dated recall asks for a past reading, so it
+/// is not judged; nor is a static band.
+fn newest_reading_currency<'a>(
+    facts: impl Iterator<Item = &'a emem_fact::Fact>,
+    dated: bool,
+) -> std::collections::HashMap<ReadingKey, bool> {
+    let mut newest: std::collections::HashMap<&str, &emem_fact::PrimaryFact> = Default::default();
+    if dated {
+        return Default::default();
+    }
+    for f in facts {
+        if let emem_fact::Fact::Primary(p) = f {
+            if band_tempo_for_key(&p.band).is_none_or(|t| t.slot_seconds() == 0) {
+                continue;
+            }
+            let e = newest.entry(p.band.as_str()).or_insert(p);
+            if p.tslot > e.tslot || (p.tslot == e.tslot && p.signed_at > e.signed_at) {
+                *e = p;
+            }
+        }
+    }
+    newest
+        .into_values()
+        .map(|p| {
+            (
+                (p.band.clone(), p.tslot, p.signed_at.clone()),
+                primary_answers_latest(p),
+            )
+        })
+        .collect()
+}
+
+/// "3 d 2 h", "47 min": an age a person reads at a glance.
+fn age_words(secs: i64) -> String {
+    let s = secs.max(0);
+    match s {
+        0..=5_399 => format!("{} min", (s + 30) / 60),
+        5_400..=172_799 => format!("{} h", (s + 1_800) / 3_600),
+        _ => {
+            let (d, h) = (s / 86_400, (s % 86_400 + 1_800) / 3_600);
+            if h == 0 {
+                format!("{d} d")
+            } else {
+                format!("{d} d {h} h")
+            }
+        }
+    }
+}
+
+/// Every reading's age, on every recall, and for each band's newest reading
+/// whether it is current. `current_by_band` names the newest reading held,
+/// which can be days old: a recall of a cell with a three-day-old met.no
+/// forecast served it as the current reading with no age on it. Advisory and
+/// outside the receipt, like `freshness`.
+fn attach_reading_age(
+    v: &mut JsonValue,
+    currency: &std::collections::HashMap<ReadingKey, bool>,
+    cell: &str,
+) {
+    let now = now_unix_s();
+    let mut stale: Vec<JsonValue> = Vec::new();
+    let Some(facts) = v.get_mut("facts").and_then(JsonValue::as_array_mut) else {
+        return;
+    };
+    for f in facts.iter_mut() {
+        let Some(m) = f.as_object_mut() else {
+            continue;
+        };
+        if m.get("kind").and_then(JsonValue::as_str) == Some("absence") {
+            continue;
+        }
+        let (Some(band), Some(tslot), Some(signed_at)) = (
+            m.get("band")
+                .and_then(JsonValue::as_str)
+                .map(str::to_string),
+            m.get("tslot").and_then(JsonValue::as_u64),
+            m.get("signed_at")
+                .and_then(JsonValue::as_str)
+                .map(str::to_string),
+        ) else {
+            continue;
+        };
+        let slot_s = band_tempo_for_key(&band).map_or(0, |t| t.slot_seconds() as i64);
+        let observed = m
+            .get("observed_at")
+            .and_then(JsonValue::as_str)
+            .and_then(rfc3339_to_unix_secs);
+        let (at, basis) = match observed {
+            Some(t) => (Some(t), "observed_at"),
+            None if tslot > 0 && slot_s > 0 => (Some(tslot as i64 * slot_s), "slot_start"),
+            None => (rfc3339_to_unix_secs(&signed_at), "signed_at"),
+        };
+        let Some(at) = at else {
+            continue;
+        };
+        let age = (now - at).max(0);
+        m.insert("age_s".into(), json!(age));
+        m.insert("age_basis".into(), json!(basis));
+        let Some(current) = currency.get(&(band.clone(), tslot, signed_at.clone())) else {
+            continue;
+        };
+        m.insert("current".into(), json!(current));
+        if !current {
+            stale.push(json!({
+                "band": band,
+                "fact_cid": m.get("fact_cid").cloned().unwrap_or(JsonValue::Null),
+                "observed_at": iso8601_utc(at.max(0) as u64),
+                "age_s": age,
+                "signed_at": signed_at,
+                "slot_s": slot_s,
+                "refresh": {"cell": cell, "bands": [band]},
+            }));
+        }
+    }
+    if stale.is_empty() {
+        return;
+    }
+    let named: Vec<String> = stale
+        .iter()
+        .map(|s| {
+            format!(
+                "{} ({} old)",
+                s["band"].as_str().unwrap_or(""),
+                age_words(s["age_s"].as_i64().unwrap_or(0))
+            )
+        })
+        .collect();
+    let note = format!(
+        "Not current: {}. current_by_band names the newest reading held here, and these are older than one slot of their band's tempo since they were read. Recall the cell with these bands named to read them again (each entry's `refresh` is that request).",
+        named.join(", ")
+    );
+    if let Some(map) = v.as_object_mut() {
+        map.insert("not_current".into(), JsonValue::Array(stale));
+        map.insert("not_current_note".into(), json!(note));
     }
 }
 
@@ -92664,6 +93476,134 @@ fn attach_recall_freshness(value: &mut JsonValue) {
 mod recall_freshness_tests {
     use super::*;
 
+    fn weather_fact(s: &AppState, hours_ago: i64) -> emem_fact::Fact {
+        let at = now_unix_s() - hours_ago * 3_600;
+        let at = at - at.rem_euclid(3_600);
+        emem_fact::Fact::Primary(emem_fact::PrimaryFact {
+            cell: "defi.zb4d2.zb62d.ganO".into(),
+            band: "weather.temperature_2m".into(),
+            tslot: (at / 3_600) as u64,
+            value: ciborium::Value::Float(24.5),
+            unit: Some("degC".into()),
+            confidence: 0.9,
+            uncertainty: None,
+            sources: vec![emem_fact::Source {
+                scheme: "met_no".into(),
+                id: "https://api.met.no/weatherapi/locationforecast/2.0/compact".into(),
+                cid: None,
+                hash: None,
+                captured_at: Some(iso8601_utc(at as u64)),
+                url: None,
+            }],
+            derivation: emem_fact::Derivation {
+                fn_key: "met_no_locationforecast_compact@1".into(),
+                args: None,
+            },
+            privacy_class: "public".into(),
+            schema_cid: emem_fact::SchemaCid::new(s.manifests.schema_cid.as_str()),
+            signer: s.identity.pubkey,
+            signed_at: iso8601_utc((at + 600) as u64),
+            served_via: None,
+        })
+    }
+
+    fn as_recall_json(facts: &[emem_fact::Fact]) -> JsonValue {
+        let mut v = json!({"facts": facts, "current_by_band": {}});
+        for f in v["facts"].as_array_mut().unwrap() {
+            let obs = f["sources"][0]["captured_at"].clone();
+            f["observed_at"] = obs;
+        }
+        v
+    }
+
+    /// A three-day-old forecast was served as the current reading with no age
+    /// on it. Every reading now carries its age, and an old newest reading
+    /// says it is not current and how to read it again.
+    #[test]
+    fn an_old_forecast_says_its_age_and_that_it_is_not_current() {
+        let s = crate::tests::test_app_state();
+        let facts = vec![weather_fact(&s, 72)];
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        let f = &v["facts"][0];
+        let age = f["age_s"].as_i64().unwrap();
+        assert!((72 * 3_600..74 * 3_600).contains(&age), "{f}");
+        assert_eq!(f["age_basis"], "observed_at");
+        assert_eq!(f["current"], false);
+        assert_eq!(v["not_current"][0]["band"], "weather.temperature_2m");
+        assert_eq!(
+            v["not_current"][0]["refresh"]["bands"][0],
+            "weather.temperature_2m"
+        );
+        let note = v["not_current_note"].as_str().unwrap();
+        assert!(note.contains("weather.temperature_2m (3 d"), "{note}");
+
+        // This hour's reading is current and says so, with no note.
+        let fresh = vec![weather_fact(&s, 72), weather_fact(&s, 0)];
+        let mut v = as_recall_json(&fresh);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(fresh.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert!(
+            v["facts"][0].get("current").is_none(),
+            "only the newest is judged"
+        );
+        assert_eq!(v["facts"][1]["current"], true);
+        assert!(v.get("not_current").is_none());
+
+        // A dated recall asked for the past: ages, no judgement.
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), true),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert!(v["facts"][0]["age_s"].as_i64().is_some());
+        assert!(v["facts"][0].get("current").is_none());
+        assert!(v.get("not_current").is_none());
+    }
+
+    /// A dated read of June 2025 PM2.5, signed this minute, was the only
+    /// reading at the cell; an undated recall took it as the newest and said
+    /// it was current. It is not the latest answer, so the recall reads the
+    /// newest, and a reading of this hour signed now still is.
+    #[test]
+    fn a_past_reading_signed_today_is_not_the_latest() {
+        let s = crate::tests::test_app_state();
+        let mut old = weather_fact(&s, 550 * 24);
+        if let emem_fact::Fact::Primary(p) = &mut old {
+            p.signed_at = iso8601_utc(now_unix_s() as u64);
+            assert!(!primary_answers_latest(p), "a 2025 slot signed today");
+        }
+        let facts = vec![old];
+        let mut v = as_recall_json(&facts);
+        attach_reading_age(
+            &mut v,
+            &newest_reading_currency(facts.iter(), false),
+            "defi.zb4d2.zb62d.ganO",
+        );
+        assert_eq!(v["facts"][0]["current"], false, "{v}");
+        assert!(v["not_current_note"].as_str().unwrap().contains("550 d"));
+
+        if let emem_fact::Fact::Primary(p) = &weather_fact(&s, 0) {
+            assert!(primary_answers_latest(p), "this hour, signed now");
+        }
+    }
+
+    #[test]
+    fn ages_read_at_a_glance() {
+        assert_eq!(age_words(47 * 60), "47 min");
+        assert_eq!(age_words(5 * 3_600), "5 h");
+        assert_eq!(age_words(72 * 3_600 + 2 * 3_600), "3 d 2 h");
+        assert_eq!(age_words(4 * 86_400), "4 d");
+    }
+
     #[test]
     fn freshness_is_advisory_and_safe() {
         // Unknown band → skipped (no freshness, no panic).
@@ -92678,6 +93618,42 @@ mod recall_freshness_tests {
         let mut scalar = json!(42);
         attach_recall_freshness(&mut scalar);
         assert_eq!(scalar, json!(42));
+    }
+
+    /// An older reading never scores fresher than a younger one, under any
+    /// tempo. The Fast kernel's cosine rose back to 1 at one revisit, so a
+    /// reading five days old scored as fresh as a new one.
+    #[test]
+    fn quality_never_rises_with_age() {
+        use emem_core::tslot::Tempo;
+        for tempo in [
+            Tempo::Static,
+            Tempo::Slow,
+            Tempo::Medium,
+            Tempo::Composite16Day,
+            Tempo::Composite8Day,
+            Tempo::Fast,
+            Tempo::UltraFast,
+        ] {
+            let (q0, _, _) = quality_kernel(tempo, 0.0);
+            assert_eq!(q0, 1.0, "{tempo:?} at age 0");
+            // Ten seconds apart over three years, then far past every horizon.
+            let mut last = q0;
+            let mut dt = 0.0_f64;
+            while dt < 3.0 * 366.0 * 86_400.0 {
+                let (q, _, _) = quality_kernel(tempo, dt);
+                assert!((0.0..=1.0).contains(&q), "{tempo:?} at {dt} s: {q}");
+                assert!(q <= last, "{tempo:?} rose from {last} to {q} at {dt} s");
+                last = q;
+                dt += if dt < 30.0 * 86_400.0 { 10.0 } else { 3_600.0 };
+            }
+        }
+        // The Fast values that did not change: 1 at 0, 0.5 at T/4, 0 at T/2.
+        let t = Tempo::Fast.slot_seconds() as f64 * 5.0;
+        assert!((quality_kernel(Tempo::Fast, t / 4.0).0 - 0.5).abs() < 1e-12);
+        assert!(quality_kernel(Tempo::Fast, t / 2.0).0.abs() < 1e-12);
+        assert_eq!(quality_kernel(Tempo::Fast, t).0, 0.0, "one revisit old");
+        assert_eq!(quality_kernel(Tempo::Fast, 0.9 * t).0, 0.0);
     }
 
     #[test]
@@ -93002,7 +93978,7 @@ async fn temporal_route_inner(
                 "static":           "Q = 1 (no decay)",
                 "slow_ar1":         "Q = max(0, 1 - Δt/T_slot); annual cadence; T_slot = 1 year",
                 "heat_gaussian":    "Q = exp(-(Δt/σ)²); ∂u/∂t = D∇²u; σ = monthly slot",
-                "wave_seasonal":    "Q = max(0, 0.5 + 0.5·cos(2π·Δt/T)); ∂²u/∂t² = c²∇²u; T ≈ Sentinel-2 revisit",
+                "wave_seasonal":    FAST_WAVE_FORMULA,
                 "advection_linear": "Q = max(0, 1 - Δt/horizon); ∂u/∂t + v·∇u = 0; horizon ≈ 6 slots",
             },
             "reference": "Physics-informed PDE operators per band class, one Temporal Dynamics Module per class.",
@@ -94231,6 +95207,20 @@ mod s2_surface_class {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_the_configured_token_is_answered() {
+        let t = "50e082e4ee34deb36205e12d53ae478bfedd6c569a7daca1ce62b1142b712219";
+        let want = format!("muse-challenge={t}");
+        assert_eq!(muse_challenge_body(Some(t), t), Some(want.clone()));
+        assert_eq!(
+            muse_challenge_body(Some(format!(" {want}\n").as_str()), t),
+            Some(want)
+        );
+        assert_eq!(muse_challenge_body(Some(t), "0000"), None);
+        assert_eq!(muse_challenge_body(Some(""), ""), None);
+        assert_eq!(muse_challenge_body(None, t), None);
+    }
+
     /// Only the host of a referrer is logged: a path or query from another site can name its visitor.
     #[test]
     fn referer_host_keeps_only_the_host() {
@@ -102389,6 +103379,85 @@ mod tests {
         assert_eq!(v["level"], "weak", "{v}");
     }
 
+    /// A browser asking for /privacy, /terms, /security, /support or /spec
+    /// reaches a docs page the book holds; a caller that asks for Markdown
+    /// gets the source, word for word.
+    #[test]
+    fn policy_pages_give_a_person_html_and_an_agent_markdown() {
+        let browser = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+        for (route, md, md_url, page) in POLICY_PAGES {
+            let mut h = HeaderMap::new();
+            h.insert(ACCEPT, HeaderValue::from_static(browser));
+            let r = markdown_or_docs_page(&h, md, md_url, page);
+            assert_eq!(r.status(), StatusCode::FOUND, "{route}");
+            assert_eq!(r.headers()[axum::http::header::LOCATION], page, "{route}");
+            assert_eq!(r.headers()[axum::http::header::VARY], "accept", "{route}");
+            let rel = page.strip_prefix("/docs/").unwrap();
+            assert!(
+                DOCS_BOOK.get_file(rel).is_some(),
+                "{route} sends a person to {page}, which the book does not hold"
+            );
+            h.insert(ACCEPT, HeaderValue::from_static("text/markdown"));
+            let r = markdown_or_docs_page(&h, md, md_url, page);
+            assert_eq!(r.status(), StatusCode::OK, "{route}");
+            assert!(
+                r.headers()[CONTENT_TYPE]
+                    .to_str()
+                    .unwrap()
+                    .starts_with("text/markdown"),
+                "{route}"
+            );
+        }
+        // The policy chapters include the root files, so the page and the
+        // Markdown cannot say different things.
+        for (chapter, root) in [
+            ("policies/privacy.md", "PRIVACY.md"),
+            ("policies/terms.md", "TERMS.md"),
+            ("policies/security.md", "SECURITY.md"),
+            ("policies/support.md", "SUPPORT.md"),
+        ] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../docs")
+                .join(chapter);
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert_eq!(
+                text.trim(),
+                format!("{{{{#include ../../{root}}}}}"),
+                "{chapter}"
+            );
+        }
+    }
+
+    /// A bbox array read in the wrong order lands in the wrong place without
+    /// an error. Read latitude first, [75.60, 30.74, 75.61, 30.75] (near
+    /// Ludhiana) is a box at 75.6 N; read in GeoJSON order it is Ludhiana.
+    /// What cannot be a [w, s, e, n] box is refused, not read another way.
+    #[test]
+    fn a_bbox_array_is_read_west_south_east_north_and_range_checked() {
+        let b = bbox_wsen(&[75.60, 30.74, 75.61, 30.75]).unwrap();
+        assert_eq!(b, (30.74, 30.75, 75.60, 75.61));
+        let c = &bbox_read_as_json(b)["centre"];
+        assert!((c["lat"].as_f64().unwrap() - 30.745).abs() < 1e-9, "{c}");
+        assert!((c["lng"].as_f64().unwrap() - 75.605).abs() < 1e-9, "{c}");
+        // Latitude first with a longitude past 90: refused, not read.
+        let e = bbox_wsen(&[30.74, 95.60, 30.75, 95.61]).unwrap_err();
+        assert!(
+            e.contains("south = 95.6") && e.contains("west, south, east, north"),
+            "{e}"
+        );
+        assert!(
+            bbox_wsen(&[75.61, 30.74, 75.60, 30.75]).is_err(),
+            "west > east"
+        );
+        assert!(bbox_wsen(&[75.6, 30.7, 75.61]).is_err());
+        assert!(bbox_wsen(&[f64::NAN, 30.7, 75.61, 30.8]).is_err());
+        // The EUDR and field-signal plots read the same array the same way.
+        let plot = extract_plot_geometry(&json!({"bbox": [75.60, 30.74, 75.61, 30.75]})).unwrap();
+        assert_eq!(plot.0, (30.74, 30.75, 75.60, 75.61));
+        assert!(extract_plot_geometry(&json!({"bbox": [30.74, 95.6, 30.75, 95.61]})).is_err());
+        assert!(extract_plot_geometry(&json!({"bbox": [75.61, 30.74, 75.60, 30.75]})).is_err());
+    }
+
     #[test]
     fn a_diagonal_plot_is_measured_by_its_polygon_not_its_bbox() {
         // A 0.39 ha strip laid corner to corner across a 4 ha box.
@@ -105519,7 +106588,7 @@ mod tests {
             let fact = Fact::Primary(PrimaryFact {
                 cell: cell.clone(),
                 band: "indices.ndvi".into(),
-                tslot: 20000,
+                tslot: today,
                 value: ciborium::Value::Float(v),
                 unit: None,
                 confidence: 0.95,
@@ -105539,8 +106608,8 @@ mod tests {
                 privacy_class: "public".into(),
                 schema_cid: emem_fact::SchemaCid::new(s.manifests.schema_cid.as_str()),
                 signer: s.identity.pubkey,
-                // Signed now: warm means within the band's slot, and a
-                // reading older than that is re-checked upstream.
+                // Today's slot, signed now: warm means signed within the
+                // band's slot, of a slot a read of the newest could give.
                 signed_at: chrono_iso8601_utc(),
                 served_via: None,
             });
@@ -105799,6 +106868,184 @@ mod tests {
             alt_names: String::new(),
             polygon_geojson: None,
         }
+    }
+
+    /// Photon's candidates for "Central Rice Research Institute, Cuttack" on
+    /// 2026-12-03: none in Cuttack, and the first was answered at high
+    /// confidence with no call for disambiguation.
+    fn cuttack_query_candidates() -> Vec<NominatimHit> {
+        let mut hits = vec![
+            photon_hit(
+                "Philippine Rice Research Institute Central Experiment Station (research_institute), Muñoz, Nueva Ecija, Philippines",
+                "amenity",
+                15.6711241,
+                120.8964258,
+            ),
+            photon_hit(
+                "Philippine Rice Research Institute (research), Muñoz, Nueva Ecija, Philippines",
+                "office",
+                15.669915,
+                120.8899766,
+            ),
+            photon_hit("IRRI (research), Delhi, India", "office", 28.6265531, 77.1608205),
+        ];
+        hits[0].importance = 1.08;
+        hits
+    }
+
+    #[test]
+    fn a_place_qualifier_is_read_from_a_comma_or_a_known_trailing_name() {
+        let q = PlaceQualifier::parse("Central Rice Research Institute, Cuttack").unwrap();
+        assert_eq!(q.head, "Central Rice Research Institute");
+        assert_eq!(q.parts, vec!["Cuttack".to_string()]);
+        let q = PlaceQualifier::parse("National Rice Research Institute, Cuttack, Odisha").unwrap();
+        assert_eq!(q.parts, vec!["Cuttack".to_string(), "Odisha".to_string()]);
+        assert!(q.explicit);
+        let q = PlaceQualifier::parse("Central Rice Research Institute Cuttack").unwrap();
+        assert_eq!(q.head, "Central Rice Research Institute");
+        assert_eq!(q.parts, vec!["Cuttack".to_string()]);
+        assert!(
+            !q.explicit,
+            "a trailing name never sends the answer to that place"
+        );
+        for bare in [
+            "Mount Fuji",
+            "Pune",
+            "New York City",
+            "28.61, 77.21",
+            ", Cuttack",
+            "Gulf of Guinea",
+            "Bank of India",
+            "Trinidad and Tobago",
+        ] {
+            assert!(PlaceQualifier::parse(bare).is_none(), "{bare}");
+        }
+    }
+
+    /// The gazetteer is compiled in, so this reads no network.
+    #[test]
+    fn the_gazetteer_places_a_qualifier_and_refuses_an_abbreviation() {
+        let cuttack = qualifier_areas("Cuttack");
+        assert!(!cuttack.is_empty(), "Cuttack is in the gazetteer");
+        assert!(
+            cuttack.iter().any(|a| a.holds(20.4625, 85.8830)),
+            "{cuttack:?}"
+        );
+        assert!(!cuttack.iter().any(|a| a.holds(15.6711, 120.8964)));
+        assert_eq!(cuttack[0].kind, "town", "the city leads: {cuttack:?}");
+        assert!(qualifier_areas("ME").is_empty(), "Maine or Montenegro");
+        assert!(qualifier_areas("IN").is_empty(), "Indiana or India");
+        let germany = qualifier_areas("Germany");
+        assert!(germany.iter().any(|a| a.holds(48.137, 11.575)), "Munich");
+    }
+
+    #[test]
+    fn an_answer_outside_the_named_place_is_never_confident() {
+        let q = PlaceQualifier::parse("Central Rice Research Institute, Cuttack").unwrap();
+        let hits = cuttack_query_candidates();
+        // Before: high confidence, no disambiguation, on a fit check that
+        // counted four of five query words in the label.
+        let (high, _) = locate_confidence_checked(
+            "photon",
+            hits[0].importance,
+            false,
+            false,
+            hits.len(),
+            Some("Central Rice Research Institute, Cuttack"),
+            &hits[0].label,
+            "",
+            "amenity",
+        );
+        assert!(high, "the word-fit check alone still passes it");
+        // After: the qualifier places the answer outside Cuttack.
+        assert_eq!(
+            q.fit(hits[0].lat, hits[0].lng, &hits[0].label),
+            QualifierFit::Outside {
+                qualifier: "Cuttack".into()
+            }
+        );
+        let caution =
+            qualifier_caution(&q, "answer_outside_query_qualifier", &hits[0].label).unwrap();
+        assert!(
+            caution.contains("Cuttack") && caution.contains("outside"),
+            "{caution}"
+        );
+
+        // No candidate is in Cuttack, so the order stays and the caller learns
+        // that none fits.
+        let mut reranked = hits.clone();
+        assert!(!qualifier_reranks(&q, &mut reranked));
+        // A candidate inside Cuttack leads when there is one.
+        let mut with_cuttack = hits.clone();
+        with_cuttack.push(photon_hit(
+            "ICAR-National Rice Research Institute (research_institute), Cuttack, Odisha, India",
+            "amenity",
+            20.4510,
+            85.9310,
+        ));
+        assert!(qualifier_reranks(&q, &mut with_cuttack));
+        assert!(with_cuttack[0].label.contains("Cuttack"));
+
+        // A label in another script is judged by where it lies.
+        let dubai = PlaceQualifier::parse("Palm Jumeirah, Dubai").unwrap();
+        assert_eq!(
+            dubai.fit(25.1002, 55.1185, "نخلة الجميرة (island), دبي"),
+            QualifierFit::Inside
+        );
+        // An abbreviation the gazetteer cannot judge leaves the answer alone.
+        let portland = PlaceQualifier::parse("Portland, ME").unwrap();
+        assert_eq!(
+            portland.fit(43.66, -70.26, "Portland (city), Maine, United States"),
+            QualifierFit::Unknown
+        );
+    }
+
+    #[test]
+    fn a_feature_not_found_in_its_place_answers_the_place_and_says_so() {
+        let q = PlaceQualifier::parse("National Rice Research Institute, Cuttack").unwrap();
+        let (qual, area) = q.first_area().expect("Cuttack is known");
+        assert_eq!(qual, "Cuttack");
+        let (box_s, box_n, box_w, box_e) = area.search_box();
+        assert!(box_s < 20.46 && box_n > 20.46 && box_w < 85.88 && box_e > 85.88);
+
+        // Nothing named like it in the box: the place answers, marked.
+        let unrelated = vec![photon_hit(
+            "Cuttack Railway Station (station), Cuttack, Odisha, India",
+            "railway",
+            20.4686,
+            85.8986,
+        )];
+        let (hit, found) = qualifier_pick(&q, &area, unrelated);
+        assert!(!found);
+        assert!(
+            haversine_km(hit.lat, hit.lng, 20.4625, 85.8830) < 30.0,
+            "{}",
+            hit.label
+        );
+        assert!(
+            hit.bbox.is_none(),
+            "the gazetteer box is not the geocoder's"
+        );
+        let (high, reason) = locate_confidence("qualifier_area", 0.0, false, false, 1);
+        assert!(!high);
+        let caution = qualifier_caution(&q, reason, &hit.label).unwrap();
+        assert!(
+            caution.contains("was not found in or near Cuttack"),
+            "{caution}"
+        );
+
+        // Something named like it in the box: that answers.
+        let named = vec![photon_hit(
+            "ICAR-National Rice Research Institute (research_institute), Cuttack, Odisha, India",
+            "amenity",
+            20.4510,
+            85.9310,
+        )];
+        let (hit, found) = qualifier_pick(&q, &area, named);
+        assert!(found);
+        assert!(hit
+            .label
+            .starts_with("ICAR-National Rice Research Institute"));
     }
 
     /// Photon's five candidates for "Aurangabad, Maharashtra" on 2026-11-05.
@@ -111592,6 +112839,35 @@ mod tests {
         );
         assert_eq!(hourly_target_unix(None, now), now);
         assert_eq!(hourly_target_unix(Some(10_000_000), now), now);
+    }
+
+    /// NASA POWER is daily. A dated recall of 2025-06-01 (day 20240) reads
+    /// that day; it read five days before now whatever the date asked, and
+    /// signed that reading.
+    #[test]
+    fn a_dated_power_read_targets_the_day_asked() {
+        let now = 1_794_000_000;
+        let day = |t: i64| t.div_euclid(86_400);
+        let asked = DateBound {
+            tslot: 20_240,
+            exact: true,
+        };
+        assert_eq!(power_target_unix(Some(asked), now).map(day), Some(20_240));
+        let as_of = DateBound {
+            tslot: 20_240,
+            exact: false,
+        };
+        assert_eq!(power_target_unix(Some(as_of), now).map(day), Some(20_240));
+        // An as-of bound newer than POWER has published reads its newest day.
+        let today = DateBound {
+            tslot: day(now) as u64,
+            exact: false,
+        };
+        assert_eq!(
+            power_target_unix(Some(today), now).map(day),
+            Some(day(now - 5 * 86_400))
+        );
+        assert_eq!(power_target_unix(None, now), None);
     }
 
     /// A dated Sentinel-1 read took the newest pass of a window around the

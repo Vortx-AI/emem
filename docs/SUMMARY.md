@@ -84,3 +84,10 @@
 
 - [Operating](./operators/operating.md)
 - [Deprecations](./operators/deprecations.md)
+
+# Policies
+
+- [Privacy policy](./policies/privacy.md)
+- [Terms of service](./policies/terms.md)
+- [Security policy](./policies/security.md)
+- [Support](./policies/support.md)

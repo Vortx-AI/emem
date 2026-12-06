@@ -8,6 +8,7 @@
     "url": "https://vortx.ai"
   },
   "homepage": "https://emem.dev",
+  "documentationUrl": "https://emem.dev/docs/accounts.html",
   "repository": "https://github.com/Vortx-AI/emem",
   "license": "Apache-2.0",
   "keywords": [
@@ -18,6 +19,8 @@
     "content-addressed",
     "agent-memory"
   ],
-  "icon": "icon.png",
-  "privacyPolicyUrl": "https://emem.dev/privacy"
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://emem.dev/privacy",
+  "supportUrl": "https://emem.dev/support",
+  "termsOfServiceUrl": "https://emem.dev/terms"
 }

@@ -8,7 +8,7 @@ description: Fetches a native-resolution raster field over an area from emem, or
 | | |
 |---|---|
 | Use it when | The user needs a grid of pixel values over an area, at one date or at several dates. |
-| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. No key for the MCP tools; a REST call needs an API key. For the hash check, a BLAKE3 tool that you already trust. |
+| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. For the hash check, a BLAKE3 tool that you already trust. |
 | You get | A grid artifact with its BLAKE3 name (`artifact_cid`), a signed derivation record, a receipt, and an `emem:raster:` or `emem:cube:` token. |
 | Calls | `POST /v1/band_raster`, `/v1/band_composite`, `/v1/band_cube`, then `/v1/raster/resolve` or `/v1/cube/resolve` to check a token, and `GET /v1/artifacts/{cid}` for the bytes. |
 
