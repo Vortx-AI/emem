@@ -8770,8 +8770,7 @@ async fn serve_example_gemini() -> Response {
             "ed25519",
             "content-addressed",
             "earth-observation",
-            "satellite",
-            "no-api-key"
+            "satellite"
         ],
         "mcpServers": {
             "emem": {

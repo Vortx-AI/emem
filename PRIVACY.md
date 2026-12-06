@@ -11,7 +11,7 @@ and are out of scope.
 
 ## Tl;dr
 
-- **No accounts. No keys.** L0 and L1 read endpoints are anonymous.
+- **The hosted node needs an account.** Every MCP endpoint on https://emem.dev needs a signed-in emem account; a node you run from this repository has no accounts and its L0 and L1 reads are anonymous. What the hosted node stores for an account is described at https://emem.dev/privacy.
 - **This responder stores what your agent writes to it, and by default that storage is public.** The memory verbs (`emem_memory_create` and friends) persist the full file text indefinitely, world-readable by any caller. Writing with `kind: "vault"` seals the entry against other callers, though not against us: the key derives from this responder's own identity, so the operator can read vault plaintext. Sealed or not, it is permanent, and deletion unpublishes rather than erases. See [Agent-written memory](#agent-written-memory).
 - We do not sell or share user data with third parties for advertising.
 - We log every request server-side (path, GET query string, status, duration, user-agent, blake3-hashed truncated IP), retained 30 days. **We run no third-party analytics at all** and set no cookies. See §"No third-party analytics" below, which tells you how to check that rather than asking you to take it.
