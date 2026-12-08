@@ -33999,8 +33999,12 @@ async fn mcp_jsonrpc_inner(
         "tasks/list" => {
             mcp_tasks_reap(now_unix_ms());
             let map = mcp_tasks_lock();
-            let tasks: Vec<JsonValue> =
-                map.iter().map(|(id, slot)| task_object(id, slot)).collect();
+            let mut ids: Vec<&String> = map.keys().collect();
+            ids.sort();
+            let tasks: Vec<JsonValue> = ids
+                .into_iter()
+                .filter_map(|id| map.get(id).map(|slot| task_object(id, slot)))
+                .collect();
             Ok(json!({ "tasks": tasks }))
         }
         "tasks/cancel" => {
@@ -45291,6 +45295,18 @@ struct InferenceRow {
     nick: Option<String>,
 }
 
+/// Page order of an inferences read. `newest` is a HashMap, so every field
+/// that tells two rows apart must be a key here: the page is cut at `limit`
+/// and the receipt signs the cells and cids of that page.
+fn inference_row_order(a: &InferenceRow, b: &InferenceRow) -> std::cmp::Ordering {
+    a.distance_m
+        .cmp(&b.distance_m)
+        .then_with(|| b.signed_at.cmp(&a.signed_at))
+        .then_with(|| a.fn_key.cmp(&b.fn_key))
+        .then_with(|| a.attester.cmp(&b.attester))
+        .then_with(|| a.cell.cmp(&b.cell))
+}
+
 struct InferenceScan {
     admitted: Vec<InferenceRow>,
     /// `(attester, tier, rows)`, most rows first.
@@ -45587,13 +45603,7 @@ fn inferences_scan_sync(
             excluded.entry(attester).or_insert((tier, 0)).1 += 1;
         }
     }
-    admitted.sort_by(|a, b| {
-        a.distance_m
-            .cmp(&b.distance_m)
-            .then_with(|| b.signed_at.cmp(&a.signed_at))
-            .then_with(|| a.fn_key.cmp(&b.fn_key))
-            .then_with(|| a.attester.cmp(&b.attester))
-    });
+    admitted.sort_by(inference_row_order);
     let excluded_total = excluded.values().map(|(_, n)| n).sum();
     let mut excluded: Vec<(String, crate::enlistment::Tier, usize)> =
         excluded.into_iter().map(|(k, (t, n))| (k, t, n)).collect();
@@ -69689,7 +69699,8 @@ async fn build_coverage_map_svg(s: &AppState) -> (String, usize, u64) {
     // Bin into 1° × 1° cells for the map render. Each bin gets a count
     // that drives the colour saturation. 360 columns × 180 rows = 64,800
     // bins, comfortably under SVG element budgets.
-    let mut by_bin: std::collections::HashMap<(i32, i32), u64> = std::collections::HashMap::new();
+    // Ordered so the rects, and so the SVG bytes, are the same on every call.
+    let mut by_bin: std::collections::BTreeMap<(i32, i32), u64> = std::collections::BTreeMap::new();
     for (k, _) in &entries {
         if let Ok(info) = emem_codec::latlng_from_cell64(&k.cell) {
             let bin_lat = info.lat_deg.floor() as i32;
@@ -73989,7 +74000,8 @@ fn dispatch_algorithms(
         let Some(expr) = alg.evaluation.as_ref() else {
             continue;
         };
-        let referenced: std::collections::HashSet<String> =
+        // Ordered: it sets the order of the `input_fact_cids` array below.
+        let referenced: std::collections::BTreeSet<String> =
             expr.referenced_bands().into_iter().collect();
         // Named inputs map: only the bands the AST actually referenced,
         // with their snapshot values. Lets an agent reproduce `value` by
@@ -94507,7 +94519,7 @@ async fn agent_stats_endpoint() -> Json<JsonValue> {
                 .iter()
                 .map(|(k, c)| (*k, c.requests, c.errors, c.last_seen_unix_s))
                 .collect();
-            v.sort_by_key(|(_, requests, _, _)| std::cmp::Reverse(*requests));
+            v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
             v.into_iter()
                 .map(|(k, r, e, t)| {
                     json!({
@@ -94524,7 +94536,7 @@ async fn agent_stats_endpoint() -> Json<JsonValue> {
                 .iter()
                 .map(|(k, c)| (k.clone(), c.calls, c.errors, c.total_dur_ms))
                 .collect();
-            v.sort_by_key(|(_, calls, _, _)| std::cmp::Reverse(*calls));
+            v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             v.into_iter()
                 .map(|(k, c, e, d)| {
                     json!({
@@ -114916,6 +114928,31 @@ mod tests {
             cell: Some(cell.into()),
             ..Default::default()
         }
+    }
+
+    /// Two rows that tie on distance, second, recipe and key differ only by
+    /// cell. The HashMap they come out of has no order, so both input orders
+    /// must sort the same way, or two calls sign different pages.
+    #[test]
+    fn inference_rows_tied_but_for_cell_sort_the_same_both_ways() {
+        let row = |cell: &str| InferenceRow {
+            cell: cell.into(),
+            distance_m: 1200,
+            fn_key: "ndvi.mean".into(),
+            signed_at: "2026-12-08T10:00:00Z".into(),
+            attester: "a".repeat(52),
+            token: format!("emem:fact:{cell}:x"),
+            tier: crate::enlistment::Tier::T1Keyed,
+            nick: None,
+        };
+        let cells = |mut v: Vec<InferenceRow>| {
+            v.sort_by(inference_row_order);
+            v.into_iter().map(|r| r.cell).collect::<Vec<_>>()
+        };
+        let ab = cells(vec![row("cellA"), row("cellB")]);
+        let ba = cells(vec![row("cellB"), row("cellA")]);
+        assert_eq!(ab, vec!["cellA".to_string(), "cellB".to_string()]);
+        assert_eq!(ab, ba);
     }
 
     /// The trust policy is the point of the route. Two keys conclude at one
