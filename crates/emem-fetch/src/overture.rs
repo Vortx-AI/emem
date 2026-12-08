@@ -1100,87 +1100,8 @@ impl OvertureClient {
             return Ok(None);
         }
 
-        // Ranking (first non-empty tier wins):
-        //   1. Subtype-pinned + exact name match.
-        //   2. Exact name match (no subtype pin) — highest admin
-        //      level wins, with smallest-bbox tie-break.
-        //   3. Subtype-pinned containment (no name match).
-        //   4. Partial name match — smallest containing polygon.
-        //   5. No constraint — smallest containing polygon.
-        let pref = preferred_subtype.unwrap_or("");
-        let exact: Vec<&DivisionMatch> = candidates
-            .iter()
-            .filter(|m| {
-                !normalized_hint.is_empty() && normalize_division_name(&m.name) == normalized_hint
-            })
-            .collect();
-        let exact_subtype_pinned: Vec<&DivisionMatch> = exact
-            .iter()
-            .copied()
-            .filter(|m| !pref.is_empty() && m.subtype.eq_ignore_ascii_case(pref))
-            .collect();
-        let subtype_pinned: Vec<&DivisionMatch> = candidates
-            .iter()
-            .filter(|m| !pref.is_empty() && m.subtype.eq_ignore_ascii_case(pref))
-            .collect();
-        let partial: Vec<&DivisionMatch> =
-            candidates.iter().filter(|m| m.name_matched_hint).collect();
-
-        let chosen = if !exact_subtype_pinned.is_empty() {
-            // The "I know exactly what I want" path: locate cascade
-            // told us this is e.g. a country-tier query and we
-            // found a country-subtype row whose primary name matches.
-            // Take the largest bbox among them (a country split
-            // across multiple rows uses the row that covers most of
-            // the territory).
-            *exact_subtype_pinned
-                .iter()
-                .max_by(|a, b| {
-                    a.bbox_area_km_sq
-                        .partial_cmp(&b.bbox_area_km_sq)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .expect("non-empty exact_subtype_pinned")
-        } else if !exact.is_empty() {
-            *exact
-                .iter()
-                .max_by(|a, b| {
-                    division_subtype_rank(&a.subtype)
-                        .cmp(&division_subtype_rank(&b.subtype))
-                        .then_with(|| {
-                            a.bbox_area_km_sq
-                                .partial_cmp(&b.bbox_area_km_sq)
-                                .unwrap_or(std::cmp::Ordering::Equal)
-                        })
-                })
-                .expect("non-empty exact")
-        } else if !subtype_pinned.is_empty() {
-            *subtype_pinned
-                .iter()
-                .min_by(|a, b| {
-                    a.bbox_area_km_sq
-                        .partial_cmp(&b.bbox_area_km_sq)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .expect("non-empty subtype_pinned")
-        } else if !partial.is_empty() {
-            *partial
-                .iter()
-                .min_by(|a, b| {
-                    a.bbox_area_km_sq
-                        .partial_cmp(&b.bbox_area_km_sq)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .expect("non-empty partial")
-        } else {
-            candidates
-                .iter()
-                .min_by(|a, b| {
-                    a.bbox_area_km_sq
-                        .partial_cmp(&b.bbox_area_km_sq)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .expect("non-empty candidates")
+        let Some(chosen) = choose_division(&candidates, &normalized_hint, preferred_subtype) else {
+            return Ok(None);
         };
         let result = chosen.clone();
         self.persist_division_lookup(&cache_key, &Some(result.clone()));
@@ -2015,6 +1936,56 @@ pub struct DivisionMatch {
     /// prefers name-matched polygons; the area tie-break only fires
     /// when no name matched.
     pub name_matched_hint: bool,
+}
+
+/// Pick one division from the candidates of a point lookup. The first
+/// non-empty tier wins:
+///   1. Subtype-pinned + exact name match: largest bbox (a country split
+///      across rows uses the row that covers most of the territory).
+///   2. Exact name match: highest admin level, then largest bbox.
+///   3. Subtype-pinned containment: smallest bbox.
+///   4. Partial name match: smallest bbox.
+///   5. No constraint: smallest bbox.
+///
+/// Candidates arrive in `buffer_unordered` order and the winner is
+/// persisted, so every tier ends in a total order: area by `total_cmp`, then
+/// subtype rank (broader in the largest-first tiers, finer in the
+/// smallest-first tiers), then the GERS id.
+fn choose_division<'a>(
+    candidates: &'a [DivisionMatch],
+    normalized_hint: &str,
+    preferred_subtype: Option<&str>,
+) -> Option<&'a DivisionMatch> {
+    use std::cmp::Ordering;
+    let rank = |m: &DivisionMatch| division_subtype_rank(&m.subtype);
+    let largest_first = |a: &&DivisionMatch, b: &&DivisionMatch| -> Ordering {
+        b.bbox_area_km_sq
+            .total_cmp(&a.bbox_area_km_sq)
+            .then_with(|| rank(b).cmp(&rank(a)))
+            .then_with(|| a.id.cmp(&b.id))
+    };
+    let broadest_first = |a: &&DivisionMatch, b: &&DivisionMatch| -> Ordering {
+        rank(b).cmp(&rank(a)).then_with(|| largest_first(a, b))
+    };
+    let smallest_first = |a: &&DivisionMatch, b: &&DivisionMatch| -> Ordering {
+        a.bbox_area_km_sq
+            .total_cmp(&b.bbox_area_km_sq)
+            .then_with(|| rank(a).cmp(&rank(b)))
+            .then_with(|| a.id.cmp(&b.id))
+    };
+    let pref = preferred_subtype.unwrap_or("");
+    let exact = |m: &&DivisionMatch| {
+        !normalized_hint.is_empty() && normalize_division_name(&m.name) == normalized_hint
+    };
+    let pinned = |m: &&DivisionMatch| !pref.is_empty() && m.subtype.eq_ignore_ascii_case(pref);
+    let all = || candidates.iter();
+    all()
+        .filter(|m| exact(m) && pinned(m))
+        .min_by(largest_first)
+        .or_else(|| all().filter(exact).min_by(broadest_first))
+        .or_else(|| all().filter(pinned).min_by(smallest_first))
+        .or_else(|| all().filter(|m| m.name_matched_hint).min_by(smallest_first))
+        .or_else(|| all().min_by(smallest_first))
 }
 
 /// Admin-level rank for the division-resolver's exact-match tie-break.
@@ -2861,6 +2832,79 @@ fn clip_segment_to_bbox(
 
 #[cfg(test)]
 mod tests {
+
+    fn division(id: &str, subtype: &str, area: f64) -> DivisionMatch {
+        DivisionMatch {
+            id: id.into(),
+            name: "Springfield".into(),
+            names_common: Default::default(),
+            subtype: subtype.into(),
+            country: "US".into(),
+            geometry: serde_json::Value::Null,
+            bbox: (0.0, 1.0, 0.0, 1.0),
+            bbox_area_km_sq: area,
+            name_matched_hint: true,
+        }
+    }
+
+    /// Candidates come from buffer_unordered and the winner is persisted, so
+    /// two candidates with an identical bbox must give one winner in either
+    /// input order, in every tier.
+    #[test]
+    fn division_tie_has_one_winner_in_both_input_orders() {
+        let cases: [(&str, Option<&str>, [DivisionMatch; 2]); 4] = [
+            (
+                "springfield",
+                Some("locality"),
+                [
+                    division("b", "locality", 50.0),
+                    division("a", "locality", 50.0),
+                ],
+            ),
+            (
+                "springfield",
+                None,
+                [division("b", "county", 50.0), division("a", "county", 50.0)],
+            ),
+            (
+                "",
+                Some("locality"),
+                [
+                    division("b", "locality", 50.0),
+                    division("a", "locality", 50.0),
+                ],
+            ),
+            (
+                "",
+                None,
+                [
+                    division("b", "locality", 50.0),
+                    division("a", "locality", 50.0),
+                ],
+            ),
+        ];
+        for (hint, pref, pair) in cases {
+            let fwd = vec![pair[0].clone(), pair[1].clone()];
+            let rev = vec![pair[1].clone(), pair[0].clone()];
+            let w1 = choose_division(&fwd, hint, pref).map(|m| m.id.clone());
+            let w2 = choose_division(&rev, hint, pref).map(|m| m.id.clone());
+            assert_eq!(w1.as_deref(), Some("a"), "hint {hint:?} pref {pref:?}");
+            assert_eq!(w1, w2, "hint {hint:?} pref {pref:?}");
+        }
+        let fwd = vec![
+            division("b", "county", 50.0),
+            division("a", "locality", 50.0),
+        ];
+        let rev = vec![fwd[1].clone(), fwd[0].clone()];
+        assert_eq!(
+            choose_division(&fwd, "", None).map(|m| m.id.as_str()),
+            Some("a")
+        );
+        assert_eq!(
+            choose_division(&rev, "", None).map(|m| m.id.as_str()),
+            Some("a")
+        );
+    }
 
     /// What the buildings parquet actually declares for height, by name and
     /// arrow type.
