@@ -308,7 +308,7 @@ digest in the refusal.
 | Memory file delete | MCP `emem_memory_delete` | `{path, attester}`. A `path` that ends with `/` deletes each file below it ([rules](#reading-superseding-and-deleting)). | removes the path and writes a tombstone; the blob and the history stay |
 | Memory list by kind | MCP `emem_memory_list_by_kind` | `{kind, prefix?, limit?}`. `limit` is 256 by default, 2048 at most. | typed listing, newest `signed_at` first |
 | Memory file search | `POST /v1/memory/search` | `{q, k?, mode?, kind?, path_prefix?, attester_pubkey_b32?, include_superseded?}`. The server also takes `query` or `question` for `q`. `k` is 10 by default and 100 at most; a larger `k` gives 100 hits. | ranked hits + snippets. Superseded notes stay out unless `include_superseded` is true. |
-| Row audit path | `GET /v1/tree/<file_cid>?row=` (MCP `emem_tree`) | path + query | one row's leaf and its path to the root a `pointer.v1` or `directory.v1` note signs ([details](#tokenised-files-ememtree)) |
+| Row audit path | `GET /v1/tree/<file_cid>?row=` (MCP `emem_tree`) | path + query | one row's leaf and its path to the root a `pointer.v1`, `pointer.v2` or `directory.v1` note signs ([details](#tokenised-files-ememtree)) |
 | Path over your rows | `POST /v1/tree/path` | `{index, leaves}` or `{index, chunks}` | the same path and root, with no note read |
 | Memory event stream | `GET /v1/memory/sse?path_prefix=&kind=&attester=` | query string | `text/event-stream` of writes |
 | Multi-attester contradictions | `POST /v1/memory_contradictions` | `{cell_prefix?, band?, window_unix_s?, min_severity?, include_same_attester_sources?, limit?, resume_after?}`. The server also takes `cell` or `cell64` for `cell_prefix`. | severity-scored disagreements |
@@ -945,7 +945,7 @@ source and compare them with the row.
 | HTTP | `details.code` | Cause |
 |---|---|---|
 | 404 | `cid_not_found` | This responder holds no note with that `file_cid`. |
-| 422 | `not_a_tree` | The note kind is not `pointer.v1` or `directory.v1`. |
+| 422 | `not_a_tree` | The note kind is not `pointer.v1`, `pointer.v2` or `directory.v1`. |
 | 422 | `no_rows` | The note kind is right, but no table row parses. |
 | 409 | `root_mismatch` | The `root:` of the note is not the root of its rows, or the note has no `root:` line. The response gives both roots and no path. |
 | 404 | `row_not_found` | No row has that index or label. The response gives the row count. |
@@ -967,6 +967,77 @@ field is optional. A missing `url`, an empty `url` and `·` give the same
 leaf. On 7 November 2026, all three gave one `leaf_b32`, and an
 uppercase hash got a 400. This route reads no signed note. Its root
 proves nothing until you compare it with a root that an author signed.
+
+### pointer.v2: large files, typed units, a table by hash
+
+A `pointer.v2` note names a large file (a COG, an array, model weights)
+by an RFC 6962 Merkle root over typed units. The rows are in a JSONL
+table that the note commits to by its BLAKE3, so the note stays small
+and one tree takes up to 1,048,576 rows. pointer.v1 is unchanged: its
+rows, its leaf and every root already published still verify.
+
+Front matter, one `key: value` per line:
+
+| key | value |
+|---|---|
+| `emem` | `pointer.v2` |
+| `source` | https url of the file, or `·` |
+| `bytes` | the file size |
+| `blake3` | base32 BLAKE3 of the whole file, or `sealed` when salted |
+| `media_type` | IANA type, optional |
+| `kind` | `raster`, `array`, `model`, `pointcloud`, `tiles` or `bytes` |
+| `leaf` | `v2` |
+| `units` | the row count |
+| `root` | base32 root over the leaves |
+| `table` | https url of the JSONL table, or `·` when the table is a fenced `jsonl` block in the note |
+| `table_blake3` | base32 BLAKE3 of the table bytes |
+| `salted` | `false` or `true` |
+| `provenance_class` | one of the recall classes, or `synthetic`, optional |
+| `digital_source_type`, `license`, `attribution`, `parents`, `model` | optional, stored as written |
+| `rights` | `open`, `attribution_required`, `display_only` or `no_store`, optional |
+| `metadata_unit` | the row of the STAC item unit (kind `metadata`), optional |
+| `sealed_metadata_blake3` | needed when `salted: true` |
+
+Each table line is one object with the keys `i` (the line number),
+`kind` (`header`, `chunk`, `gap`, `index` or `metadata`), `offset`,
+`length`, `blake3` (base32 of the unit bytes) and `meta` (an object).
+Meta keys are free: emem reads `provenance_class`, `band`, `datetime`,
+`bbox`, `proj_bbox`, `proj_code`, `level`, `row`, `col` and `window`,
+and binds any other key (for example `part` or `at`) as written.
+
+```
+leaf = blake3(0x00 || kind u8 || u64_be offset || u64_be length || blake3(unit) || blake3(JCS(meta)) [|| salt])
+node = blake3(0x01 || left || right); an odd node moves up (the RFC 6962 tree)
+kind: 1 header, 2 chunk, 3 gap, 4 index, 5 metadata; 6 is reserved
+```
+
+`JCS` is RFC 8785: keys in UTF-16 order, no spaces, numbers as
+ECMAScript prints them (`751160.0` is written `751160`).
+
+**On write**, the responder reads the table (from the note, or from the
+`table:` url under the same egress rules as `POST /v1/range_hash`, at
+most 64 MiB) and refuses the note when the table does not hash to
+`table_blake3` (409 `table_mismatch`), when the row count is not
+`units`, or when the rows do not fold to `root` (409 `root_mismatch`).
+A salted note publishes no table (`table: ·`, `blake3: sealed`, no
+`jsonl` block), so only its front matter is checked.
+
+**On read**, `GET /v1/tree/<file_cid>?row=<i>` answers
+`leaf_version: 2`, `index`, `tree_size`, the `row` object, `leaf_b32`,
+`path_b32` (the RFC 6962 sibling list, no side bits) and `root_b32`.
+Verify with the RFC 9162 walk: `fn = index`, `sn = tree_size - 1`,
+`r = leaf`; for each `p`: if `fn` is odd or `fn == sn`, then
+`r = blake3(0x01 || p || r)` and shift `fn` and `sn` right while `fn`
+is even and not 0; else `r = blake3(0x01 || r || p)`; then shift both
+right once. Accept when `sn` is 0 and `r` is the note's `root:`. This
+is the same walk the transparency log uses. A class of `model_output`
+or `synthetic` comes back with a `caution`. A salted note answers 422
+`sealed_table`.
+
+The fixed test vector is in
+`crates/emem-api-rest/src/testdata/pointer.v2.md` (7 rows, table
+BLAKE3 `giuw5nc35pevy7l5nonusszos77b3l2q3dd2txusoseci3o2dkla`, root
+`2madg57lmq3rzfhudo342yqglho5q35bkcwunwkcpprwd54ta67q`).
 
 ## Time filters on reads (bi-temporal)
 

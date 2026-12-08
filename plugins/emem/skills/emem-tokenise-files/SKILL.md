@@ -248,7 +248,33 @@ The two `404` rows came back from live calls on 7 November 2026. The
 | 404 | `cid_not_found` | The responder holds no note with this `file_cid`. | Check the `file_cid`. Use the value from the create result. |
 | 404 | `row_not_found` | No row has this number or label. The error gives `rows`. | Use a number below `rows`, or an exact label. |
 | 409 | `root_mismatch` | The rows of the note do not fold to its `root:`. | Write the table again by the rules of step 3. Check its root with `POST /v1/tree/path` before you publish. |
-| 422 | `not_a_tree` or `no_rows` | The note is not pointer.v1 or directory.v1, or no table row parsed. | Start the note with the front matter of step 3, with `emem: pointer.v1`, and write each row as step 3 says. |
+| 422 | `not_a_tree` or `no_rows` | The note is not pointer.v1, pointer.v2 or directory.v1, or no table row parsed. | Start the note with the front matter of step 3, with `emem: pointer.v1`, and write each row as step 3 says. |
+
+## Large files: pointer.v2
+
+For a file with many units (a COG, an array, weights), write a
+`pointer.v2` note instead. The rows go in a JSONL table that the note
+names by `table:` (an https url, or `·` with the table as one fenced
+`jsonl` block in the note) and `table_blake3:`. Each row is
+`{"i", "kind", "offset", "length", "blake3", "meta"}`, and `kind` is
+`header`, `chunk`, `gap`, `index` or `metadata`. Any `meta` key (for
+example `part` or `at`) is bound into the leaf as written.
+
+```
+leaf = blake3(0x00 || kind u8 || u64_be(offset) || u64_be(length) || blake3(unit) || blake3(JCS(meta)))
+node = blake3(0x01 || left || right)       the RFC 6962 tree
+kind: 1 header, 2 chunk, 3 gap, 4 index, 5 metadata
+```
+
+The responder checks the table and the root when you write the note:
+409 `table_mismatch` when the table bytes do not hash to
+`table_blake3:`, 409 `root_mismatch` when the rows do not fold to
+`root:`, 422 for a bad field. `GET /v1/tree/<file_cid>?row=<i>` then
+gives `leaf_b32`, `path_b32`, `index`, `tree_size` and `root_b32`.
+Check the path with the RFC 9162 walk over `index` and `tree_size`.
+The full field list, the walk and a fixed test vector are in
+[docs/memory.md](https://emem.dev/docs/memory.html), section
+"pointer.v2".
 
 ## The hash rules
 

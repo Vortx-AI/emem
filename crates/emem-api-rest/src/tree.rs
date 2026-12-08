@@ -260,6 +260,15 @@ pub(crate) fn parse_note(text: &str) -> Result<NoteTree, TreeError> {
     })
 }
 
+pub(crate) fn refusal(
+    status: StatusCode,
+    wire: &str,
+    message: String,
+    extra: JsonValue,
+) -> ApiError {
+    bad(status, ErrorCode::InvalidArgument, wire, message, extra)
+}
+
 fn bad(
     status: StatusCode,
     code: ErrorCode,
@@ -325,13 +334,18 @@ pub(crate) async fn get_tree(
             )
         })?;
     let text = String::from_utf8_lossy(&blob);
+    if crate::pointer_v2::is_v2(&blob) {
+        return crate::pointer_v2::serve(&s, &file_cid, &text, q.get("row"))
+            .await
+            .map(Json);
+    }
     let tree = parse_note(&text).map_err(|e| match e {
         TreeError::NotATree(kind) => bad(
             StatusCode::UNPROCESSABLE_ENTITY,
             ErrorCode::InvalidArgument,
             "not_a_tree",
-            format!("note kind {kind:?} carries no Merkle table this route reads; pointer.v1 and directory.v1 do (a chained feed is a hash chain, not a tree)"),
-            json!({ "kind": kind, "supported": ["pointer.v1", "directory.v1"] }),
+            format!("note kind {kind:?} carries no Merkle table this route reads; pointer.v1, pointer.v2 and directory.v1 do (a chained feed is a hash chain, not a tree)"),
+            json!({ "kind": kind, "supported": ["pointer.v1", "pointer.v2", "directory.v1"] }),
         ),
         TreeError::NoRows => bad(
             StatusCode::UNPROCESSABLE_ENTITY,
