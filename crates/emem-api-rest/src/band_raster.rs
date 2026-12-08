@@ -1889,8 +1889,10 @@ async fn embedding_raster(req: BandRasterReq, s: &AppState) -> Result<JsonValue,
 
     // Fan out encoder recalls in bounded-concurrency chunks so a cold field
     // doesn't open hundreds of upstream range reads at once.
-    let mut vectors: std::collections::HashMap<(u32, u32), (Vec<f32>, String)> =
-        std::collections::HashMap::new();
+    // Ordered by (row, col): the anchor cids below become the signed
+    // derivative's parents and the receipt's cited list, in this order.
+    let mut vectors: std::collections::BTreeMap<(u32, u32), (Vec<f32>, String)> =
+        std::collections::BTreeMap::new();
     for chunk in points.chunks(16) {
         let futs = chunk.iter().map(|(row, col, cell)| {
             let band = band.clone();
