@@ -60479,22 +60479,25 @@ async fn materialize_sentinel1_vv_at(
         .ok_or_else(|| "stac item missing vv asset".to_string())?;
     // MPC asset URLs are Azure Blob HTTPS. Append the anonymous SAS
     // token as a query string so range reads authenticate.
-    let sas = emem_fetch::stac::mpc_sas_token(&cli, "sentinel-1-rtc")
-        .await
-        .map_err(|e| format!("mpc sas: {e}"))?;
-    let sep = if vv_url_raw.contains('?') { '&' } else { '?' };
-    let vv_url = format!("{vv_url_raw}{sep}{sas}");
     let epsg = item
         .epsg
         .ok_or_else(|| "stac item missing proj:epsg".to_string())?;
-    let prof = emem_fetch::cog::open_profile(&cli, &vv_url)
-        .await
-        .map_err(|e| format!("open vv COG: {e}"))?;
     let utm = emem_fetch::proj::latlng_to_utm_with_epsg(lat, lng, epsg)
         .ok_or_else(|| format!("epsg {epsg} not a UTM code"))?;
-    let vv_lin = emem_fetch::cog::sample_pixel(&cli, &vv_url, &prof, utm.easting, utm.northing)
-        .await
-        .map_err(|e| format!("sample vv: {e}"))?;
+    let cli = &cli;
+    let vv_raw = vv_url_raw.as_str();
+    let vv_lin = emem_fetch::stac::with_mpc_sas(cli, "sentinel-1-rtc", |sas| async move {
+        let sep = if vv_raw.contains('?') { '&' } else { '?' };
+        let vv_url = format!("{vv_raw}{sep}{sas}");
+        let prof = emem_fetch::cog::open_profile(cli, &vv_url)
+            .await
+            .map_err(|e| format!("open vv COG: {e}"))?;
+        emem_fetch::cog::sample_pixel(cli, &vv_url, &prof, utm.easting, utm.northing)
+            .await
+            .map_err(|e| format!("sample vv: {e}"))
+    })
+    .await
+    .map_err(|e| format!("mpc sas: {e}"))?;
     if !vv_lin.is_finite() || vv_lin <= 0.0 {
         return Err(format!(
             "vv non-positive {vv_lin} (likely water mask or nodata)"

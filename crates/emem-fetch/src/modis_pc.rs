@@ -219,25 +219,27 @@ pub async fn read_point(
     y: f64,
 ) -> Result<PixelRead, String> {
     let container = blob_container(href).ok_or_else(|| format!("not an Azure blob url: {href}"))?;
-    let token = crate::stac::mpc_sas_token(client, &container).await?;
-    let sep = if href.contains('?') { '&' } else { '?' };
-    let url = format!("{href}{sep}{token}");
     let name = href.rsplit('/').next().unwrap_or(href);
-    let profile = crate::cog::open_profile(client, &url)
-        .await
-        .map_err(|e| format!("open {name}: {e}"))?;
-    let (col, row) = pixel_of(tile.0, tile.1, profile.width, x, y);
-    // The centre of that pixel in the COG's own frame, so the read cannot
-    // land in a neighbour.
-    let (ulx, uly) = profile.pixel_to_world(col, row);
-    let (cx, cy) = (
-        ulx + profile.pixel_scale.0 / 2.0,
-        uly - profile.pixel_scale.1 / 2.0,
-    );
-    let raw = crate::cog::sample_pixel(client, &url, &profile, cx, cy)
-        .await
-        .map_err(|e| format!("read {name}: {e}"))?;
-    Ok(PixelRead { raw, col, row })
+    crate::stac::with_mpc_sas(client, &container, |token| async move {
+        let sep = if href.contains('?') { '&' } else { '?' };
+        let url = format!("{href}{sep}{token}");
+        let profile = crate::cog::open_profile(client, &url)
+            .await
+            .map_err(|e| format!("open {name}: {e}"))?;
+        let (col, row) = pixel_of(tile.0, tile.1, profile.width, x, y);
+        // The centre of that pixel in the COG's own frame, so the read cannot
+        // land in a neighbour.
+        let (ulx, uly) = profile.pixel_to_world(col, row);
+        let (cx, cy) = (
+            ulx + profile.pixel_scale.0 / 2.0,
+            uly - profile.pixel_scale.1 / 2.0,
+        );
+        let raw = crate::cog::sample_pixel(client, &url, &profile, cx, cy)
+            .await
+            .map_err(|e| format!("read {name}: {e}"))?;
+        Ok(PixelRead { raw, col, row })
+    })
+    .await
 }
 
 #[cfg(test)]

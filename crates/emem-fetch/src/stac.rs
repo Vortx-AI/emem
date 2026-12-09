@@ -890,6 +890,48 @@ pub async fn mpc_sas_token(client: &Client, collection: &str) -> Result<String, 
     Err(last_err)
 }
 
+/// Drop the cached token for `collection` if it is still `token`. Azure can
+/// refuse a token before the expiry it was issued with (revocation, clock
+/// skew); without this the refused token was served until its cache
+/// lifetime ran out and every read in between failed.
+pub fn mpc_sas_forget(collection: &str, token: &str) {
+    if let Ok(mut guard) = SAS_CACHE.lock() {
+        guard.retain(|(c, cached)| !(c == collection && cached.token == token));
+    }
+}
+
+/// Did a blob read fail because Azure refused the SAS token? The COG reader
+/// reports a refused range as `status 403 Forbidden for range ...`.
+pub fn is_sas_refusal(err: &str) -> bool {
+    err.contains("status 403") || err.contains("status 401")
+}
+
+/// Run `read` with the collection's SAS token. When Azure refuses that
+/// token, forget it, fetch a fresh one and run `read` once more. A second
+/// refusal is returned as an error that says so: the caller must not treat
+/// it as an empty read.
+pub async fn with_mpc_sas<T, F, Fut>(
+    client: &Client,
+    collection: &str,
+    read: F,
+) -> Result<T, String>
+where
+    F: Fn(String) -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    let token = mpc_sas_token(client, collection).await?;
+    match read(token.clone()).await {
+        Err(e) if is_sas_refusal(&e) => {
+            mpc_sas_forget(collection, &token);
+            let fresh = mpc_sas_token(client, collection).await?;
+            read(fresh).await.map_err(|e2| {
+                format!("mpc sas refused twice for {collection} (token refreshed once): {e2}")
+            })
+        }
+        other => other,
+    }
+}
+
 /// Parse an HTTP `Retry-After` header value. Supports the integer-seconds
 /// form (RFC 9110 §10.2.3 delta-seconds); the HTTP-date form is silently
 /// ignored (returns `None`) so the caller falls back to exponential
@@ -961,6 +1003,44 @@ fn days_from_civil(y: i32, m: u32, d: u32) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A token Azure refuses must leave the cache, and the read must not be
+    /// retried with the same refused token.
+    #[tokio::test]
+    async fn a_refused_sas_token_is_forgotten_not_served_again() {
+        let coll = "emem-test-refused-sas";
+        SAS_CACHE.lock().unwrap().push((
+            coll.to_string(),
+            CachedSas {
+                token: "se=old".into(),
+                fetched_at: Instant::now(),
+                valid_for: Duration::from_secs(3600),
+            },
+        ));
+        let seen = std::sync::Mutex::new(Vec::<String>::new());
+        let cli = Client::new();
+        let r: Result<(), String> = with_mpc_sas(&cli, coll, |tok| {
+            seen.lock().unwrap().push(tok);
+            async { Err("status 403 Forbidden for range 0-1 on x".to_string()) }
+        })
+        .await;
+        assert!(r.is_err());
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.first().map(String::as_str), Some("se=old"));
+        assert!(seen.iter().skip(1).all(|t| t != "se=old"), "{seen:?}");
+        let cached = SAS_CACHE.lock().unwrap();
+        assert!(
+            !cached.iter().any(|(c, s)| c == coll && s.token == "se=old"),
+            "refused token still cached"
+        );
+    }
+
+    #[test]
+    fn only_auth_refusals_count_as_sas_refusals() {
+        assert!(is_sas_refusal("status 403 Forbidden for range 0-9 on u"));
+        assert!(!is_sas_refusal("status 404 Not Found for range 0-9 on u"));
+        assert!(!is_sas_refusal("HTTP 503 after 2s"));
+    }
 
     #[test]
     fn the_crs_is_read_from_either_projection_extension() {

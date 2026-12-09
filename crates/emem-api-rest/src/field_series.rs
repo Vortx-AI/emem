@@ -3723,6 +3723,14 @@ pub async fn field_series(req: FieldSeriesReq, s: &AppState) -> Result<JsonValue
 /// Sentinel-1 indices: VV or VH backscatter in dB, or VH minus VV in dB.
 const RADAR_INDICES: [&str; 3] = ["vv", "vh", "vh_vv"];
 const RADAR_FN_KEY: &str = "s1_rtc_series@1";
+/// A scene read Planetary Computer refused even after a fresh token: an
+/// access failure, not a missing pass. Excluding it would look like a gap in
+/// the data.
+pub(crate) fn scene_read_is_refusal(err: &str) -> bool {
+    emem_fetch::stac::is_sas_refusal(err)
+        || err.contains("refused twice")
+        || err.contains("status 429")
+}
 
 /// Speckle on a uniform area is gamma-distributed at 4.4 looks, and exceeds
 /// 4.12 times its median once in 10,000 pixels (+6.15 dB). A pixel past that
@@ -4080,21 +4088,50 @@ async fn radar_series(
             excluded.push(json!({"date": date, "scene": it.id, "reason": format!("scene is in EPSG {:?}, the series lattice in {epsg}", it.epsg)}));
             continue;
         }
+        // The token is taken per scene, not once for the run: a long series
+        // outlives a token, and a refused token is refreshed once.
         let read = |k: &'static str| {
-            let url = asset(it, k).map(|u| signed(&u));
+            let raw = asset(it, k);
             let cli = &cli;
             async move {
-                let url = url?;
-                let p = emem_fetch::cog::open_profile(cli, &url).await.ok()?;
-                emem_fetch::cog::sample_window(cli, &url, &p, utm_c.easting, utm_c.northing, w, h)
+                let raw = raw.ok_or_else(|| format!("no {k} asset"))?;
+                let raw = raw.as_str();
+                emem_fetch::stac::with_mpc_sas(cli, "sentinel-1-rtc", |sas| async move {
+                    let sep = if raw.contains('?') { '&' } else { '?' };
+                    let url = format!("{raw}{sep}{sas}");
+                    let p = emem_fetch::cog::open_profile(cli, &url)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    emem_fetch::cog::sample_window(
+                        cli,
+                        &url,
+                        &p,
+                        utm_c.easting,
+                        utm_c.northing,
+                        w,
+                        h,
+                    )
                     .await
-                    .ok()
+                    .map_err(|e| e.to_string())
+                })
+                .await
             }
         };
         let (vv, vh) = futures_util::future::join(read("vv"), read("vh")).await;
-        let (Some(vv), Some(vh)) = (vv, vh) else {
-            excluded.push(json!({"date": date, "scene": it.id, "reason": "unreadable: a polarisation could not be read on this lattice"}));
-            continue;
+        let (vv, vh) = match (vv, vh) {
+            (Ok(vv), Ok(vh)) => (vv, vh),
+            (vv, vh) => {
+                let errs: Vec<String> = [vv.err(), vh.err()].into_iter().flatten().collect();
+                if let Some(e) = errs.iter().find(|e| scene_read_is_refusal(e)) {
+                    return Err(upstream_error(format!(
+                        "planetary computer refused the read of {} ({date}): {e}; \
+                         the series stops here rather than skip the pass",
+                        it.id
+                    )));
+                }
+                excluded.push(json!({"date": date, "scene": it.id, "reason": "unreadable: a polarisation could not be read on this lattice"}));
+                continue;
+            }
         };
         let scene = RadarScene {
             index: &index_key,
@@ -4870,6 +4907,18 @@ async fn field_series_areas(req: FieldSeriesReq, s: &AppState) -> Result<JsonVal
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_access_refusal_stops_the_series_but_a_bad_scene_does_not() {
+        assert!(scene_read_is_refusal(
+            "transport: status 403 Forbidden for range 0-9 on u"
+        ));
+        assert!(scene_read_is_refusal(
+            "transport: status 429 Too Many Requests for range 0-9 on u"
+        ));
+        assert!(!scene_read_is_refusal("not a TIFF: bad magic 0x0"));
+    }
+
     use super::*;
 
     /// A real series at the density the lab read flags its clearing. Thinned
