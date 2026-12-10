@@ -68,6 +68,7 @@ mod ledger;
 mod log_erratum;
 mod modis_band;
 mod next_acquisition;
+mod next_site;
 mod next_step;
 mod ops_log_repair;
 mod ops_orphans;
@@ -1815,6 +1816,9 @@ pub fn router(state: AppState) -> Router {
         // merged sub-routers answering with the bare empty 405 this exists to
         // remove. /v1/eudr_dds is the one that proved it.
         .method_not_allowed_fallback(serve_405)
+        // Outermost: a request for the preview host (EMEM_NEXT_SITE_HOST) is
+        // answered from its static files and never reaches a route above.
+        .layer(axum::middleware::from_fn(next_site::host_gate))
 }
 
 /// Dedicated sub-router for the hosted splat viewer + its Gemma-agent proxy.
