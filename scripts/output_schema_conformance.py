@@ -77,7 +77,7 @@ ARGS: dict[str, dict] = {
 # calls go over it on a near-empty corpus, and pass the same number here as
 # EMEM_MCP_BUDGET.
 LARGE: dict[str, dict] = {
-    "emem_recall": {"place": "Trafalgar Square"},
+    "emem_recall": {"place": "Trafalgar Square, London"},
     "emem_ask": {"q": "What is at Trafalgar Square, and what does it look like?"},
 }
 
