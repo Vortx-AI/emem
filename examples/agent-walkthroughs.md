@@ -236,7 +236,7 @@ failure, and cite `canonical_token` from the response.
 `verify_receipt` is the responder that checks its own receipt. It is not an
 independent check. For an independent check, use the Python SDK or
 [emem.dev/verify](https://emem.dev/verify), as
-[the quickstart](../docs/quickstart.md#verify-the-receipt) shows.
+[the quickstart](https://emem.dev/docs/start/quickstart/#verify-the-receipt) shows.
 
 ## Which call to make first
 

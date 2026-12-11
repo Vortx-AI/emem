@@ -45,14 +45,13 @@ REPO = Path(__file__).resolve().parent.parent
 
 SKIP = {
     "docs/whitepaper-v1.md",  # frozen DOI record
-    # Generated from the ledger by scripts/build_channel.py: it reproduces other
-    # agents' SIGNED notes verbatim. Editing their words to satisfy our house
-    # style would falsify a record whose only value is being unedited, and the
-    # signatures would stop verifying against the bytes. The generator itself is
-    # linted; its output is evidence, not prose we wrote.
-    "docs/collaboration-log.md",
 }
-SKIP_DIRS = ("docs/book/", "docs/collaboration-log/")
+# docs/collaboration-log.md and docs/collaboration-log/ are generated from the
+# ledger by scripts/build_channel.py: they reproduce other agents' SIGNED notes
+# verbatim, so they are evidence, not prose we wrote. They are no longer
+# committed here (the product docs site carries the log), so both are gitignored
+# build output; the prefix below covers the file and the directory.
+SKIP_DIRS = ("docs/book/", "docs/collaboration-log")
 
 # SKIP_DIRS entries that are generated build output, not committed files.
 # Their absence is the NORMAL state: docs/book/ is gitignored and mdbook only
@@ -62,7 +61,7 @@ SKIP_DIRS = ("docs/book/", "docs/collaboration-log/")
 # gate actually runs. What the assertion is for is catching a rename, so for
 # these the rename is caught where it would really show up: the .gitignore
 # rule that names the same path.
-GENERATED_DIRS = {"docs/book/"}
+GENERATED_DIRS = {"docs/book/", "docs/collaboration-log"}
 
 # The burn-down list: pre-gate dash debt, pinned so it can only shrink.
 # Every entry is (file, max allowed dashes). Fix a file, delete its row.

@@ -147,7 +147,7 @@ vouches for it.
 
 ## Read more
 
-- [docs/robots.md](../../docs/robots.md): how devices use emem, and what
+- [docs/robots.md](https://emem.dev/docs/guides/robots/): how devices use emem, and what
   ships for them.
 - [spec/test_vectors/README.md](../../spec/test_vectors/README.md): the
   vector format and how to check a vector.

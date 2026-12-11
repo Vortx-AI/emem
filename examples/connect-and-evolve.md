@@ -7,7 +7,7 @@ refinement loop then records the disagreement as a signed
 return that edge with the fact. emem deletes nothing. You can verify
 every fact and edge offline, because a signed attestation covers each
 one. The contested marker has no signature. For the concepts, see
-[../docs/connect-and-evolve.md](../docs/connect-and-evolve.md).
+[../docs/connect-and-evolve.md](https://emem.dev/docs/start/connect-and-evolve/).
 
 ## What you need
 

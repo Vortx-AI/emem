@@ -71,7 +71,7 @@ OPEN = (
              "/clients*", "/multimodal*", "/examples/*", "/attesting.md", "/privacy*",
              "/terms*", "/support*", "/security*", "/materializers.md", "/spaces.md",
              "/temporal.md")),
-    ("GET", ("/img/*", "/art/:name", "/tokens.css", "/nav.css", "/site.css", "/home.js",
+    ("GET", ("/art/:name", "/tokens.css", "/nav.css", "/site.css",
              "/demos.css", "/favicon*", "/apple-touch-icon.png", "/icon-192.png",
              "/icon-512.png", "/logo*", "/og-image*", "/release*", "/vortxgola.gif",
              "/video-*",

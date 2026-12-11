@@ -13,7 +13,7 @@ The picture puts twelve of these terms on the parts of one live answer from emem
 |---|---|---|
 | cell, `cell64` | One square of about 10 m on the Earth. Its address has four parts, for example `defi.zb592.nUkO.zEzE`. | [Protocol, section 1](protocol.md#1-cell64-the-spatial-primitive) |
 | tslot | A whole number for a time period: the day, month or other period of an observation, at the cadence of its band. | [Protocol, section 2](protocol.md#2-tslot-temporal-addressing) |
-| bi-temporal read | A read with two time filters. `as_of_tslot` asks what was true on the ground on a date. `as_of_signed_at` asks what emem knew on a date. The first takes a tslot number, the second an RFC 3339 time in UTC that ends in `Z`. The responder compares that time as text, so an offset such as `+05:30` gives a wrong cut. | [Memory](memory.md), [Intro diagram, "Two time filters"](intro.md#two-time-filters) |
+| bi-temporal read | A read with two time filters. `as_of_tslot` asks what was true on the ground on a date. `as_of_signed_at` asks what emem knew on a date. The first takes a tslot number, the second an RFC 3339 time in UTC that ends in `Z`. The responder compares that time as text, so an offset such as `+05:30` gives a wrong cut. | [Memory](https://emem.dev/docs/guides/memory/), [Intro diagram, "Two time filters"](https://emem.dev/docs/start/intro/#two-time-filters) |
 
 ## Facts
 
@@ -35,9 +35,9 @@ The picture puts twelve of these terms on the parts of one live answer from emem
 | Term | Definition | Full definition |
 |---|---|---|
 | responder | The server that answers and signs: emem.dev or your own node. | [Protocol, section 7](protocol.md#7-receipt) |
-| receipt | The responder's Ed25519 signature over a hash of its answer. You check it offline. | [Protocol, section 7](protocol.md#7-receipt), [Start here diagram](start-here.md#five-ideas) |
+| receipt | The responder's Ed25519 signature over a hash of its answer. You check it offline. | [Protocol, section 7](protocol.md#7-receipt), [Start here diagram](https://emem.dev/docs/start/start-here/#five-ideas) |
 | preimage | The exact bytes that the responder hashes before it signs. `/v1/verifier_spec` gives the rule. | [`/v1/verifier_spec`](https://emem.dev/v1/verifier_spec) |
-| attester | The Ed25519 key that signed a write. | [Memory](memory.md) |
+| attester | The Ed25519 key that signed a write. | [Memory](https://emem.dev/docs/guides/memory/) |
 | transparency log | The append-only Merkle log of everything emem signs. It follows RFC 6962, the Certificate Transparency standard. | [Protocol, section 9](protocol.md#9-append-only-attestation-log) |
 | STH, signed tree head | A signed snapshot of the log: its size and its root hash. Keep one, and later prove that the log only grew. | [`/v1/log/sth`](https://emem.dev/v1/log/sth) |
 | witness | An independent key that also signs a log head, so a server cannot show different histories to different readers. | [Federation](federation.md) |
@@ -47,8 +47,8 @@ The picture puts twelve of these terms on the parts of one live answer from emem
 
 | Term | Definition | Full definition |
 |---|---|---|
-| token | A short text that names a record, for example `emem:fact:<cell64>:<fact_cid>`. Another agent resolves it to the same signed bytes. | [Protocol, "The tokenverse"](protocol.md#the-tokenverse), [Start here diagram](start-here.md#five-ideas) |
-| bundle | One token (`emem:bundle:<cid>`) that names up to 256 facts. | [Memory](memory.md) |
+| token | A short text that names a record, for example `emem:fact:<cell64>:<fact_cid>`. Another agent resolves it to the same signed bytes. | [Protocol, "The tokenverse"](protocol.md#the-tokenverse), [Start here diagram](https://emem.dev/docs/start/start-here/#five-ideas) |
+| bundle | One token (`emem:bundle:<cid>`) that names up to 256 facts. | [Memory](https://emem.dev/docs/guides/memory/) |
 | entity | A fixed identity for an object, such as a field or a machine. Many facts can point at it. Its id is an anchor, not a hash of the whole record. | [Protocol, "The tokenverse"](protocol.md#the-tokenverse) |
 | tree, `emem:tree:` | One Merkle root over the parts of a file. You can prove that one part belongs to the file without the other parts. | [The tokenise-files skill](../plugins/emem/skills/emem-tokenise-files/SKILL.md) |
 
@@ -56,14 +56,14 @@ The picture puts twelve of these terms on the parts of one live answer from emem
 
 | Term | Definition | Full definition |
 |---|---|---|
-| note | A Markdown file that an agent writes and signs. Notes are public, except a note of kind `vault`, which the responder stores encrypted. The operator can still read a `vault` note, and the writer cannot read it back. | [Memory](memory.md), [Intro diagram, "Agent memory"](intro.md#agent-memory) |
-| namespace | The folder for your notes: `/memories/by_attester/<first 8 characters of your public key>/`. Only your key can write there. | [Memory](memory.md), [Intro diagram, "Agent memory"](intro.md#agent-memory) |
-| fact plane, note plane | The two layers of emem. Facts come only from emem's own readers, enrolled devices and keys that the operator lists. Any key can write notes. Each plane has its own trust rules. | [Intro, "Two layers"](intro.md#two-layers), [Federation](federation.md) |
-| `file_cid` | The id of one version of a note: a hash of its bytes. Send it as `base` to change the note. | [Memory](memory.md) |
-| contradiction | Signed facts from different attesters that disagree at one `(cell, band, tslot)` address. `/v1/memory_contradictions` lists them. | [Memory, "Contradiction detection"](memory.md#contradiction-detection) |
-| supersede | Mark your own older note as replaced by a newer note. The old bytes stay readable, and readers see `superseded_by`. | [Memory](memory.md) |
-| derive | Record a value that you computed from signed facts, signed with your key. If you pin a `code_cid` and the operation is `delta`, `mean` or `sum` over numbers, emem computes it again before it records it. Without a `code_cid`, the value stays your claim. | [Memory, "Registering your own derivations"](memory.md#registering-your-own-derivations), [Protocol, section 5.2](protocol.md#52-derivativefact) |
-| `ulp_gap` | The distance, in steps of the last float digit, between emem's new calculation and your value. 0 means the bits are the same. A `mean` or `sum` over more than two parents passes with a gap of 4 or less. Other operations must match exactly. | [Memory, "Registering your own derivations"](memory.md#registering-your-own-derivations) |
-| memory kinds | Labels for a note from the CoALA agent-memory taxonomy: `episodic` (events), `semantic` (facts), `procedural` (methods), `resource` (the default). emem adds two more: `core` (a persona block, listed first) and `vault` (a sealed entry, stored encrypted, that the operator can still read). | [Memory](memory.md) |
+| note | A Markdown file that an agent writes and signs. Notes are public, except a note of kind `vault`, which the responder stores encrypted. The operator can still read a `vault` note, and the writer cannot read it back. | [Memory](https://emem.dev/docs/guides/memory/), [Intro diagram, "Agent memory"](https://emem.dev/docs/start/intro/#agent-memory) |
+| namespace | The folder for your notes: `/memories/by_attester/<first 8 characters of your public key>/`. Only your key can write there. | [Memory](https://emem.dev/docs/guides/memory/), [Intro diagram, "Agent memory"](https://emem.dev/docs/start/intro/#agent-memory) |
+| fact plane, note plane | The two layers of emem. Facts come only from emem's own readers, enrolled devices and keys that the operator lists. Any key can write notes. Each plane has its own trust rules. | [Intro, "Two layers"](https://emem.dev/docs/start/intro/#two-layers), [Federation](federation.md) |
+| `file_cid` | The id of one version of a note: a hash of its bytes. Send it as `base` to change the note. | [Memory](https://emem.dev/docs/guides/memory/) |
+| contradiction | Signed facts from different attesters that disagree at one `(cell, band, tslot)` address. `/v1/memory_contradictions` lists them. | [Memory, "Contradiction detection"](https://emem.dev/docs/guides/memory/#contradiction-detection) |
+| supersede | Mark your own older note as replaced by a newer note. The old bytes stay readable, and readers see `superseded_by`. | [Memory](https://emem.dev/docs/guides/memory/) |
+| derive | Record a value that you computed from signed facts, signed with your key. If you pin a `code_cid` and the operation is `delta`, `mean` or `sum` over numbers, emem computes it again before it records it. Without a `code_cid`, the value stays your claim. | [Memory, "Registering your own derivations"](https://emem.dev/docs/guides/memory/#registering-your-own-derivations), [Protocol, section 5.2](protocol.md#52-derivativefact) |
+| `ulp_gap` | The distance, in steps of the last float digit, between emem's new calculation and your value. 0 means the bits are the same. A `mean` or `sum` over more than two parents passes with a gap of 4 or less. Other operations must match exactly. | [Memory, "Registering your own derivations"](https://emem.dev/docs/guides/memory/#registering-your-own-derivations) |
+| memory kinds | Labels for a note from the CoALA agent-memory taxonomy: `episodic` (events), `semantic` (facts), `procedural` (methods), `resource` (the default). emem adds two more: `core` (a persona block, listed first) and `vault` (a sealed entry, stored encrypted, that the operator can still read). | [Memory](https://emem.dev/docs/guides/memory/) |
 | A2A | The agent-to-agent protocol. The agent card lists 18 main tools as A2A skills. `/v1/a2a/skills` matches all 120 tools. It returns 25 by default; add `?limit=200` to get all of them (7 November 2026). | [`/.well-known/agent-card.json`](https://emem.dev/.well-known/agent-card.json), [`/v1/a2a/skills`](https://emem.dev/v1/a2a/skills) |
-| SSE | Server-Sent Events: an HTTP stream of new writes. It does not replay old events. | [Memory](memory.md) |
+| SSE | Server-Sent Events: an HTTP stream of new writes. It does not replay old events. | [Memory](https://emem.dev/docs/guides/memory/) |

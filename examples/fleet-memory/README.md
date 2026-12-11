@@ -107,7 +107,7 @@ entry (`osm: relation/1411107`), so that is one way to choose.
   database, codebase and model classes. It does not serve the robot class.
   So no robot can enrol on emem.dev today, and this example does not use
   this path. Step 6 in
-  [docs/plans/encoder-substrates.md](../../docs/plans/encoder-substrates.md)
+  [docs/plans/encoder-substrates.md](https://emem.dev/docs/operate/plans/encoder-substrates/)
   describes the upgrade.
 - There is no ROS 2 client package. The example is plain HTTP, so it runs
   anywhere Python runs.

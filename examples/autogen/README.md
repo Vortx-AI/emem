@@ -67,7 +67,7 @@ model to do this.
 
 `emem_verify_receipt` is the responder checking its own signature. It is not
 an independent check. For an independent check, verify the receipt offline.
-See [Verify the receipt](../../docs/quickstart.md#verify-the-receipt).
+See [Verify the receipt](https://emem.dev/docs/start/quickstart/#verify-the-receipt).
 
 ## Notes
 

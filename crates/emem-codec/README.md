@@ -102,7 +102,7 @@ grid of about 305 m used a different resolution tag. Its strings fail with
   without a registry CID rotation plan.
 - Keep `grid` output byte-identical. Two responders that compute the same
   field must write the same bytes, or the same field gets two `artifact_cid`
-  values. The layout is in [docs/plans/field-tokens.md](../../docs/plans/field-tokens.md),
+  values. The layout is in [docs/plans/field-tokens.md](https://github.com/Vortx-AI/emem/blob/18f2a0f0/docs/plans/field-tokens.md),
   section 1.
 - Every cell size in the workspace must come from `CELL_PITCH_M_EQUATOR` in
   `src/geo.rs`. Do not write a new constant for it.

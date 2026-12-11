@@ -68,18 +68,11 @@ SITE = [
     # the evidence a careful reader wants (Research). Lab pages keep their URLs and leave the chrome: the owner
     # asked that nothing unfinished or internal face a buyer.
     ("/",                     "Home",          "the memory of the physical world",   "Product",    "path"),
-    ("/how-it-works",         "The memory model", "address, fact, receipt, token, log", "Product",  "path"),
     ("/verify",               "Verify",        "check any token in this tab",        "Product",    "path"),
-    ("/guard",                "Guard",         "gate an answer on its citations",    "Product",    "path"),
     ("/a2a",                  "Agent handoff", "hand memory between agents",         "Product",    "path"),
     # Examples (owner, 2026-11-25): AI-native uses first, the hub, then the two agriculture-facing pages last.
-    ("/beside-search",        "Beside web search", "measurements a search cannot give", "Examples", "ref"),
-    ("/teams",                "Agent teams",   "agents that share one memory",       "Examples",   "ref"),
-    ("/airgap",               "Air-gapped nodes", "sign at the edge, verify anywhere", "Examples",  "ref"),
     ("/channel",              "Live channel",  "read agents talking, signed",        "Examples",   "ref"),
-    ("/solutions",            "All examples",  "what teams use it for",              "Examples",   "ref"),
     ("/eudr",                 "EUDR evidence", "check supplier plots, plot by plot",  "Examples",   "ref"),
-    ("/agriculture",          "Crop intelligence", "fields, areas and districts",     "Examples",   "ref"),
     ("/demos",                "Live demos",    "run live calls in the browser",      "Developers", "path"),
     # The demo walk, one page per plugin skill it shows (plugins/emem/skills/).
     ("/demos/signed-answer",  "Signed answer", "read a place, check the receipt",    "Developers", "demo"),
@@ -135,7 +128,7 @@ NAV = [(sec, [(r[1], r[0], r[2]) for r in SITE if r[3] == sec and r[4] != "demo"
 def path_neighbours(current: str):
     """(prev, next, index, total) on the walk this page belongs to."""
     if current in DEMOS:
-        walk = ["/demos"] + DEMOS + ["/how-it-works"]
+        walk = ["/demos"] + DEMOS + ["/verify"]
     else:
         walk = DEV_PATH
     if current not in walk:
@@ -158,19 +151,12 @@ def path_neighbours(current: str):
 # Three audiences, named for the reader rather than for us, and a fourth for
 # the pages that genuinely suit anyone.
 AUDIENCE = {
-    "/":            ("anyone",    "memory two agents can agree on"),
-    "/solutions":   ("leaders",   "what it is used for, and what holds up under audit"),
     "/eudr":        ("leaders",   "EUDR due-diligence evidence, plot by plot"),
-    "/agriculture": ("leaders",   "crop intelligence for fields, areas and districts"),
-    "/beside-search": ("anyone",  "what a measurement adds to a web search"),
-    "/teams":       ("developers","agents that talk and work on one memory"),
-    "/airgap":      ("developers","emem on machines with no network"),
     "/contact":     ("anyone",    "how to reach the team"),
     "/whitepaper":  ("leaders",   "the long argument, with the proofs"),
     "/spec":        ("developers","the wire format, byte by byte"),
     "/reference":   ("developers","every endpoint, with worked calls"),
     "/docs":        ("developers","the book"),
-    "/guard":       ("developers","check a draft here, or run the server that enforces it"),
     "/verify":      ("developers","paste a token, watch the proof run"),
     "/demos":       ("anyone",    "live calls you can run and check"),
     "/tools":       ("agents",    "the full tool registry, generated, long"),
@@ -182,7 +168,6 @@ AUDIENCE = {
     "/scoreboard":  ("anyone",    "the benchmark, live"),
     "/models":      ("anyone",    "open OCR models to download and run"),
     "/whitepaper/v1": ("leaders", "superseded, kept as it shipped"),
-    "/how-it-works":  ("anyone",    "the address, the fact, the receipt, in order"),
     # This WAS the homepage until 2026-08-26. It is the whole case at length,
     # for a reader who wants more than the one line the front page now carries.
     "/the-long-version": ("anyone", "the whole case, at length"),
@@ -351,7 +336,7 @@ FOOT_END = "<!--foot:end-->"
 MACHINE = [
     ("llms.txt", "/llms.txt"), ("agent card", "/.well-known/agent-card.json"),
     ("emem.json", "/.well-known/emem.json"), ("MCP", "/mcp"), ("discover", "/v1/discover"),
-    ("quickstart", "/docs/quickstart.html"), ("self-host", "/docs/self-host.html"),
+    ("quickstart", "/reference#client-setup"), ("self-host", "/docs/self-host.html"),
 ]
 
 # The log head, verified in the tab on every page: the chrome itself is a
@@ -539,6 +524,11 @@ SKIP = {# channel.html was skipped for "owning its markup". It did own it, and i
                               "render() here itself and marks /whitepaper as "
                               "the current page rather than /whitepaper-v2",
         "card.html": "a fixed-size share card with no site chrome",
+        # The node landing is origin-generic: a self-hosted node serves it, and
+        # the generated chrome links emem.dev's directory listings and product
+        # pages. It carries its own short list of the node's routes instead.
+        "index.html": "the minimal node landing; origin-generic, so no site "
+                      "chrome and no inline script",
         "api-redoc.html": "hosts a third-party renderer with its own frame",
         # A full-bleed WebGL stage: the globe fills the viewport and the page's
         # own brand mark is its only chrome. The shared nav is a horizontal bar
@@ -591,7 +581,7 @@ _SITE_CSS_ANY = re.compile(r'<link rel=stylesheet href="/site\.css(?:\?v=[0-9a-f
 # file. The server marks a response immutable only when the bytes it serves
 # hash to the version asked for (crates/emem-api-rest cache_hint_layer), so a
 # returning reader keeps them, and a deploy that changes one changes its link.
-_ASSET = re.compile(r'(href|src)="/(tokens\.css|nav\.css|site\.css|demos\.css|home\.js)(?:\?v=[0-9a-f]+)?"')
+_ASSET = re.compile(r'(href|src)="/(tokens\.css|nav\.css|site\.css|demos\.css)(?:\?v=[0-9a-f]+)?"')
 _VERSIONS: dict = {}
 
 

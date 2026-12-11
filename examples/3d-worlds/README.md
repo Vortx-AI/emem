@@ -193,7 +193,7 @@ held 4,097 receipts (4 x 1,024 + 1). The committed
 came back with no receipt at bake time.
 `/v1/verify_receipt` is the responder checking its own signature. For an
 independent check, verify offline (see
-[docs/tutorials/first-verified-memory.md](../../docs/tutorials/first-verified-memory.md)).
+[docs/tutorials/first-verified-memory.md](https://emem.dev/docs/start/tutorials/first-verified-memory/)).
 You can open any splat's `fact_cid` at `/verify/<cid>` in a browser.
 
 The sha256 values in the sidecar bind the splat files to the receipts. If

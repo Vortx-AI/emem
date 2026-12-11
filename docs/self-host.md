@@ -246,7 +246,7 @@ returns HTTP 503.
 
 The refinement pass looks for facts at one cell, band and time slot that different attesters disagree about. For
 each pair, it adds a signed `disagrees_with` edge and marks the fact with the lower confidence as contested. It does
-not change a fact. emem.dev does not turn it on. [Connect and evolve](connect-and-evolve.md) explains the pass.
+not change a fact. emem.dev does not turn it on. [Connect and evolve](https://emem.dev/docs/start/connect-and-evolve/) explains the pass.
 
 ### MCP task variables
 

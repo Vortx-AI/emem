@@ -106,5 +106,5 @@ The verifier answers `reject: chain broken at seq 3`, because segment 3 no longe
 ## Where to read more
 
 - Source: `crates/emem-primitives/examples/satellite_downlink.rs`.
-- Design and onboarding steps: [docs/plans/encoder-substrates.md](../../docs/plans/encoder-substrates.md).
+- Design and onboarding steps: [docs/plans/encoder-substrates.md](https://emem.dev/docs/operate/plans/encoder-substrates/).
 - A two-vendor robot handoff over plain HTTP: [examples/fleet-memory/](../fleet-memory/).

@@ -655,5 +655,5 @@ with `GET /v1/facts/<fact_cid>`, without the original query.
 ## Read more
 
 - [`docs/agents.md`](agents.md): the four discovery URLs to fetch at the start, and the REST quick reference.
-- [`docs/mcp-directory.md`](mcp-directory.md): the listing of emem in MCP directories.
+- [`docs/mcp-directory.md`](https://emem.dev/docs/guides/mcp-directory/): the listing of emem in MCP directories.
 - [`docs/whitepaper-v2.md`](whitepaper-v2.md): the protocol and the trust model.

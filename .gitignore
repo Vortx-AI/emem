@@ -94,3 +94,9 @@ web/channel.json
 # Baked on the node by scripts/build_channel.py every few minutes and read
 # from disk; the binary carries web/channel-fallback.html instead.
 web/channel.html
+
+# The agent collaboration log, regenerated from the ledger by
+# scripts/build_channel.py. The product docs site carries it now; the public
+# repository no longer commits it.
+docs/collaboration-log
+docs/collaboration-log.md

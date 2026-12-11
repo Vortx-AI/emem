@@ -19,7 +19,7 @@ how to start one. We did not run these commands on 7 November 2026,
 because the docs host has no Rust toolchain. They follow
 `src/bin/emem-sleep-agentd.rs` and `src/config.rs`.
 
-The full design is in [docs/sleep-agent.md](../../docs/sleep-agent.md).
+The full design is in [docs/sleep-agent.md](https://emem.dev/docs/guides/sleep-agent/).
 
 ## What works today and what does not
 

@@ -104,7 +104,7 @@ a hunt samples and ranks cells.
   this agent cannot check a receipt itself. To add a verify step, give the
   agent a second `MCPClient` on `https://emem.dev/mcp`, which lists the 18
   core tools. You can also check the receipt offline, see
-  [Verify the receipt](../../docs/quickstart.md#verify-the-receipt).
+  [Verify the receipt](https://emem.dev/docs/start/quickstart/#verify-the-receipt).
 - `MCPClient` puts the server name before each tool name. With the server
   name `emem`, the agent sees `emem_emem_hunt`, not `emem_hunt`.
 - Any AI SDK provider that Mastra supports can drive the agent. Change the

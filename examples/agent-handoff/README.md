@@ -81,7 +81,7 @@ The script prints each step and stops with an error if a check fails.
   Neither check is independent of the responder.
 - For an independent check, hash `content` on the client and compare it with `file_cid`.
   Then verify the receipt on the client with `em.verify_receipt` from the Python SDK
-  (see [docs/quickstart.md](../../docs/quickstart.md)) or on the [`/verify`](https://emem.dev/verify) page.
+  (see [docs/quickstart.md](https://emem.dev/docs/start/quickstart/)) or on the [`/verify`](https://emem.dev/verify) page.
   This Python reads a public note on emem.dev and does the hash check.
   `blake3` comes with `ememdev[signing]`.
   On 7 November 2026 it printed `citmouad4wp4gbcvharhifvsnm`.
@@ -139,9 +139,9 @@ The script prints each step and stops with an error if a check fails.
 
   An offline receipt check uses the key that is in the receipt.
   So also compare the signer key with the key that the responder publishes at `responder.pubkey_b32` in `/.well-known/emem.json`.
-  [docs/quickstart.md](../../docs/quickstart.md) shows this check.
+  [docs/quickstart.md](https://emem.dev/docs/start/quickstart/) shows this check.
 
 - On the hosted node, anyone can read `/memories/by_attester/`. Only the attester can write there.
   So every agent can read a checkpoint on emem.dev. It is not private.
   Keep private agent state on a self-hosted responder, as this script does, until owner-scoped reads ship.
-  [docs/roadmap.md](../../docs/roadmap.md) gives the details.
+  [docs/roadmap.md](https://emem.dev/docs/reference/roadmap/) gives the details.

@@ -16,7 +16,7 @@ cell and band keys, but it grades a stub in memory.
 | Kind | one binary, `emem-scorecard`; no library, no other crate uses it |
 | Depends on | `anyhow`, `clap`, `reqwest`, `serde`, `serde_json`, `tokio`; no emem crate |
 | Tests | 15 unit tests, inline in `src/` |
-| Method and sample score | [docs/benchmarks.md](../../docs/benchmarks.md) |
+| Method and sample score | [docs/benchmarks.md](https://emem.dev/docs/research/benchmarks/) |
 
 ## Try it
 
@@ -72,7 +72,7 @@ cargo run -p emem-scorecard -- --live --url http://127.0.0.1:5087
 ```
 
 We did not run these commands for this page. They need a Rust build and a local
-responder. [docs/benchmarks.md](../../docs/benchmarks.md) shows the result of
+responder. [docs/benchmarks.md](https://emem.dev/docs/research/benchmarks/) shows the result of
 one run on 30 May 2026: topline 0.68 on the sample.
 
 ## What live mode does
@@ -184,7 +184,7 @@ when those crates move to zstd 0.14.
 
 ## Read more
 
-- [docs/benchmarks.md](../../docs/benchmarks.md): method, the sample run,
+- [docs/benchmarks.md](https://emem.dev/docs/research/benchmarks/): method, the sample run,
   how to get the full datasets, and how to publish a scorecard.
 - [crates/emem-mcp](../emem-mcp/README.md): the `memory_create` and
   `memory_view` tools the live mode calls.

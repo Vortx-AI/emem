@@ -140,7 +140,8 @@ Two hard-won specifics:
   `crates/emem-storage/src/server.rs::sign_receipt` or to the canonical-CBOR
   layout in `crates/emem-fact/src/` needs two more updates. Update
   `docs/protocol.md` (the byte-by-byte preimage example). Update the
-  in-browser verifier at `web/humans.html` (the BLAKE3 + Ed25519 path).
+  in-browser verifier at `web/verify.html` + `web/emem-verify-core.js` (the
+  BLAKE3 + Ed25519 path).
   These three places must always agree.
 
 ## Commit + PR conventions
@@ -187,7 +188,7 @@ hook fails, fix the underlying issue.
 | Reference offline verifiers (kept out of the plugin, which ships no code) | `tools/verifiers/` |
 | Hunter and corpus-audit classifiers for /v1/ask | `crates/emem-api-rest/src/ask_foundation.rs` |
 | Physics solvers (heat / wave / NDVI AR(2)) | `crates/emem-api-rest/src/physics.rs` |
-| `/humans` interactive console | `web/humans.html` |
+| `/verify` in-browser receipt verifier | `web/verify.html` + `web/emem-verify-core.js` |
 | Static web surface | `web/` (served with `include_str!` from api-rest) |
 | Demos | `crates/emem-cli/src/bin/emem-{demo,livedemo,realdemo}.rs` |
 

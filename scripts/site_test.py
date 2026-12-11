@@ -71,7 +71,7 @@ WEIGHT_BUDGET_GZIP = {
 # Pages whose inline scripts a browser must be allowed to run. Anything served
 # as HTML is fair game; this list is the crawl seed, not the limit.
 SEEDS = [
-    "/", "/how-it-works", "/solutions", "/beside-search", "/teams", "/airgap", "/eudr", "/agriculture",
+    "/", "/eudr",
     "/contact", "/models", "/reference", "/verify", "/a2a",
     "/channel", "/collaboration", "/worlds", "/card", "/docs/gallery",
     "/gallery", "/demos", "/demos/signed-answer",
@@ -303,8 +303,8 @@ def check_csp(base: str, res: Result, pages: dict[str, str], quiet: bool):
     """
     # The docs book is 26 pages that share one bootstrap; sample its index plus
     # a few chapters rather than crawling the whole book on every run.
-    extra = ["/docs/", "/docs/intro.html", "/docs/quickstart.html",
-             "/docs/benchmarks.html", "/docs/how-emem-compares.html"]
+    extra = ["/docs/", "/docs/protocol.html", "/docs/self-host.html",
+             "/docs/operators/operating.html", "/docs/policies/privacy.html"]
     checked = 0
     targets_csp = list(pages) + extra
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:

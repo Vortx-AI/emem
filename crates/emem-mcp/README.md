@@ -135,7 +135,7 @@ level. 51 tools set `readOnlyHint` to false, and most of them are not in
 
 ## Read more
 
-- [docs/mcp-directory.md](../../docs/mcp-directory.md): the MCP server
+- [docs/mcp-directory.md](https://emem.dev/docs/guides/mcp-directory/): the MCP server
   listing, with the tool and resource counts
 - [docs/agents.md](../../docs/agents.md): how an agent uses emem
 - [integrations/chatgpt/tool-annotations.md](../../integrations/chatgpt/tool-annotations.md):

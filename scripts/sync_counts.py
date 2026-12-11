@@ -413,16 +413,13 @@ _TOOL_CLAIMS = [
 #                        have been outside it. A roadmap saying "107 tools
 #                        today, 150 planned" is a live claim about the
 #                        responder and gets checked like any other.
-#   audit-repro          KEPT, and it suppresses 0 claims today. A dated audit
-#                        reproduction is a record of what a run observed on
-#                        2026-08-02; it will fire the moment a count moves, and
-#                        correcting it would destroy the reproduction.
+#   audit-repro          REMOVED with docs/audit-repro-2026-08-02.md, which
+#                        left the public repository with the narrative docs.
 #   CHANGELOG.md         KEPT: every heading is a past release.
-#   collaboration-log    KEPT, suppresses 9. It reproduces other agents' SIGNED
-#                        notes verbatim; editing them breaks the signatures.
-#                        Matched as a name prefix: the index, its parts
-#                        (docs/collaboration-log/collaboration-log-*.md) and
-#                        the rendered page all carry it.
+#   collaboration-log    REMOVED. The log left the public repository with the
+#                        narrative docs (it is gitignored build output of
+#                        scripts/build_channel.py now), so in a checkout it
+#                        matches no file.
 #   whitepaper-v1.md     KEPT, suppresses 5, and .html KEPT, suppresses 7. The
 #                        DOI-cited version, archived exactly as it shipped.
 #   channel.html         GONE from this list since 2026-10-10: the page is
@@ -434,9 +431,8 @@ _TOOL_CLAIMS = [
 #                        the quoted-v1 column from a live claim; the source can,
 #                        and the source is the one to fix.
 COUNT_HISTORY = (
-    "CHANGELOG.md", "collaboration-log",
+    "CHANGELOG.md",
     "whitepaper-v1.md", "whitepaper-v1.html",
-    "audit-repro",
     "whitepaper-v2.html",
 )
 
@@ -1460,11 +1456,8 @@ STALE_PHRASES = {
                   "124 paths", "(102 tools)"],
     "web/index.html": ["75 MCP tools", "87 documented", "87 REST", "87 paths", "118 materializer", "35 cube slots",
                        "all 91", "other 77", "all 102", "all 104", "124 paths"],
-    "web/how-it-works.html": ["75 MCP tools", "118 materializer", "35 cube slots", "41 cube"],
-    "web/solutions.html": ["75 MCP tools", "118 materializer", "35 cube slots"],
     "web/reference.html": ["75 MCP tools", "87 documented", "118 materializer", "35 cube slots",
                            "108 documented", "91 (14 core"],
-    "docs/intro.md": ["75 MCP", "87 ", "118 materializer", "35 cube", "41 cube"],
     # v2 only. whitepaper-v1.md is deliberately absent from this table: it
     # is archived unedited as the DOI-cited version, so its stale counts are
     # a historical record, not drift to sweep. v2 §16 lists what it got wrong.
@@ -1493,7 +1486,6 @@ STALE_PHRASES = {
     # The registry-facing artifacts that rotted a full generation unseen
     # because nothing watched them at all.
     "server.json": ["14-tool", "all 94", "205 KB", "any of the 94", "all 104", "any of the 104"],
-    "docs/mcp-directory.md": ["1.2.1", "the full 102", "one of the 94"],
     "web/a2a.html": ["Four entries", "all 102"],
     # channel.html itself is not scanned at all (UNTRACKED_PAGES), and that is
     # correct: the page embeds signed note bodies verbatim, and an agent's note
@@ -1612,12 +1604,10 @@ def _as_int(tok: str):
 
 
 # (file, regex capturing the count, live path, how to size the response)
-REGISTRY_SIZE_CLAIMS = [
-    ("docs/settlement.md", r"one of (\w+) content-addressed manifests",
-     "/v1/manifests", "cid_keys"),
-    ("docs/settlement.md", r"(\w+) contributor profiles are published",
-     "/v1/substrates", "substrates"),
-]
+# Empty since docs/settlement.md, the page that stated both registry sizes,
+# moved to the product docs site with the other narrative pages. Add a row when
+# a page in this repository states a registry size again.
+REGISTRY_SIZE_CLAIMS: list = []
 
 
 def verify_registry_size_claims(responder: str) -> list[str]:
@@ -1657,7 +1647,7 @@ def verify_registry_size_claims(responder: str) -> list[str]:
             live = len(reg.get(shape, []))
         if claimed != live:
             hits.append(f"{rel}: claims {claimed} for {path}, responder serves {live}")
-    if examined == 0:
+    if examined == 0 and REGISTRY_SIZE_CLAIMS:
         hits.append("REGISTRY_SIZE_CLAIMS examined nothing. Both claims exist in "
                     "docs/settlement.md, so zero means the patterns stopped matching.")
     return hits
@@ -1677,10 +1667,6 @@ MCP_BYTES_CLAIMS = [
     # on another. The page count is verified on its own, below.
     ("docs/agents.md",
      r"advertises all " + str(CANON["mcp_tools"]) + r" \(about (\d+) KB over \d+", "full"),
-    ("docs/intro.md", r"core tools, about (\d+) KB of descriptors", "core"),
-    ("docs/intro.md", str(CANON["mcp_extended"]) + r" extended\), about (\d+) KB, in pages", "full"),
-    ("docs/mcp-directory.md", r"in a single page \(about (\d+) KB\)", "core"),
-    ("docs/mcp-directory.md", r"the full " + str(CANON["mcp_tools"]) + r" cost about (\d+) KB", "full"),
     ("docs/integrations.md", r"registers about (\d+) KB of descriptors", "core"),
     ("docs/integrations.md", r"rather than about (\d+) KB for all " + str(CANON["mcp_tools"]) + r"", "full"),
     ("docs/whitepaper.md", r"All " + str(CANON["mcp_tools"]) + r" cost about (\d+) KB", "full"),
@@ -1690,7 +1676,6 @@ MCP_BYTES_CLAIMS = [
     ("docs/agents.md", r"a bundle menu, and a shape menu in about (\d+) KB", "menu"),
     ("docs/agents.md", r"a runnable example, about (\d+) KB", "one_tool"),
     ("README.md", r"returns the loop and a menu in about (\d+) KB", "menu"),
-    ("docs/mcp-directory.md", r"\(about (\d+) KB, versus about \d+ KB\s+for the full list", "one_tool"),
     ("docs/whitepaper.md", r"core loop in a single page, about (\d+) KB", "core"),
 ]
 

@@ -69,7 +69,7 @@ claim; do not silently delete it. Section 18 of
 `scripts/doc_lint.py` enforces the mechanical parts in CI (dashes,
 buzzwords, links). `scripts/ste_lint.py` checks sentence length and plain
 words; run it on your changed lines.
-[docs/writing-docs.md](docs/writing-docs.md) gives the rules and both
+[Writing emem docs](https://emem.dev/docs/reference/writing-docs/) gives the rules and both
 commands.
 
 ## Add a data source

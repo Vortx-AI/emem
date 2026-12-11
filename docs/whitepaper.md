@@ -1523,7 +1523,7 @@ body is not.
 ## 14. Evaluation
 
 Every number in this section is lifted from
-[benchmarks.md](benchmarks.md), which states the method next to each
+[benchmarks.md](https://emem.dev/docs/research/benchmarks/), which states the method next to each
 measurement; nothing is restated that was not measured there. Two
 honesty rules carry over. Numbers marked SAMPLE come from the small
 committed fixture and are illustrative, never the published result.

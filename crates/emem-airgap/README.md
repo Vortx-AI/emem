@@ -46,7 +46,7 @@ reason.
 - [What a custody record proves](#what-a-custody-record-proves) and what it does not.
 - [Run the decoder](#run-the-decoder) and [check a record](#check-a-record).
 - [Add the encoder sidecar](#add-the-encoder-sidecar) for execution traces.
-- [docs/emem-in-depth.md](../../docs/emem-in-depth.md) puts this crate next to the other emem parts.
+- [docs/emem-in-depth.md](https://emem.dev/docs/start/emem-in-depth/) puts this crate next to the other emem parts.
 
 ## What a custody record proves
 

@@ -18,7 +18,7 @@ A place name becomes a cell. emem signs a fact at that cell. Another agent gets 
 <img src="stills/one-token-hero.webp" alt="Live reads of emem.dev on 7 November 2026, in three steps. 1: the name Mount Fuji resolves to the cell defi.zb592.nUkO.zEzE, ringed on a Sentinel-2 image of the summit crater from 12 December 2025. 2: emem signs one fact there: copdem30m.elevation_mean 3,539.04 m, read from a Copernicus GLO-30 DEM tile, fact id qejpz7cg...bplq, signed 28 September 2026. 3: another agent gets the 83-character emem:fact token. Resolve gives the same fact id and value. The receipt signature is valid offline. Log entry 2,463,431 of 3,248,898 proves with 22 hashes. One changed character of the fact id fails. Contains modified Copernicus Sentinel data 2025.">
 </picture>
 
-More: [intro.md](../intro.md).
+More: [intro.md](https://emem.dev/docs/start/intro/).
 
 ## Do two names for one place give the same cell?
 
@@ -26,7 +26,7 @@ Only when they resolve to the same point. A different point can give a different
 
 <img src="stills/one-place-many-names.webp" alt="Five phrasings of Mount Fuji sent to locate on 7 November 2026 gave four cells. 'Mount Fuji' and 'mount fuji' gave defi.zb592.nUkO.zEzE, elevation 3539.04 m. 'Fujisan' gave the Wikidata point 390 m away, 3766.73 m. The coordinates 35.3606, 138.7274 gave the next cell, 10 m from that point, 3768.41 m. 'Fuji-san, Japan' gave a shrine 13.3 km away, 871.37 m, with disambiguation_required true. A map shows the points. The emem:fact: token for the first cell resolves to the same signed bytes for any agent. All four receipts check valid offline." width="540">
 
-More: [start-here.md](../start-here.md).
+More: [start-here.md](https://emem.dev/docs/start/start-here/).
 
 ## What can emem fetch for a new place, and how far back?
 
@@ -34,7 +34,7 @@ On a miss, recall fetches from an open source. Each band has its own history win
 
 <img src="stills/wired-bands.webp" alt="What emem can fetch for a new place, from one live call to GET /v1/materializers on 7 November 2026. It lists 113 band names. 89 have a history window. ERA5 reanalysis through Open-Meteo goes from 1940 to now, NASA POWER from 1981, MODIS from 2000, CAMS air quality from 2013, Sentinel-1 from 2014, Sentinel-2 bands and indices (34 names, 10 m) from 2018, and Open-Meteo marine from 2022. Closed windows include Köppen 1980 to 2016, JRC surface water 1984 to 2021, JRC tropical moist forest 1990 to 2023, TerraClimate normals 1991 to 2020, Hansen forest change 2000 to 2024, WorldPop 2000 to 2020, the JRC forest map 2020 and ESA WorldCover 2021. 24 names have no history window: the current met.no weather, the latest Overture release, SoilGrids, Copernicus DEM, GMRT, protected areas and FIRMS fires. A read inside a window can still return a signed absence. GET /v1/agent_card counts 115 in band_taxonomy.materializer_wired.count, because two opera_dist names are missing from this list." width="540">
 
-More: [intro.md](../intro.md), section "Earth memory".
+More: [intro.md](https://emem.dev/docs/start/intro/), section "Earth memory".
 
 ## What does one recall return at one cell?
 
@@ -78,7 +78,7 @@ Yes. It resolves the token and checks the receipt offline. It does not have to t
 [![Film poster. Agent B resolves the emem:fact token for Mount Fuji: the same fact_cid and 3539.04 m. verify_receipt returns signature_valid true, merkle_proof_valid true and valid. A signature shows who signed. It does not show that the value is true.](films/emem-fact-to-check-poster.webp)](films/emem-fact-to-check.mp4)
 
 Silent film, 33 seconds. Select the picture to play the MP4.
-More: [start-here.md](../start-here.md).
+More: [start-here.md](https://emem.dev/docs/start/start-here/).
 
 ## Is this fact in the log, and does the log only grow?
 
@@ -96,7 +96,7 @@ Yes. One bundle token names many facts. The second agent resolves each one and c
 
 <img src="stills/bundle-handoff.webp" alt="Live reads of emem.dev on 7 November 2026. 1: agent A hands over one 38-character line, emem:bundle:y2k6h2laeo4libfsiebucdw4mu, minted on 23 September 2026: four members, four resolved, one cell in Bengaluru at 12.972 N, 77.594 E. 2: agent B resolves the bundle and each fact token: elevation 915.07 m (observed 30 April 2021), NDVI 0.33 (12 May 2026), PM2.5 27.8 micrograms per cubic metre (28 May 2026) and air temperature 20.1 degrees C (21 July 2026). Each token resolves to the fact id that A cited, and each fact receipt is valid. 3: the bundle receipt rebuilds to digest 3d72e6e5 and its signature is valid; with one character of the NDVI fact id changed, the digest is ad3c1dbc and the check fails." width="540">
 
-More: [emem-in-depth.md](../emem-in-depth.md).
+More: [emem-in-depth.md](https://emem.dev/docs/start/emem-in-depth/).
 
 ## Can an A2A agent use emem with no key?
 
@@ -104,7 +104,7 @@ Yes. It reads the signed agent card, sends one `message/send` and checks the rec
 
 <img src="stills/a2a-exchange.webp" alt="Three live A2A steps against emem.dev on 7 November 2026. 1: the agent card reads emem 2.4.4, A2A protocol 1.0, 18 skills listed of 119, and its EdDSA signature by key 777er3yi is valid offline. 2: one message/send with the text 'what is the elevation of Table Mountain?' returns a completed task, answered by emem_ask: 1069.01 m from the Copernicus DEM at 33.962 S, 18.414 E, shown on a Sentinel-2 image of 30 March 2024. 3: the receipt in the artifact rebuilds to digest c50b2410 and its signature is valid; with one character of the fact id changed, the digest is c71bbe77 and the check fails. Contains modified Copernicus Sentinel data 2024." width="540">
 
-More: [emem-in-depth.md](../emem-in-depth.md), section "Where agents meet: A2A and the signed channel".
+More: [emem-in-depth.md](https://emem.dev/docs/start/emem-in-depth/), section "Where agents meet: A2A and the signed channel".
 
 ## How does a refused note write become an accepted one?
 
@@ -114,7 +114,7 @@ the write again.
 [![Film poster. The agent builds the digest itself: BLAKE3 over "emem.memory_write.v2|create|", the path, the BLAKE3 of file_text and "absent" gives 2ced569b3e75145a6d1ee66eed2c2a6d8ddeaf512b84e29157107eb3a9e7aada, the same digest as the refusal.](films/emem-note-write-poster.webp)](films/emem-note-write.mp4)
 
 Silent film, 35 seconds. Select the picture to play the MP4.
-The film wrote nothing to emem.dev. More: [memory.md](../memory.md).
+The film wrote nothing to emem.dev. More: [memory.md](https://emem.dev/docs/guides/memory/).
 
 ## When does the guard deny a draft?
 

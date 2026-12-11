@@ -3,7 +3,7 @@
 This page defines the bytes on the wire. Use it to build a client, a
 verifier or a second responder in another language. The formal object,
 the property table and the memory algebra are in
-[the memory model](model.md).
+[the memory model](https://emem.dev/docs/guides/model/).
 
 ## What this document promises
 
@@ -3709,7 +3709,7 @@ The last column counts the 43 bands in `bands-v0.json` on
 | Provenance class | What the responder tells you | `tamper_evidence` | Bands |
 |---|---|---|---|
 | `direct_sensor` | measured, or read directly from the cited raw source | `recomputable_from_source` | 6 |
-| `deterministic_index` | recomputed by this responder from the cited parents. Exact for ops that do not accumulate. `mean` and `sum` over more than two parents compare under a [stated 4-ULP window](how-emem-compares.md#5b-what-verification-cannot-promise). No party signed the sum, so the response gives the measured gap | `recomputable_from_source` | 7 |
+| `deterministic_index` | recomputed by this responder from the cited parents. Exact for ops that do not accumulate. `mean` and `sum` over more than two parents compare under a [stated 4-ULP window](https://emem.dev/docs/research/how-emem-compares/#5b-what-verification-cannot-promise). No party signed the sum, so the response gives the measured gap | `recomputable_from_source` | 7 |
 | `estimator` | a fitted quantity. The same signed inputs, the same named estimator and the same seed give it again, so a third party can run it again | `rerunnable_from_signed_inputs` | 0 |
 | `attested_execution` | made inside a verified OS execution trace on an enrolled device, with the output digest bound in the trace. A third party cannot recompute it, so `deterministic: true` excludes it | `verified_execution_trace` | 0 |
 | `model_output` | attributed, not checked. The responder signs that this attester claims value V through recipe R. It did not evaluate V | `signed_model_checkpoint` | 23 |

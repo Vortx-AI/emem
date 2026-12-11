@@ -48,7 +48,7 @@ No PR for it is open or closed in `langchain-ai/docs` (GitHub search for `emem-l
 
 Do these steps before you file:
 
-1. Fix the defects in [docs/sdks/langmem.md, Known issues](../sdks/langmem.md).
+1. Fix the defects in [docs/sdks/langmem.md, Known issues](https://emem.dev/docs/guides/sdks/langmem/).
    `yield_keys()` with no prefix fails, and a flat tuple key raises `TypeError`.
 2. Fix the install conflict. The package pins `langchain-core>=0.3,<1.0`.
    The newest `langgraph` (1.2.20) needs `langchain-core` 1.4.7 or later.

@@ -365,14 +365,22 @@ def main():
         fails.append(f"advertised but {c}: {u}  (in {', '.join(where)})")
 
     # And the page itself: no command block without a source marker.
-    try:
-        page = open(PAGE, encoding="utf-8").read()
-    except OSError as e:
-        print(f"\nroute-truth: cannot read {PAGE}: {e}", file=sys.stderr)
-        # 3, not 2: OUR side. ci.yml waives 2 as a responder outage, so a
-        # gate that read nothing was reporting itself as "not asserted
-        # because the responder was down", which was not what happened.
-        return 3
+    # /guard moved to the product site (emem.dev) with the other marketing
+    # pages; the public tree no longer carries web/guard.html and the node
+    # answers /guard with a 301 to its landing. Nothing here to read then.
+    if not os.path.exists(PAGE):
+        print(f"\n  ---- {PAGE} is not in this tree (the page moved to the product "
+              f"site); command-block markers not checked here")
+        page = ""
+    else:
+        try:
+            page = open(PAGE, encoding="utf-8").read()
+        except OSError as e:
+            print(f"\nroute-truth: cannot read {PAGE}: {e}", file=sys.stderr)
+            # 3, not 2: OUR side. ci.yml waives 2 as a responder outage, so a
+            # gate that read nothing was reporting itself as "not asserted
+            # because the responder was down", which was not what happened.
+            return 3
     heads = re.findall(r'<div class="code-head">(.*?)</div>', page, re.S)
     unmarked = [
         h for h in heads
