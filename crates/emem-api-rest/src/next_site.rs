@@ -102,7 +102,6 @@ pub(crate) fn never_shadow(path: &str) -> bool {
         "/tools",
         "/spec",
         "/spec.md",
-        "/the-long-version",
         "/llms.txt",
         "/llms-full.txt",
         "/skills.md",
@@ -1283,6 +1282,7 @@ mod tests {
             "/img/a.webp",
             "/sitemap.xml",
             "/how-it-works",
+            "/the-long-version",
             "/v1x",
         ] {
             assert!(!never_shadow(p), "{p}");

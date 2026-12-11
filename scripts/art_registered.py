@@ -81,6 +81,11 @@ def main() -> int:
     # only what it checked -- becomes true of nothing. Both inputs to `linked`
     # are hand-written regexes over markup, so a changed src attribute or a
     # moved art path produces that zero, and the run reads as clean.
+    if not linked and not on_disk and not registered:
+        # web/art was retired with /the-long-version (7.7.10): no drawing is on
+        # disk, none is compiled in, and none is linked. Nothing to check.
+        print("art_registered: no art on disk, registered or linked; nothing to check.")
+        return 0
     if not linked:
         print("\nart_registered: VACUOUS -- no page links any /art/*.svg.")
         print("  These pages do link art, so this is the link regex or the page")

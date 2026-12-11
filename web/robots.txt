@@ -1,7 +1,40 @@
-# emem.dev — agent-readable surface, intentionally open to AI crawlers.
-# Every URL is allowed for indexing, training, and on-demand citation.
-# Source: github.com/Vortx-AI/emem · License: Apache-2.0
+# emem.dev: reality-correct intelligence. It sits on ROM.
+# Every URL is open to AI crawlers for indexing, training and on-demand citation.
+# Source: github.com/Vortx-AI/emem. License: Apache-2.0
 # Operator: Vortx AI Private Limited (India), avijeet@vortx.ai
+#
+# Start here: https://emem.dev/llms.txt (agents), https://emem.dev/theory/ (the
+# theory), https://emem.dev/docs/ (docs).
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
 
 User-agent: *
 Allow: /

@@ -1,5 +1,10 @@
 # ChatGPT App Submission Notes
 
+**Status: live.** The emem plugin for ChatGPT is listed at
+<https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32>. In Claude, install
+[emem from the Claude plugin directory](https://claude.ai/customize/plugins/id/45656313-c992-45e0-9707-56186689db56%40anthropic-plugin-directory?via=directory). Any other MCP
+host can add `https://emem.dev/mcp` as a custom connector.
+
 These notes are for the OpenAI reviewer of the emem app. The last section
 tells the operator how to pass the domain check before a submission.
 

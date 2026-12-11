@@ -1329,6 +1329,8 @@ change it.
 
 | Client | Config |
 |---|---|
+| Claude (claude.ai, Desktop, Cowork) | Install the [emem plugin from the Claude plugin directory](https://claude.ai/customize/plugins/id/45656313-c992-45e0-9707-56186689db56%40anthropic-plugin-directory?via=directory) and sign in. Or add `https://emem.dev/mcp` as a custom connector. |
+| ChatGPT | The [emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32) is live: install it and sign in. Or add `https://emem.dev/mcp` as a custom connector. |
 | VS Code and GitHub Copilot | `.vscode/mcp.json`: `{ "servers": { "emem": { "type": "http", "url": "https://emem.dev/mcp" } } }`. Use `servers`, not `mcpServers`. The wrong key parses and loads nothing. You can also search `@mcp emem` in the Extensions view, because emem is in the GitHub MCP Registry. The tools show only in the **Agent** mode of Copilot Chat. |
 | Claude Code | `.mcp.json`: `{ "mcpServers": { "emem": { "type": "http", "url": "https://emem.dev/mcp" } } }` |
 | Cursor | `.cursor/mcp.json`: `{ "mcpServers": { "emem": { "url": "https://emem.dev/mcp" } } }`. Use a release that supports Streamable HTTP. |

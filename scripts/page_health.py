@@ -47,7 +47,7 @@ import glob
 import os
 import sys
 
-PAGES = ["/", "/channel", "/the-long-version", "/reference",
+PAGES = ["/", "/channel", "/reference",
          "/eudr", "/contact", "/verify", "/tools", "/a2a", "/demos"]
 
 PROBE = """(() => {

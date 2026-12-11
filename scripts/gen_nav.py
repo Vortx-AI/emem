@@ -91,7 +91,6 @@ SITE = [
     ("/skills.md",            "Skills",        "run a procedure as an agent",        "Developers", "ref"),
     ("/whitepaper",           "Whitepaper",    "the math and the proofs",            "Research",   "ref"),
     ("/spec",                 "Spec",          "implement the wire format",          "Research",   "ref"),
-    ("/the-long-version",     "The long read", "the album, the loop, the proof",     "Research",   "ref"),
     ("/models",               "Models",        "download open OCR models",           "Research",   "ref"),
     ("/agents",               "Attesters",     "every key that writes",              "Research",   "ref"),
     ("/v1/log/sth",           "Log head",      "pin a signed head",                  "Research",   "ref"),
@@ -168,9 +167,6 @@ AUDIENCE = {
     "/scoreboard":  ("anyone",    "the benchmark, live"),
     "/models":      ("anyone",    "open OCR models to download and run"),
     "/whitepaper/v1": ("leaders", "superseded, kept as it shipped"),
-    # This WAS the homepage until 2026-08-26. It is the whole case at length,
-    # for a reader who wants more than the one line the front page now carries.
-    "/the-long-version": ("anyone", "the whole case, at length"),
     "/404":           ("anyone",    "the page you asked for is not here"),
     # The demos are the one place a reader of any kind can just press a button,
     # so none of them is marked for a specialist.

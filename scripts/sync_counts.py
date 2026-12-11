@@ -604,7 +604,7 @@ def near_miss_claims(canon):
 # Prose that asserts a canonical quantity as a fact about this responder. Each
 # pattern names one CANON key and one way the docs phrase it.
 PROSE_CLAIMS = (
-    # The FAQ answer baked into the JSON-LD on / and /the-long-version: "Point
+    # The FAQ answer once baked into the JSON-LD on / and the old long read: "Point
     # at https://emem.dev/mcp/full instead to have all 105 registered up front."
     # `_TOOL_CLAIMS` already carries a loose `all (\d+)` pattern and would have
     # caught this, but _TOOL_CLAIMS is scanned over a fixed FILE LIST that does

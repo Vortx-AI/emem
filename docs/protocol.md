@@ -3628,6 +3628,75 @@ working.
 
 ---
 
+## Appendix: guard verdict record
+
+An `emem-guard` node signs every verdict before it answers and appends it to
+its log (`GET /log/entry/{leaf}`). This is not the responder receipt of §7:
+the signer is the guard node's own key (`signer_b32`), and the signature is
+Ed25519 over the preimage bytes themselves, with no BLAKE3 step in between.
+
+The preimage is a list of segments. Each segment is one tag byte, the length
+of the value as a u32 little-endian, then the value. An absent optional value
+is written as a segment of length 0, so its absence is signed.
+
+| Tag | Field | Value |
+|---|---|---|
+| `0x00` | domain | `emem.guard.verdict.v5`, `.v4` or `.v3` |
+| `0x01` | `checkpoint` | UTF-8, such as `anthropic.claude_code_hook.v1` |
+| `0x02` | `request_id` | UTF-8 |
+| `0x03` | `outcome` | `allow` or `deny`: what the caller was told |
+| `0x04` | `code` | the deny code, such as `POLICY_MODULE`, or empty |
+| `0x05` | `token` | the cited token, or empty |
+| `0x06` | `fix` | the wire name, such as `contact_admin`, or empty |
+| `0x07` | `checked` | u64 little-endian |
+| `0x08` | `decided_at_unix_s` | i64 little-endian |
+| `0x09` | `mode` | `enforce` or `shadow` |
+| `0x0a` | `evaluated` | `allow` or `deny`: what the rules reached |
+| `0x0b` | `config_digest` | hex |
+| `0x0c` | `module` | `id@version`, or empty |
+| `0x0d` | `evidence_digest` | hex, or empty |
+| `0x0e` | `input_digest` | hex. v4 and v5 only |
+| `0x0f` | coverage count | u32 little-endian. v5 only |
+| `0x10`, `0x11` | one coverage entry | `id@version`, then the state. Repeated once per loaded module, in load order. v5 only |
+| `0x12` | `marker` | the module's marker, or empty. v5 only |
+
+The fields of the record select the domain. A verifier rebuilds each record
+under its own domain:
+
+- A record with `coverage` (an empty list included) is **v5**. It writes
+  `0x0e` (empty if there is no input digest), then `0x0f`, the entries and
+  `0x12`.
+- A record with `input_digest` and no `coverage` is **v4**. It ends at
+  `0x0e`.
+- A record with neither is **v3**. It ends at `0x0d`.
+
+So a log that 7.7.1 or earlier wrote still verifies unchanged, and a v5
+record stripped of its coverage no longer verifies, because its domain
+changes. Coverage states:
+
+| State | Meaning |
+|---|---|
+| `could_block` | the module ran within its budget, and its deny would have blocked |
+| `shadow` | it could not block this verdict: a slow module, a demoted one, or a node in shadow mode. On an enforcing node a slow or demoted module does not run |
+| `abstained` | it ran and could not decide |
+| `timed_out` | a fast module that ran past its 50 ms budget on this call |
+
+A v5 example: a node with one module, `boundaries@1.0.0`, denies. The
+segments after `0x0d` are:
+
+```
+0e 04000000 "in01"
+0f 04000000 01000000
+10 10000000 "boundaries@1.0.0"
+11 0b000000 "could_block"
+12 05000000 "BND-7"
+```
+
+`emem-guard --audit` checks every signature under its own domain and the hash
+chain `blake3(prev_chain || preimage)` between entries.
+
+---
+
 ## The tokenverse
 
 A token is a short text name for one thing that emem holds. It fits in
