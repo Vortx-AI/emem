@@ -114,4 +114,4 @@ A change publishes a new manifest CID, and the old CIDs stay resolvable for offl
 ## Contact
 
 For operations questions, write to `avijeet@vortx.ai`.
-For migration questions, open a discussion at https://github.com/Vortx-AI/emem/discussions with the tag `deprecation`.
+For migration questions, open an issue at https://github.com/Vortx-AI/emem/issues with the label `deprecation`.
