@@ -1,28 +1,33 @@
 //! Static site directories in front of the node.
 //!
-//! Two modes, both read from files at request time, so a site can be
-//! replaced without a release:
+//! Read from files at request time, so a site can be replaced without a
+//! release:
 //!
-//! - **Preview host** (`EMEM_NEXT_SITE_HOST`, default `next.emem.dev`): a
-//!   closed host. Requests are answered from `EMEM_NEXT_SITE_DIR` (and
-//!   `/docs/*` from `EMEM_NEXT_DOCS_DIR` when set) and never reach the node's
-//!   routes, so no API, account or MCP route can be reached under that name.
-//!   With no directory set it answers 404 to everything. Responses carry
-//!   `X-Robots-Tag: noindex, nofollow`.
+//! - **Retired hosts** (`EMEM_RETIRED_HOSTS`, comma-separated, default
+//!   `next.emem.dev`, the preview host of the website until its switch-over):
+//!   every request is answered with a permanent redirect to the same path and
+//!   query on `EMEM_CANONICAL_ORIGIN` (default `https://emem.dev`): 301 for
+//!   GET and HEAD, 308 for other methods. Nothing is served under that name.
 //! - **Every other host**: when `EMEM_SITE_DIR` and/or `EMEM_DOCS_DIR` is set,
 //!   a GET or HEAD is answered from those directories before the node's own
 //!   (baked) routes: first a `_redirects` table in the directory, then a file
-//!   that exists. Anything else falls through to the node unchanged. Paths the
-//!   node must keep answering (`/v1/*`, `/mcp*`, `/account*`, `/verify`, ...,
-//!   see [`never_shadow`]) are never looked up in either directory. `/docs`
-//!   and `/docs/*` are looked up only in the docs directory (with the `/docs`
+//!   that exists. Anything else falls through to the node unchanged, so a
+//!   node page the site has no file or rule for keeps working. Paths the node
+//!   must keep answering (`/v1/*`, `/mcp*`, `/account*`, machine files such as
+//!   `llms.txt` and `/.well-known/*`, see [`never_shadow`]) are never looked up
+//!   in either directory, and neither is a request that asks for JSON,
+//!   Markdown or plain text rather than HTML (see [`wants_html`]). `/docs` and
+//!   `/docs/*` are looked up only in the docs directory (with the `/docs`
 //!   prefix taken off, the layout an Astro build with `base: '/docs'` writes),
 //!   everything else only in the site directory. With neither set, every
 //!   request passes through, which is the behaviour of a node without a site.
 //!
-//! A `_redirects` file holds one rule per line, `<from> <to> [301|302|308]`,
-//! exact paths only; a line starting with `#` is a comment (a target may
-//! carry a fragment, `/#rom`). A rule whose `<from>` is a
+//! A `_redirects` file holds one rule per line, `<from> <to> [301|302|308]`;
+//! a line starting with `#` is a comment (a target may carry a fragment,
+//! `/#rom`). `<from>` is an exact path, or a prefix ending in `/*` that
+//! matches anything below it, with `:splat` in `<to>` standing for the rest
+//! of the path (`/verify/* /verify/?q=:splat`). The first matching line wins,
+//! so exact rules go above a prefix rule. A rule whose `<from>` is a
 //! never-shadow path is ignored.
 //!
 //! A path is resolved under the canonical root and refused if it leaves it
@@ -42,7 +47,8 @@ use axum::middleware::Next;
 use axum::response::Response;
 use std::path::{Path, PathBuf};
 
-const DEFAULT_HOST: &str = "next.emem.dev";
+const DEFAULT_RETIRED_HOSTS: &str = "next.emem.dev";
+const DEFAULT_CANONICAL_ORIGIN: &str = "https://emem.dev";
 
 /// Largest file gzipped in memory per request; larger text files are sent
 /// as they are unless a precompressed sibling exists.
@@ -59,66 +65,56 @@ fn env_dir(name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Where each mode's files live. Read from the environment per request.
+/// The retired hosts and where the site's files live. Read from the
+/// environment per request.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Dirs {
-    /// The preview host name, lower case.
-    pub(crate) next_host: String,
-    pub(crate) next_site: Option<PathBuf>,
-    pub(crate) next_docs: Option<PathBuf>,
+    /// Host names that only redirect, lower case.
+    pub(crate) retired_hosts: Vec<String>,
+    /// Where a retired host's requests go, without a trailing slash.
+    pub(crate) canonical: String,
     pub(crate) site: Option<PathBuf>,
     pub(crate) docs: Option<PathBuf>,
 }
 
 impl Dirs {
     fn from_env() -> Self {
+        let hosts = std::env::var("EMEM_RETIRED_HOSTS")
+            .unwrap_or_else(|_| DEFAULT_RETIRED_HOSTS.to_string());
         Dirs {
-            next_host: std::env::var("EMEM_NEXT_SITE_HOST")
+            retired_hosts: hosts
+                .split(',')
+                .map(|h| h.trim().trim_end_matches('.').to_ascii_lowercase())
+                .filter(|h| !h.is_empty())
+                .collect(),
+            canonical: std::env::var("EMEM_CANONICAL_ORIGIN")
                 .ok()
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| DEFAULT_HOST.to_string()),
-            next_site: env_dir("EMEM_NEXT_SITE_DIR"),
-            next_docs: env_dir("EMEM_NEXT_DOCS_DIR"),
+                .map(|s| s.trim().trim_end_matches('/').to_string())
+                .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
+                .unwrap_or_else(|| DEFAULT_CANONICAL_ORIGIN.to_string()),
             site: env_dir("EMEM_SITE_DIR"),
             docs: env_dir("EMEM_DOCS_DIR"),
         }
     }
 }
 
-/// Paths the node answers on every host, whatever a site directory holds.
-/// The list in `site-v2` CUTOVER section 2, plus the node's machine and
-/// account surfaces.
+/// Paths the node answers on every host, whatever a site directory holds:
+/// the API, MCP, accounts and OAuth, and the machine files agents and
+/// partners read. Node HTML pages (`/verify`, `/rlvr`, `/demos`, the policy
+/// pages, ...) are not listed: on a host with a site in front, the site's
+/// file or `_redirects` rule answers them, and with neither the node does,
+/// so a node without a site keeps every page it has.
 pub(crate) fn never_shadow(path: &str) -> bool {
     const EXACT: &[&str] = &[
-        "/verify",
-        "/rlvr",
-        "/scoreboard",
-        "/demos",
-        "/worlds",
-        "/reference",
         "/openapi.json",
         "/openapi.action.json",
-        "/tools",
-        "/spec",
         "/spec.md",
         "/llms.txt",
         "/llms-full.txt",
         "/skills.md",
-        "/agents",
         "/agents.md",
         "/agents.txt",
         "/agent.json",
-        "/card",
-        "/gallery",
-        "/arcade",
-        "/models",
-        "/eudr",
-        "/contact",
-        "/security",
-        "/privacy",
-        "/terms",
-        "/support",
         "/emem-verify-core.js",
         "/robots.txt",
         "/indexnow.txt",
@@ -127,8 +123,6 @@ pub(crate) fn never_shadow(path: &str) -> bool {
         "/metrics",
         "/status",
         "/files",
-        "/register",
-        "/reality-check",
         "/server.json",
         "/gemini-extension.json",
         "/release.png",
@@ -139,22 +133,17 @@ pub(crate) fn never_shadow(path: &str) -> bool {
     const PREFIX: &[&str] = &[
         "/v1/",
         "/mcp",
-        "/a2a",
+        "/a2a/",
         "/.well-known/",
         "/account",
         "/oauth/",
-        "/rlvr/",
-        "/demos/",
         "/splats/",
-        "/whitepaper",
         "/skills/",
-        "/channel",
         "/verdict",
         "/memories/",
         "/log/",
         "/ops/",
         "/app/",
-        "/examples/",
         "/release-",
         "/docs/api/",
     ];
@@ -162,6 +151,25 @@ pub(crate) fn never_shadow(path: &str) -> bool {
         return true;
     }
     PREFIX.iter().any(|p| path.starts_with(p))
+}
+
+/// Whether a request is a page view. A client that names JSON, Markdown or
+/// plain text and not HTML (an agent asking `/models` or `/privacy` for
+/// Markdown) gets the node's answer; a browser (`text/html`), `*/*` or no
+/// Accept header at all gets the site.
+fn wants_html(req: &Request<Body>) -> bool {
+    let Some(accept) = req
+        .headers()
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+    else {
+        return true;
+    };
+    let a = accept.to_ascii_lowercase();
+    if a.contains("text/html") || a.contains("application/xhtml") {
+        return true;
+    }
+    !(a.contains("json") || a.contains("text/markdown") || a.contains("text/plain"))
 }
 
 /// The request's host without a port: the URI authority (HTTP/2) or the
@@ -174,7 +182,7 @@ fn request_host(req: &Request<Body>) -> Option<String> {
             .map(str::to_string)
     })?;
     let h = raw.trim();
-    // A bracketed IPv6 literal is never the preview host; keep it whole.
+    // A bracketed IPv6 literal is never a retired host; keep it whole.
     let h = if h.starts_with('[') {
         h
     } else {
@@ -184,22 +192,27 @@ fn request_host(req: &Request<Body>) -> Option<String> {
     Some(h.to_ascii_lowercase())
 }
 
-/// Middleware: serves the preview host, and the site and docs directories
-/// on every other host; passes everything else on.
+/// Middleware: redirects the retired hosts, and serves the site and docs
+/// directories on every other host; passes everything else on.
 pub(crate) async fn host_gate(req: Request<Body>, next: Next) -> Response {
     gate(&Dirs::from_env(), req, next).await
 }
 
 pub(crate) async fn gate(dirs: &Dirs, req: Request<Body>, next: Next) -> Response {
-    let preview = request_host(&req).as_deref() == Some(dirs.next_host.as_str());
-    if !preview {
-        if dirs.site.is_none() && dirs.docs.is_none() {
-            return next.run(req).await;
+    if let Some(host) = request_host(&req) {
+        if dirs.retired_hosts.contains(&host) {
+            return retired_host_redirect(dirs, &req);
         }
-        let m = req.method();
-        if (m != Method::GET && m != Method::HEAD) || never_shadow(req.uri().path()) {
-            return next.run(req).await;
-        }
+    }
+    if dirs.site.is_none() && dirs.docs.is_none() {
+        return next.run(req).await;
+    }
+    let m = req.method();
+    if (m != Method::GET && m != Method::HEAD)
+        || never_shadow(req.uri().path())
+        || !wants_html(&req)
+    {
+        return next.run(req).await;
     }
     let method = req.method().clone();
     let path = req.uri().path().to_string();
@@ -210,19 +223,6 @@ pub(crate) async fn gate(dirs: &Dirs, req: Request<Body>, next: Next) -> Respons
         .and_then(|v| v.to_str().ok())
         .map(Encodings::parse)
         .unwrap_or_default();
-    if preview {
-        drop(req);
-        let (root, rel) = match split_docs(&path) {
-            Some(rel) if dirs.next_docs.is_some() => (dirs.next_docs.as_deref(), rel),
-            _ => (dirs.next_site.as_deref(), path.clone()),
-        };
-        if let Some(r) = root {
-            if let Some(to) = redirect_for(r, &path, query.as_deref()).await {
-                return redirect(to.0, &to.1, true);
-            }
-        }
-        return serve(&method, &rel, &path, accept, root, true).await;
-    }
     let (root, rel) = match split_docs(&path) {
         Some(rel) => (dirs.docs.as_deref(), rel),
         None => (dirs.site.as_deref(), path.clone()),
@@ -231,7 +231,7 @@ pub(crate) async fn gate(dirs: &Dirs, req: Request<Body>, next: Next) -> Respons
         return next.run(req).await;
     };
     if let Some((code, to)) = redirect_for(root, &path, query.as_deref()).await {
-        return redirect(code, &to, false);
+        return redirect(code, &to);
     }
     let found = if rel.is_empty() {
         // `/docs` itself: the docs index, at its slash form.
@@ -242,7 +242,7 @@ pub(crate) async fn gate(dirs: &Dirs, req: Request<Body>, next: Next) -> Respons
     match found {
         Some(Found::File(_)) => {
             drop(req);
-            serve(&method, &rel, &path, accept, Some(root), false).await
+            serve(&method, &rel, &path, accept, root).await
         }
         Some(Found::DirNoSlash) => {
             let mut to = format!("{path}/");
@@ -250,10 +250,27 @@ pub(crate) async fn gate(dirs: &Dirs, req: Request<Body>, next: Next) -> Respons
                 to.push('?');
                 to.push_str(&q);
             }
-            redirect(StatusCode::MOVED_PERMANENTLY, &to, false)
+            redirect(StatusCode::MOVED_PERMANENTLY, &to)
         }
         None => next.run(req).await,
     }
+}
+
+/// A retired host's answer: the same path and query on the canonical
+/// origin, 301 for GET and HEAD, 308 (method kept) for anything else.
+fn retired_host_redirect(dirs: &Dirs, req: &Request<Body>) -> Response {
+    let pq = req
+        .uri()
+        .path_and_query()
+        .map(|p| p.as_str())
+        .filter(|p| p.starts_with('/'))
+        .unwrap_or("/");
+    let code = if req.method() == Method::GET || req.method() == Method::HEAD {
+        StatusCode::MOVED_PERMANENTLY
+    } else {
+        StatusCode::PERMANENT_REDIRECT
+    };
+    redirect(code, &format!("{}{pq}", dirs.canonical))
 }
 
 /// `/docs` and `/docs/...` as a path inside the docs directory.
@@ -286,15 +303,20 @@ async fn redirect_for(
         let (Some(from), Some(to)) = (f.next(), f.next()) else {
             continue;
         };
-        if from != path {
-            continue;
-        }
+        let to = match from.strip_suffix('*') {
+            Some(prefix) if prefix.ends_with('/') => match path.strip_prefix(prefix) {
+                Some(rest) if !rest.is_empty() => to.replace(":splat", rest),
+                _ => continue,
+            },
+            _ if from == path => to.to_string(),
+            _ => continue,
+        };
         let code = match f.next() {
             Some("302") => StatusCode::FOUND,
             Some("308") => StatusCode::PERMANENT_REDIRECT,
             _ => StatusCode::MOVED_PERMANENTLY,
         };
-        let mut to = to.to_string();
+        let mut to = to;
         if let Some(q) = query.filter(|q| !q.is_empty()) {
             if !to.contains('?') && !to.contains('#') {
                 to.push('?');
@@ -306,7 +328,7 @@ async fn redirect_for(
     None
 }
 
-fn redirect(code: StatusCode, to: &str, noindex: bool) -> Response {
+fn redirect(code: StatusCode, to: &str) -> Response {
     let mut r = respond(
         code,
         "text/plain; charset=utf-8",
@@ -314,7 +336,6 @@ fn redirect(code: StatusCode, to: &str, noindex: bool) -> Response {
         &csp(None, false),
         true,
         CACHE_SHORT,
-        noindex,
     );
     if let Ok(v) = HeaderValue::from_str(to) {
         r.headers_mut().insert(header::LOCATION, v);
@@ -503,7 +524,6 @@ fn respond(
     csp_value: &str,
     head: bool,
     cache: &'static str,
-    noindex: bool,
 ) -> Response {
     let len = body.len();
     let mut r = Response::new(if head {
@@ -518,12 +538,6 @@ fn respond(
     }
     h.insert(header::CONTENT_LENGTH, HeaderValue::from(len));
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
-    if noindex {
-        h.insert(
-            "x-robots-tag",
-            HeaderValue::from_static("noindex, nofollow"),
-        );
-    }
     h.insert(
         "x-content-type-options",
         HeaderValue::from_static("nosniff"),
@@ -542,8 +556,8 @@ fn respond(
     r
 }
 
-/// The 404 answer on the preview host: the directory's own `404.html` when
-/// it has one, else a short page.
+/// The 404 answer when a file vanished between lookup and read: the
+/// directory's own `404.html` when it has one, else a short page.
 async fn not_found(root: Option<&Path>, head: bool, wasm: bool) -> Response {
     if let Some(root) = root {
         if let Ok(bytes) = tokio::fs::read(root.join("404.html")).await {
@@ -555,7 +569,6 @@ async fn not_found(root: Option<&Path>, head: bool, wasm: bool) -> Response {
                 &csp(Some(&page), wasm),
                 head,
                 CACHE_SHORT,
-                true,
             );
         }
     }
@@ -566,7 +579,6 @@ async fn not_found(root: Option<&Path>, head: bool, wasm: bool) -> Response {
         &csp(None, false),
         head,
         CACHE_SHORT,
-        true,
     )
 }
 
@@ -634,15 +646,12 @@ fn percent_decode(s: &str) -> Option<String> {
 }
 
 /// Serve `rel` (the path inside `root`) for the request path `url_path`.
-/// `preview` is the closed preview host: noindex, its own 404 page, and a
-/// directory without its slash is served as is (the 7.7.6 behaviour).
 async fn serve(
     method: &Method,
     rel: &str,
     url_path: &str,
     accept: Encodings,
-    root: Option<&Path>,
-    preview: bool,
+    root: &Path,
 ) -> Response {
     let head = method == Method::HEAD;
     let wasm = split_docs(url_path).is_some();
@@ -654,15 +663,11 @@ async fn serve(
             &csp(None, false),
             false,
             CACHE_SHORT,
-            preview,
         );
         r.headers_mut()
             .insert(header::ALLOW, HeaderValue::from_static("GET, HEAD"));
         return r;
     }
-    let Some(root) = root else {
-        return not_found(None, head, wasm).await;
-    };
     let file = match resolve(root, rel).await {
         Some(Found::File(f)) => f,
         Some(Found::DirNoSlash) => {
@@ -689,14 +694,14 @@ async fn serve(
         CACHE_SHORT
     };
     if !compressible(ctype) {
-        return respond(StatusCode::OK, ctype, bytes, &policy, head, cache, preview);
+        return respond(StatusCode::OK, ctype, bytes, &policy, head, cache);
     }
     let root = match tokio::fs::canonicalize(root).await {
         Ok(r) => r,
         Err(_) => return not_found(None, head, wasm).await,
     };
     let (body, enc) = encode(&root, &file, bytes, accept).await;
-    let mut r = respond(StatusCode::OK, ctype, body, &policy, head, cache, preview);
+    let mut r = respond(StatusCode::OK, ctype, body, &policy, head, cache);
     let h = r.headers_mut();
     h.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
     if let Some(e) = enc {
@@ -711,65 +716,6 @@ mod tests {
     use axum::routing::get;
     use axum::Router;
     use tower::ServiceExt;
-
-    fn site() -> tempfile::TempDir {
-        let d = tempfile::tempdir().unwrap();
-        let p = d.path();
-        std::fs::create_dir_all(p.join("site/img")).unwrap();
-        std::fs::write(
-            p.join("site/index.html"),
-            "<!doctype html><script>var a=1</script><p>preview home</p>",
-        )
-        .unwrap();
-        std::fs::write(p.join("site/style.css"), "p{}").unwrap();
-        std::fs::write(p.join("site/app.js"), "1").unwrap();
-        std::fs::write(p.join("site/img/a.svg"), "<svg/>").unwrap();
-        std::fs::write(p.join("site/img/b.webp"), "x").unwrap();
-        std::fs::write(p.join("site/f.woff2"), "x").unwrap();
-        std::fs::write(p.join("secret.txt"), "outside the root").unwrap();
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(p.join("secret.txt"), p.join("site/link.txt")).unwrap();
-        d
-    }
-
-    fn app() -> Router {
-        Router::new()
-            .route("/v1/health", get(|| async { "node health" }))
-            .route("/account/login", get(|| async { "account page" }))
-            .fallback(|| async { (StatusCode::NOT_FOUND, "node 404") })
-            .layer(axum::middleware::from_fn(host_gate))
-    }
-
-    async fn call_raw(
-        method: &str,
-        host: &str,
-        path: &str,
-        accept_encoding: Option<&str>,
-    ) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
-        let mut req = Request::builder()
-            .method(method)
-            .uri(path)
-            .header("host", host);
-        if let Some(ae) = accept_encoding {
-            req = req.header("accept-encoding", ae);
-        }
-        let r = app()
-            .oneshot(req.body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        let (parts, body) = r.into_parts();
-        let b = axum::body::to_bytes(body, 1 << 24).await.unwrap();
-        (parts.status, parts.headers, b.to_vec())
-    }
-
-    async fn call(
-        method: &str,
-        host: &str,
-        path: &str,
-    ) -> (StatusCode, axum::http::HeaderMap, String) {
-        let (s, h, b) = call_raw(method, host, path, None).await;
-        (s, h, String::from_utf8_lossy(&b).into_owned())
-    }
 
     fn gunzip(b: &[u8]) -> String {
         use std::io::Read;
@@ -822,213 +768,15 @@ mod tests {
         assert_eq!(p(""), Encodings::default());
     }
 
-    // One test, because the site is configured through process env.
-    #[tokio::test]
-    async fn the_preview_host_serves_only_its_static_files() {
-        let d = site();
-        std::env::remove_var("EMEM_NEXT_SITE_HOST");
-
-        // Unset directory: the preview host gets 404 for everything.
-        std::env::remove_var("EMEM_NEXT_SITE_DIR");
-        let (s, h, _) = call("GET", "next.emem.dev", "/").await;
-        assert_eq!(s, StatusCode::NOT_FOUND);
-        assert!(h.get("x-robots-tag").is_some());
-        let (s, _, b) = call("GET", "next.emem.dev", "/v1/health").await;
-        assert_eq!(s, StatusCode::NOT_FOUND);
-        assert!(!b.contains("node health"));
-
-        std::env::set_var("EMEM_NEXT_SITE_DIR", d.path().join("site"));
-
-        // Index, headers, CSP with the inline script's hash.
-        for path in ["/", "/index.html"] {
-            let (s, h, b) = call("GET", "next.emem.dev:443", path).await;
-            assert_eq!(s, StatusCode::OK, "{path}");
-            assert!(b.contains("preview home"));
-            assert_eq!(h["content-type"], "text/html; charset=utf-8");
-            assert_eq!(h["x-robots-tag"], "noindex, nofollow");
-            assert_eq!(h["cache-control"], "public, max-age=60");
-            let csp = h["content-security-policy"].to_str().unwrap();
-            assert!(csp.contains(&format!("'sha256-{}'", crate::sha256_b64("var a=1"))));
-            assert!(csp.contains("connect-src 'self' https://emem.dev;"));
-            assert!(!csp.contains("script-src 'self' 'unsafe-inline'"));
-        }
-        let (s, _, b) = call("GET", "NEXT.emem.dev", "/").await;
-        assert_eq!((s, b.contains("preview home")), (StatusCode::OK, true));
-
-        // Content types.
-        for (path, ct) in [
-            ("/style.css", "text/css; charset=utf-8"),
-            ("/app.js", "text/javascript; charset=utf-8"),
-            ("/img/a.svg", "image/svg+xml"),
-            ("/img/b.webp", "image/webp"),
-            ("/f.woff2", "font/woff2"),
-        ] {
-            let (s, h, _) = call("GET", "next.emem.dev", path).await;
-            assert_eq!(s, StatusCode::OK, "{path}");
-            assert_eq!(h["content-type"], ct, "{path}");
-        }
-
-        // HEAD has headers and no body; other methods are refused.
-        let (s, h, b) = call("HEAD", "next.emem.dev", "/").await;
-        assert_eq!((s, b.as_str()), (StatusCode::OK, ""));
-        assert!(h.get("content-security-policy").is_some());
-        let (s, h, _) = call("POST", "next.emem.dev", "/").await;
-        assert_eq!(s, StatusCode::METHOD_NOT_ALLOWED);
-        assert_eq!(h["allow"], "GET, HEAD");
-
-        // Traversal and symlinks out of the root are refused.
-        for path in [
-            "/../secret.txt",
-            "/img/../../secret.txt",
-            "/%2e%2e/secret.txt",
-            "/img/%2E%2E/%2e%2e/secret.txt",
-            "/..%2fsecret.txt",
-            "/link.txt",
-            "/missing.html",
-        ] {
-            let (s, h, b) = call("GET", "next.emem.dev", path).await;
-            assert_eq!(s, StatusCode::NOT_FOUND, "{path}");
-            assert!(!b.contains("outside the root"), "{path}");
-            assert_eq!(h["x-robots-tag"], "noindex, nofollow");
-        }
-
-        // No node route is reachable on the preview host.
-        for path in ["/v1/health", "/account/login", "/mcp", "/v1/facts/x"] {
-            let (s, _, b) = call("GET", "next.emem.dev", path).await;
-            assert_eq!(s, StatusCode::NOT_FOUND, "{path}");
-            assert!(!b.contains("node health") && !b.contains("account page"));
-        }
-        let (s, _, _) = call("POST", "next.emem.dev", "/mcp").await;
-        assert_eq!(s, StatusCode::METHOD_NOT_ALLOWED);
-
-        // A site 404 page is used when the site has one, and read live.
-        std::fs::write(d.path().join("site/404.html"), "site says missing").unwrap();
-        let (s, _, b) = call("GET", "next.emem.dev", "/nope").await;
-        assert_eq!(
-            (s, b.as_str()),
-            (StatusCode::NOT_FOUND, "site says missing")
-        );
-
-        // Every other host is unchanged.
-        for host in [
-            "emem.dev",
-            "www.emem.dev",
-            "127.0.0.1:5051",
-            "example.org",
-            "next.emem.dev.evil.org",
-        ] {
-            let (s, h, b) = call("GET", host, "/v1/health").await;
-            assert_eq!((s, b.as_str()), (StatusCode::OK, "node health"), "{host}");
-            assert!(h.get("x-robots-tag").is_none());
-            let (s, _, b) = call("GET", host, "/").await;
-            assert_eq!(
-                (s, b.as_str()),
-                (StatusCode::NOT_FOUND, "node 404"),
-                "{host}"
-            );
-        }
-
-        // Compression: in-memory gzip for text, Vary on text, never on images.
-        let page = "<!doctype html><p>".to_string() + &"compress me ".repeat(400);
-        std::fs::write(d.path().join("site/big.html"), &page).unwrap();
-        let (s, h, b) = call_raw("GET", "next.emem.dev", "/big.html", Some("gzip, br")).await;
-        assert_eq!(s, StatusCode::OK);
-        assert_eq!(h["content-encoding"], "gzip");
-        assert_eq!(h["vary"], "accept-encoding");
-        assert_eq!(h["content-length"], b.len().to_string().as_str());
-        assert!(b.len() < page.len());
-        assert_eq!(gunzip(&b), page);
-        let (_, h, b) = call_raw("GET", "next.emem.dev", "/big.html", None).await;
-        assert!(h.get("content-encoding").is_none());
-        assert_eq!(h["vary"], "accept-encoding");
-        assert_eq!(b, page.as_bytes());
-        let (_, h, _) = call_raw("GET", "next.emem.dev", "/big.html", Some("gzip;q=0")).await;
-        assert!(h.get("content-encoding").is_none());
-        let (_, h, b) = call_raw("HEAD", "next.emem.dev", "/big.html", Some("gzip")).await;
-        assert_eq!(h["content-encoding"], "gzip");
-        assert!(b.is_empty());
-        let (_, h, _) = call_raw("GET", "next.emem.dev", "/img/b.webp", Some("gzip, br")).await;
-        assert!(h.get("content-encoding").is_none() && h.get("vary").is_none());
-        // The CSP hash is of the page itself, not of compressed bytes.
-        let (_, h, _) = call_raw("GET", "next.emem.dev", "/", Some("gzip")).await;
-        assert!(h["content-security-policy"]
-            .to_str()
-            .unwrap()
-            .contains(&crate::sha256_b64("var a=1")));
-
-        // Precompressed siblings win: .br when br is accepted, else .gz.
-        std::fs::create_dir_all(d.path().join("site/_a")).unwrap();
-        std::fs::write(d.path().join("site/_a/app.1a2b.js"), "x".repeat(3000)).unwrap();
-        std::fs::write(d.path().join("site/_a/app.1a2b.js.br"), "BROTLI").unwrap();
-        std::fs::write(d.path().join("site/_a/app.1a2b.js.gz"), {
-            use std::io::Write;
-            let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-            e.write_all(b"from the gz file").unwrap();
-            e.finish().unwrap()
-        })
-        .unwrap();
-        let (_, h, b) = call_raw("GET", "next.emem.dev", "/_a/app.1a2b.js", Some("gzip, br")).await;
-        assert_eq!(
-            (h["content-encoding"].to_str().unwrap(), b.as_slice()),
-            ("br", &b"BROTLI"[..])
-        );
-        assert_eq!(h["content-type"], "text/javascript; charset=utf-8");
-        let (_, h, b) = call_raw("GET", "next.emem.dev", "/_a/app.1a2b.js", Some("gzip")).await;
-        assert_eq!(h["content-encoding"], "gzip");
-        assert_eq!(gunzip(&b), "from the gz file");
-        // A sibling that is a symlink out of the root is not used.
-        #[cfg(unix)]
-        {
-            std::fs::write(d.path().join("site/out.css"), "a{}".repeat(500)).unwrap();
-            std::os::unix::fs::symlink(
-                d.path().join("secret.txt"),
-                d.path().join("site/out.css.br"),
-            )
-            .unwrap();
-            let (_, h, b) = call_raw("GET", "next.emem.dev", "/out.css", Some("br")).await;
-            assert!(h.get("content-encoding").is_none());
-            assert!(!String::from_utf8_lossy(&b).contains("outside the root"));
-        }
-        // Over the in-memory cap and with no sibling: sent as it is.
-        let huge = "y".repeat(MAX_INLINE_GZIP + 1);
-        std::fs::write(d.path().join("site/huge.txt"), &huge).unwrap();
-        let (_, h, b) = call_raw("GET", "next.emem.dev", "/huge.txt", Some("gzip")).await;
-        assert!(h.get("content-encoding").is_none());
-        assert_eq!(b.len(), huge.len());
-        std::fs::write(d.path().join("site/sitemap.xml"), "<urlset/>").unwrap();
-        let (_, h, _) = call("GET", "next.emem.dev", "/sitemap.xml").await;
-        assert_eq!(h["content-type"], "application/xml; charset=utf-8");
-
-        // Cache: hashed assets under /_a/ and /fonts/ are immutable for a year.
-        std::fs::create_dir_all(d.path().join("site/fonts")).unwrap();
-        std::fs::write(d.path().join("site/fonts/i.woff2"), "x").unwrap();
-        for path in ["/_a/app.1a2b.js", "/fonts/i.woff2"] {
-            let (s, h, _) = call("GET", "next.emem.dev", path).await;
-            assert_eq!(s, StatusCode::OK, "{path}");
-            assert_eq!(
-                h["cache-control"], "public, max-age=31536000, immutable",
-                "{path}"
-            );
-        }
-        for path in [
-            "/",
-            "/style.css",
-            "/img/a.svg",
-            "/_a/missing.js",
-            "/fonts/none.woff2",
-        ] {
-            let (_, h, _) = call("GET", "next.emem.dev", path).await;
-            assert_eq!(h["cache-control"], "public, max-age=60", "{path}");
-        }
-
-        std::env::remove_var("EMEM_NEXT_SITE_DIR");
-    }
-
     fn main_app(dirs: Dirs) -> Router {
         Router::new()
             .route("/", get(|| async { "node home" }))
             .route("/v1/health", get(|| async { "node health" }))
             .route("/verify", get(|| async { "node verify" }))
+            .route("/rlvr/board", get(|| async { "node board" }))
+            .route("/privacy", get(|| async { "node privacy" }))
+            .route("/llms.txt", get(|| async { "node llms" }))
+            .route("/account/login", get(|| async { "account page" }))
             .route("/pricing", get(|| async { "node pricing" }))
             .route("/docs/*p", get(|| async { "node docs" }))
             .route("/img/node.png", get(|| async { "node image" }))
@@ -1043,26 +791,37 @@ mod tests {
             }))
     }
 
+    async fn call_full(
+        dirs: &Dirs,
+        method: &str,
+        host: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+    ) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("host", host);
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let r = main_app(dirs.clone())
+            .oneshot(req.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let (parts, body) = r.into_parts();
+        let b = axum::body::to_bytes(body, 1 << 24).await.unwrap();
+        (parts.status, parts.headers, b.to_vec())
+    }
+
     async fn main_call(
         dirs: &Dirs,
         method: &str,
         host: &str,
         path: &str,
     ) -> (StatusCode, axum::http::HeaderMap, String) {
-        let req = Request::builder()
-            .method(method)
-            .uri(path)
-            .header("host", host)
-            .body(Body::empty())
-            .unwrap();
-        let r = main_app(dirs.clone()).oneshot(req).await.unwrap();
-        let (parts, body) = r.into_parts();
-        let b = axum::body::to_bytes(body, 1 << 24).await.unwrap();
-        (
-            parts.status,
-            parts.headers,
-            String::from_utf8_lossy(&b).into_owned(),
-        )
+        let (s, h, b) = call_full(dirs, method, host, path, &[]).await;
+        (s, h, String::from_utf8_lossy(&b).into_owned())
     }
 
     fn main_dirs() -> (tempfile::TempDir, Dirs) {
@@ -1072,11 +831,13 @@ mod tests {
             "site/pricing",
             "site/img",
             "site/_a",
+            "site/fonts",
             "site/v1",
+            "site/verify",
+            "site/rlvr/board",
             "docs/guides/memory",
             "docs/_astro",
             "docs/pagefind",
-            "next",
         ] {
             std::fs::create_dir_all(p.join(dir)).unwrap();
         }
@@ -1086,13 +847,23 @@ mod tests {
         )
         .unwrap();
         std::fs::write(p.join("site/pricing/index.html"), "site pricing").unwrap();
+        std::fs::write(p.join("site/verify/index.html"), "site verify").unwrap();
+        std::fs::write(p.join("site/rlvr/board/index.html"), "site board").unwrap();
+        std::fs::write(p.join("site/style.css"), "p{}").unwrap();
+        std::fs::write(p.join("site/app.js"), "1").unwrap();
+        std::fs::write(p.join("site/img/a.svg"), "<svg/>").unwrap();
         std::fs::write(p.join("site/img/a.webp"), "x").unwrap();
+        std::fs::write(p.join("site/f.woff2"), "x").unwrap();
+        std::fs::write(p.join("site/fonts/i.woff2"), "x").unwrap();
         std::fs::write(p.join("site/_a/s.1.css"), "p{}").unwrap();
         std::fs::write(p.join("site/v1/health"), "site shadow").unwrap();
-        std::fs::write(p.join("site/verify"), "site shadow").unwrap();
+        std::fs::write(p.join("site/llms.txt"), "site shadow").unwrap();
+        std::fs::write(p.join("secret.txt"), "outside the root").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(p.join("secret.txt"), p.join("site/link.txt")).unwrap();
         std::fs::write(
             p.join("site/_redirects"),
-            "# old pages\n/how-it-works /#core\n/teams /products/memory/ 301\n/old /new 302\n/verify /elsewhere\n/v1/health /x\n",
+            "# old pages\n/how-it-works /#core\n/teams /products/memory/ 301\n/old /new 302\n/privacy /docs/policies/privacy/\n/v1/health /x\n/llms.txt /x\n/verify/standard-tools /docs/x/\n/verify/* /verify/?q=:splat\n",
         )
         .unwrap();
         std::fs::write(
@@ -1108,15 +879,92 @@ mod tests {
             "/docs/memory.html /docs/guides/memory/\n",
         )
         .unwrap();
-        std::fs::write(p.join("next/index.html"), "next home").unwrap();
         let dirs = Dirs {
-            next_host: DEFAULT_HOST.to_string(),
-            next_site: Some(p.join("next")),
-            next_docs: Some(p.join("docs")),
+            retired_hosts: vec![DEFAULT_RETIRED_HOSTS.to_string()],
+            canonical: DEFAULT_CANONICAL_ORIGIN.to_string(),
             site: Some(p.join("site")),
             docs: Some(p.join("docs")),
         };
         (d, dirs)
+    }
+
+    /// next.emem.dev, the website's preview host until the switch-over,
+    /// sends every path to the same path on emem.dev, with or without a site.
+    #[tokio::test]
+    async fn a_retired_host_redirects_every_path_to_emem_dev() {
+        let (_d, with_site) = main_dirs();
+        let bare = Dirs {
+            retired_hosts: vec![DEFAULT_RETIRED_HOSTS.to_string()],
+            canonical: DEFAULT_CANONICAL_ORIGIN.to_string(),
+            ..Dirs::default()
+        };
+        for dirs in [&with_site, &bare] {
+            for (method, host, path, code, to) in [
+                ("GET", "next.emem.dev", "/", 301, "https://emem.dev/"),
+                ("GET", "next.emem.dev:443", "/x", 301, "https://emem.dev/x"),
+                (
+                    "GET",
+                    "NEXT.emem.dev.",
+                    "/pricing/",
+                    301,
+                    "https://emem.dev/pricing/",
+                ),
+                (
+                    "HEAD",
+                    "next.emem.dev",
+                    "/docs/guides/memory/",
+                    301,
+                    "https://emem.dev/docs/guides/memory/",
+                ),
+                (
+                    "GET",
+                    "next.emem.dev",
+                    "/v1/health",
+                    301,
+                    "https://emem.dev/v1/health",
+                ),
+                (
+                    "GET",
+                    "next.emem.dev",
+                    "/verify?q=emem:fact:abc",
+                    301,
+                    "https://emem.dev/verify?q=emem:fact:abc",
+                ),
+                ("POST", "next.emem.dev", "/mcp", 308, "https://emem.dev/mcp"),
+            ] {
+                let (s, h, b) = main_call(dirs, method, host, path).await;
+                assert_eq!(s.as_u16(), code, "{method} {host}{path}");
+                assert_eq!(h["location"], to, "{method} {host}{path}");
+                assert!(h.get("x-robots-tag").is_none());
+                assert!(!b.contains("node") && !b.contains("site"), "{path}: {b}");
+            }
+        }
+        // Other hosts, and look-alikes, are not redirected.
+        for host in [
+            "emem.dev",
+            "www.emem.dev",
+            "127.0.0.1:5051",
+            "next.emem.dev.evil.org",
+        ] {
+            let (s, _, b) = main_call(&bare, "GET", host, "/v1/health").await;
+            assert_eq!((s, b.as_str()), (StatusCode::OK, "node health"), "{host}");
+        }
+        // The list and the target come from the environment.
+        let custom = Dirs {
+            retired_hosts: vec!["old.example.org".into()],
+            canonical: "https://node.example.org".into(),
+            ..Dirs::default()
+        };
+        let (s, h, _) = main_call(&custom, "GET", "old.example.org", "/a?b=1").await;
+        assert_eq!(
+            (s, h["location"].to_str().unwrap()),
+            (
+                StatusCode::MOVED_PERMANENTLY,
+                "https://node.example.org/a?b=1"
+            )
+        );
+        let (_, _, b) = main_call(&custom, "GET", "next.emem.dev", "/v1/health").await;
+        assert_eq!(b, "node health");
     }
 
     #[tokio::test]
@@ -1132,22 +980,18 @@ mod tests {
             )
         );
         assert!(h.get("x-robots-tag").is_none());
-        assert!(h["content-security-policy"]
-            .to_str()
-            .unwrap()
-            .contains(&crate::sha256_b64("s=1")));
-        assert!(!h["content-security-policy"]
-            .to_str()
-            .unwrap()
-            .contains("wasm-unsafe-eval"));
+        let csp = h["content-security-policy"].to_str().unwrap();
+        assert!(csp.contains(&crate::sha256_b64("s=1")));
+        assert!(!csp.contains("wasm-unsafe-eval"));
+        assert!(csp.contains("connect-src 'self' https://emem.dev;"));
+        assert!(!csp.contains("script-src 'self' 'unsafe-inline'"));
+        assert_eq!(h["content-type"], "text/html; charset=utf-8");
         let (s, _, b) = main_call(&dirs, "GET", "emem.dev", "/pricing/").await;
         assert_eq!((s, b.as_str()), (StatusCode::OK, "site pricing"));
         // A directory without its slash is redirected to it, query kept.
         let (s, h, _) = main_call(&dirs, "GET", "emem.dev", "/pricing?a=1").await;
         assert_eq!(s, StatusCode::MOVED_PERMANENTLY);
         assert_eq!(h["location"], "/pricing/?a=1");
-        let (_, h, _) = main_call(&dirs, "GET", "emem.dev", "/_a/s.1.css").await;
-        assert_eq!(h["cache-control"], "public, max-age=31536000, immutable");
         // A file the site lacks falls through to the node.
         let (_, _, b) = main_call(&dirs, "GET", "emem.dev", "/img/node.png").await;
         assert_eq!(b, "node image");
@@ -1159,7 +1003,11 @@ mod tests {
             ("/teams", 301, "/products/memory/"),
             ("/teams?x=2", 301, "/products/memory/?x=2"),
             ("/old", 302, "/new"),
+            ("/privacy", 301, "/docs/policies/privacy/"),
             ("/docs/memory.html", 301, "/docs/guides/memory/"),
+            // A prefix rule: the rest of the path fills :splat; an exact rule above it wins.
+            ("/verify/emem:fact:abc", 301, "/verify/?q=emem:fact:abc"),
+            ("/verify/standard-tools", 301, "/docs/x/"),
         ] {
             let (s, h, _) = main_call(&dirs, "GET", "emem.dev", path).await;
             assert_eq!(
@@ -1168,10 +1016,38 @@ mod tests {
                 "{path}"
             );
         }
+        // Node pages the site rebuilds are the site's in a browser; the query is kept.
+        let (s, h, _) = main_call(&dirs, "GET", "emem.dev", "/verify?q=emem:fact:abc").await;
+        assert_eq!(
+            (s, h["location"].to_str().unwrap()),
+            (StatusCode::MOVED_PERMANENTLY, "/verify/?q=emem:fact:abc")
+        );
+        let (_, _, b) = main_call(&dirs, "GET", "emem.dev", "/verify/").await;
+        assert_eq!(b, "site verify");
+        let (_, _, b) = main_call(&dirs, "GET", "emem.dev", "/rlvr/board/").await;
+        assert_eq!(b, "site board");
+        // An agent that asks for JSON, Markdown or text gets the node's answer.
+        for accept in ["application/json", "text/markdown", "text/plain"] {
+            for (path, body) in [("/verify", "node verify"), ("/privacy", "node privacy")] {
+                let (s, _, b) =
+                    call_full(&dirs, "GET", "emem.dev", path, &[("accept", accept)]).await;
+                assert_eq!(
+                    (s, String::from_utf8_lossy(&b).as_ref()),
+                    (StatusCode::OK, body),
+                    "{path} {accept}"
+                );
+            }
+        }
+        for accept in ["text/html,application/xhtml+xml,*/*;q=0.8", "*/*"] {
+            let (s, _, _) =
+                call_full(&dirs, "GET", "emem.dev", "/verify", &[("accept", accept)]).await;
+            assert_eq!(s, StatusCode::MOVED_PERMANENTLY, "{accept}");
+        }
         // Never shadowed: neither a file nor a redirect rule can take a node path.
         for (path, body) in [
             ("/v1/health", "node health"),
-            ("/verify", "node verify"),
+            ("/llms.txt", "node llms"),
+            ("/account/login", "account page"),
             ("/mcp", "node mcp"),
         ] {
             let (s, _, b) = main_call(&dirs, "GET", "emem.dev", path).await;
@@ -1180,8 +1056,9 @@ mod tests {
         // Only GET and HEAD look in the directories.
         let (_, _, b) = main_call(&dirs, "POST", "emem.dev", "/mcp").await;
         assert_eq!(b, "node mcp post");
-        let (s, _, b) = main_call(&dirs, "HEAD", "emem.dev", "/").await;
+        let (s, h, b) = main_call(&dirs, "HEAD", "emem.dev", "/").await;
         assert_eq!((s, b.as_str()), (StatusCode::OK, ""));
+        assert!(h.get("content-security-policy").is_some());
         // Docs: served from the docs dir with /docs taken off, wasm allowed for search.
         let (s, h, b) = main_call(&dirs, "GET", "emem.dev", "/docs/").await;
         assert_eq!(s, StatusCode::OK);
@@ -1207,38 +1084,150 @@ mod tests {
         // A docs page the new build lacks falls through to the node's baked docs.
         let (_, _, b) = main_call(&dirs, "GET", "emem.dev", "/docs/protocol.html").await;
         assert_eq!(b, "node docs");
-        // Traversal is refused and falls through, never leaks.
-        for path in ["/%2e%2e/next/index.html", "/docs/%2e%2e/site/index.html"] {
+        // Content types.
+        for (path, ct) in [
+            ("/style.css", "text/css; charset=utf-8"),
+            ("/app.js", "text/javascript; charset=utf-8"),
+            ("/img/a.svg", "image/svg+xml"),
+            ("/img/a.webp", "image/webp"),
+            ("/f.woff2", "font/woff2"),
+        ] {
+            let (s, h, _) = main_call(&dirs, "GET", "emem.dev", path).await;
+            assert_eq!(s, StatusCode::OK, "{path}");
+            assert_eq!(h["content-type"], ct, "{path}");
+        }
+        // Traversal and symlinks out of the root are refused and fall through, never leak.
+        for path in [
+            "/../secret.txt",
+            "/img/../../secret.txt",
+            "/%2e%2e/secret.txt",
+            "/img/%2E%2E/%2e%2e/secret.txt",
+            "/..%2fsecret.txt",
+            "/link.txt",
+            "/docs/%2e%2e/site/index.html",
+        ] {
             let (_, _, b) = main_call(&dirs, "GET", "emem.dev", path).await;
             assert!(
-                !b.contains("next home") && !b.contains("site home"),
+                !b.contains("outside the root") && !b.contains("site home"),
                 "{path}"
             );
         }
-        // The preview host stays closed, noindex, and serves the docs dir under /docs.
-        let (s, h, b) = main_call(&dirs, "GET", "next.emem.dev", "/").await;
-        assert_eq!((s, b.as_str()), (StatusCode::OK, "next home"));
-        assert_eq!(h["x-robots-tag"], "noindex, nofollow");
-        let (s, _, b) = main_call(&dirs, "GET", "next.emem.dev", "/docs/guides/memory").await;
-        assert_eq!((s, b.as_str()), (StatusCode::OK, "docs memory"));
-        let (s, h, _) = main_call(&dirs, "GET", "next.emem.dev", "/docs/memory.html").await;
-        assert_eq!(
-            (s, h["location"].to_str().unwrap()),
-            (StatusCode::MOVED_PERMANENTLY, "/docs/guides/memory/")
-        );
-        assert_eq!(h["x-robots-tag"], "noindex, nofollow");
-        let (s, _, b) = main_call(&dirs, "GET", "next.emem.dev", "/v1/health").await;
-        assert_eq!(s, StatusCode::NOT_FOUND);
-        assert_ne!(b, "node health");
         // With neither dir set, every request reaches the node.
         let none = Dirs {
-            next_host: DEFAULT_HOST.to_string(),
+            retired_hosts: vec![DEFAULT_RETIRED_HOSTS.to_string()],
+            canonical: DEFAULT_CANONICAL_ORIGIN.to_string(),
             ..Dirs::default()
         };
-        for path in ["/", "/pricing", "/how-it-works", "/docs/memory.html"] {
+        for path in [
+            "/",
+            "/pricing",
+            "/how-it-works",
+            "/docs/memory.html",
+            "/verify",
+            "/privacy",
+        ] {
             let (_, h, b) = main_call(&none, "GET", "emem.dev", path).await;
             assert!(b.starts_with("node"), "{path}: {b}");
             assert!(h.get("location").is_none());
+        }
+    }
+
+    #[tokio::test]
+    async fn site_files_are_compressed_and_cached_by_kind() {
+        let (d, dirs) = main_dirs();
+        let site = d.path().join("site");
+        let call = |path: &'static str, ae: Option<&'static str>| {
+            let dirs = dirs.clone();
+            async move {
+                let h: Vec<(&str, &str)> =
+                    ae.map(|a| vec![("accept-encoding", a)]).unwrap_or_default();
+                call_full(&dirs, "GET", "emem.dev", path, &h).await
+            }
+        };
+        // In-memory gzip for text, Vary on text, never on images.
+        let page = "<!doctype html><p>".to_string() + &"compress me ".repeat(400);
+        std::fs::write(site.join("big.html"), &page).unwrap();
+        let (s, h, b) = call("/big.html", Some("gzip, br")).await;
+        assert_eq!(s, StatusCode::OK);
+        assert_eq!(h["content-encoding"], "gzip");
+        assert_eq!(h["vary"], "accept-encoding");
+        assert_eq!(h["content-length"], b.len().to_string().as_str());
+        assert!(b.len() < page.len());
+        assert_eq!(gunzip(&b), page);
+        let (_, h, b) = call("/big.html", None).await;
+        assert!(h.get("content-encoding").is_none());
+        assert_eq!(h["vary"], "accept-encoding");
+        assert_eq!(b, page.as_bytes());
+        let (_, h, _) = call("/big.html", Some("gzip;q=0")).await;
+        assert!(h.get("content-encoding").is_none());
+        let (_, h, b) = call_full(
+            &dirs,
+            "HEAD",
+            "emem.dev",
+            "/big.html",
+            &[("accept-encoding", "gzip")],
+        )
+        .await;
+        assert_eq!(h["content-encoding"], "gzip");
+        assert!(b.is_empty());
+        let (_, h, _) = call("/img/a.webp", Some("gzip, br")).await;
+        assert!(h.get("content-encoding").is_none() && h.get("vary").is_none());
+        // The CSP hash is of the page itself, not of compressed bytes.
+        let (_, h, _) = call("/", Some("gzip")).await;
+        assert!(h["content-security-policy"]
+            .to_str()
+            .unwrap()
+            .contains(&crate::sha256_b64("s=1")));
+        // Precompressed siblings win: .br when br is accepted, else .gz.
+        std::fs::write(site.join("_a/app.1a2b.js"), "x".repeat(3000)).unwrap();
+        std::fs::write(site.join("_a/app.1a2b.js.br"), "BROTLI").unwrap();
+        std::fs::write(site.join("_a/app.1a2b.js.gz"), {
+            use std::io::Write;
+            let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            e.write_all(b"from the gz file").unwrap();
+            e.finish().unwrap()
+        })
+        .unwrap();
+        let (_, h, b) = call("/_a/app.1a2b.js", Some("gzip, br")).await;
+        assert_eq!(
+            (h["content-encoding"].to_str().unwrap(), b.as_slice()),
+            ("br", &b"BROTLI"[..])
+        );
+        assert_eq!(h["content-type"], "text/javascript; charset=utf-8");
+        let (_, h, b) = call("/_a/app.1a2b.js", Some("gzip")).await;
+        assert_eq!(h["content-encoding"], "gzip");
+        assert_eq!(gunzip(&b), "from the gz file");
+        // A sibling that is a symlink out of the root is not used.
+        #[cfg(unix)]
+        {
+            std::fs::write(site.join("out.css"), "a{}".repeat(500)).unwrap();
+            std::os::unix::fs::symlink(d.path().join("secret.txt"), site.join("out.css.br"))
+                .unwrap();
+            let (_, h, b) = call("/out.css", Some("br")).await;
+            assert!(h.get("content-encoding").is_none());
+            assert!(!String::from_utf8_lossy(&b).contains("outside the root"));
+        }
+        // Over the in-memory cap and with no sibling: sent as it is.
+        let huge = "y".repeat(MAX_INLINE_GZIP + 1);
+        std::fs::write(site.join("huge.txt"), &huge).unwrap();
+        let (_, h, b) = call("/huge.txt", Some("gzip")).await;
+        assert!(h.get("content-encoding").is_none());
+        assert_eq!(b.len(), huge.len());
+        std::fs::write(site.join("sitemap.xml"), "<urlset/>").unwrap();
+        let (_, h, _) = call("/sitemap.xml", None).await;
+        assert_eq!(h["content-type"], "application/xml; charset=utf-8");
+        // Cache: hashed assets under /_a/ and /fonts/ are immutable for a year.
+        for path in ["/_a/app.1a2b.js", "/_a/s.1.css", "/fonts/i.woff2"] {
+            let (s, h, _) = call(path, None).await;
+            assert_eq!(s, StatusCode::OK, "{path}");
+            assert_eq!(
+                h["cache-control"], "public, max-age=31536000, immutable",
+                "{path}"
+            );
+        }
+        for path in ["/", "/style.css", "/img/a.svg"] {
+            let (_, h, _) = call(path, None).await;
+            assert_eq!(h["cache-control"], "public, max-age=60", "{path}");
         }
     }
 
@@ -1249,29 +1238,26 @@ mod tests {
             "/v1/health",
             "/mcp",
             "/mcp/full",
-            "/a2a",
+            "/a2a/tasks",
             "/.well-known/x",
             "/account",
             "/account/login",
-            "/verify",
-            "/rlvr",
-            "/rlvr/board",
-            "/demos/x",
-            "/worlds",
             "/splats/a",
-            "/whitepaper-v2",
             "/skills/x",
-            "/channel",
             "/llms.txt",
+            "/llms-full.txt",
+            "/skills.md",
             "/robots.txt",
+            "/openapi.json",
             "/docs/api",
             "/release.png",
             "/emem-verify-core.js",
             "/oauth/token",
-            "/spec",
+            "/spec.md",
         ] {
             assert!(never_shadow(p), "{p}");
         }
+        // Node pages: the site may answer them; a node without a site still does.
         for p in [
             "/",
             "/pricing",
@@ -1284,6 +1270,16 @@ mod tests {
             "/how-it-works",
             "/the-long-version",
             "/v1x",
+            "/verify",
+            "/rlvr",
+            "/rlvr/board",
+            "/demos/x",
+            "/worlds",
+            "/whitepaper-v2",
+            "/channel",
+            "/spec",
+            "/privacy",
+            "/a2a",
         ] {
             assert!(!never_shadow(p), "{p}");
         }

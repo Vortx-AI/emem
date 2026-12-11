@@ -1728,8 +1728,9 @@ pub fn router(state: AppState) -> Router {
         // merged sub-routers answering with the bare empty 405 this exists to
         // remove. /v1/eudr_dds is the one that proved it.
         .method_not_allowed_fallback(serve_405)
-        // Outermost: a request for the preview host (EMEM_NEXT_SITE_HOST) is
-        // answered from its static files and never reaches a route above.
+        // Outermost: a retired host (EMEM_RETIRED_HOSTS, next.emem.dev) is
+        // redirected to emem.dev, and the site and docs directories, when
+        // set, answer page views before the routes above.
         .layer(axum::middleware::from_fn(next_site::host_gate))
 }
 
@@ -4357,6 +4358,18 @@ fn serve_docs_book_path_impl(rel: &str) -> Response {
     }
 
     let Some(file) = DOCS_BOOK.get_file(rel) else {
+        if let Some(to) = retired_docs_chapter(rel) {
+            return Response::builder()
+                .status(StatusCode::MOVED_PERMANENTLY)
+                .header(axum::http::header::LOCATION, to.as_str())
+                .header(CONTENT_TYPE, "text/plain; charset=utf-8")
+                .body(axum::body::Body::from(format!(
+                    "moved permanently to {to}\n\
+                     \n\
+                     this chapter left the book this node ships; it lives in the docs at emem.dev.\n"
+                )))
+                .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+        }
         // List the actual pages that exist so the 404 is actionable
         // instead of pointing at a /docs/searchindex.json that we don't
         // ship (the real search index ships under hashed filenames like
@@ -4400,6 +4413,127 @@ fn serve_docs_book_path_impl(rel: &str) -> Response {
         )
         .body(axum::body::Body::from(file.contents()))
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+/// Chapters that left `docs/SUMMARY.md` (and so the book a node bakes in)
+/// when the docs moved to emem.dev/docs. The node, its OAuth metadata and old
+/// links still name some of them (`/docs/accounts`, `/docs/quickstart.html`),
+/// so a node without the docs build sends each one to its page on emem.dev
+/// instead of a 404. Same targets as the docs build's `_redirects`.
+const RETIRED_DOCS_CHAPTERS: &[(&str, &str)] = &[
+    ("print", "/docs/"),
+    ("introduction", "/docs/start/intro/"),
+    ("intro", "/docs/start/intro/"),
+    ("quickstart", "/docs/start/quickstart/"),
+    ("start-here", "/docs/start/start-here/"),
+    ("emem-in-depth", "/docs/start/emem-in-depth/"),
+    ("settlement", "/docs/start/settlement/"),
+    ("why-agents", "/docs/start/why-agents/"),
+    (
+        "tutorials/first-verified-memory",
+        "/docs/start/tutorials/first-verified-memory/",
+    ),
+    ("only-emem", "/docs/start/only-emem/"),
+    ("connect-and-evolve", "/docs/start/connect-and-evolve/"),
+    ("accounts", "/docs/guides/accounts/"),
+    ("enterprise", "/docs/guides/enterprise/"),
+    ("train-and-evaluate", "/docs/guides/train-and-evaluate/"),
+    ("robots", "/docs/guides/robots/"),
+    ("memory", "/docs/guides/memory/"),
+    ("model", "/docs/guides/model/"),
+    ("sleep-agent", "/docs/guides/sleep-agent/"),
+    ("eudr", "/docs/guides/eudr/"),
+    ("reality-check", "/docs/guides/reality-check/"),
+    ("sdks/langmem", "/docs/guides/sdks/langmem/"),
+    ("mcp-directory", "/docs/guides/mcp-directory/"),
+    (
+        "security/verify-with-standard-tools",
+        "/docs/reference/security/verify-with-standard-tools/",
+    ),
+    ("roadmap", "/docs/reference/roadmap/"),
+    ("writing-docs", "/docs/reference/writing-docs/"),
+    (
+        "operators/witness-network",
+        "/docs/operate/operators/witness-network/",
+    ),
+    (
+        "plans/encoder-substrates",
+        "/docs/operate/plans/encoder-substrates/",
+    ),
+    ("research/program", "/docs/research/program/"),
+    (
+        "research/canopy-loss-2026-10",
+        "/docs/research/canopy-loss-2026-10/",
+    ),
+    ("research/gaps", "/docs/research/gaps/"),
+    (
+        "research/method-selection",
+        "/docs/research/method-selection/",
+    ),
+    (
+        "research/reference-sample",
+        "/docs/research/reference-sample/",
+    ),
+    (
+        "decks/direct-measurement-deck",
+        "/docs/research/decks/direct-measurement-deck/",
+    ),
+    ("how-emem-compares", "/docs/research/how-emem-compares/"),
+    ("benchmarks", "/docs/research/benchmarks/"),
+    (
+        "paper-section-statistics-and-threats",
+        "/docs/research/paper-section-statistics-and-threats/",
+    ),
+    ("collaboration-log", "/docs/research/collaboration-log/"),
+    (
+        "case-studies/sugar-mill",
+        "/docs/research/case-studies/sugar-mill/",
+    ),
+];
+
+/// The emem.dev address of a retired chapter, by any of its old spellings
+/// (`accounts`, `accounts.html`, `accounts.md`, `accounts/`).
+fn retired_docs_chapter(rel: &str) -> Option<String> {
+    let stem = rel.trim_end_matches('/');
+    let stem = stem
+        .strip_suffix(".html")
+        .or_else(|| stem.strip_suffix(".md"))
+        .unwrap_or(stem);
+    RETIRED_DOCS_CHAPTERS
+        .iter()
+        .find(|(k, _)| *k == stem)
+        .map(|(_, to)| format!("https://emem.dev{to}"))
+}
+
+#[cfg(test)]
+mod retired_docs_tests {
+    use super::*;
+
+    /// A chapter that left the book goes to emem.dev, never to a 404.
+    #[test]
+    fn a_retired_chapter_goes_to_its_page_on_emem_dev() {
+        for (rel, to) in [
+            ("accounts", "https://emem.dev/docs/guides/accounts/"),
+            ("accounts.html", "https://emem.dev/docs/guides/accounts/"),
+            ("quickstart.html", "https://emem.dev/docs/start/quickstart/"),
+            ("quickstart.md", "https://emem.dev/docs/start/quickstart/"),
+            ("memory/", "https://emem.dev/docs/guides/memory/"),
+        ] {
+            let r = serve_docs_book_path_impl(rel);
+            assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY, "{rel}");
+            assert_eq!(r.headers()[axum::http::header::LOCATION], to, "{rel}");
+        }
+        for (k, _) in RETIRED_DOCS_CHAPTERS {
+            assert!(
+                DOCS_BOOK.get_file(format!("{k}.html")).is_none(),
+                "{k}.html is in the book again; take it out of the retired list"
+            );
+        }
+        assert_eq!(
+            serve_docs_book_path_impl("no-such-page").status(),
+            StatusCode::NOT_FOUND
+        );
+    }
 }
 
 fn docs_book_mime(rel: &str) -> &'static str {

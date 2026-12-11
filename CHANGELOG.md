@@ -7,6 +7,13 @@ to verify.
 
 ## [Unreleased]
 
+### Site in front of the node: page paths, retired hosts, retired docs chapters
+
+- A node with a site directory in front (`EMEM_SITE_DIR`) lets the site answer its HTML pages (`/verify`, `/rlvr`, `/demos`, the policy pages and the rest): only the API, MCP, account, OAuth and machine files (`llms.txt`, `skills.md`, `openapi.json`, `/.well-known/*`, ...) are kept from it. A page the site has no file or rule for still comes from the node, so a node without a site keeps every page it has, `/verify` included. A request that asks for JSON, Markdown or plain text and not HTML always gets the node's answer.
+- `_redirects` takes prefix rules: `/verify/* /verify/?q=:splat` sends old deep links to the verifier with the token filled in.
+- `next.emem.dev`, the website's preview host until the switch-over, answers a permanent redirect to the same path on `https://emem.dev` (301 for GET and HEAD, 308 otherwise). `EMEM_RETIRED_HOSTS` and `EMEM_CANONICAL_ORIGIN` set the list and the target. The preview host's site and docs directories (`EMEM_NEXT_SITE_DIR`, `EMEM_NEXT_DOCS_DIR`) and its noindex header are gone.
+- A docs chapter that left the book the node bakes in (`/docs/accounts`, which the OAuth metadata names, `/docs/quickstart.html`, and 36 more) answers a 301 to its page at `https://emem.dev/docs/...` instead of a 404.
+
 ## [2.5.0] - 2026-12-02
 
 - `ememdev.rlvr` reads both anchor versions. Anchor text version 2 (`emem.anchor.v2`) adds a second log root and its origin, so one RFC 3161 token covers both. `ememdev` 2.4.7 and 2.4.8 answer `WrongImprint` for a version 2 anchor: install 2.5.0 to check one.
