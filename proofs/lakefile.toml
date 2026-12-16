@@ -1,0 +1,5 @@
+name = "emem-proofs"
+defaultTargets = ["Emem"]
+
+[[lean_lib]]
+name = "Emem"

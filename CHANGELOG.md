@@ -7,6 +7,12 @@ to verify.
 
 ## [Unreleased]
 
+### Ask answers every client can read, formula ranges, and Lean 4 proofs
+
+- `emem_ask` answers that read no single cell (a region sweep, a missing or doubtful place, a record not held, a corpus or definition question) returned `structuredContent` that did not match the tool's own output schema, so a client that validates dropped the whole answer. They now carry the declared shape, with an empty `spatial_trace`, its `stage` set to `no_single_cell_read`, and the kind of answer in `status`.
+- A formula result outside the output range its registry entry declares is refused with `outside_declared_range`. It is no longer quoted or signed. Facts signed before still verify.
+- `proofs/` states the registry's formula language in Lean 4, proves the range checker sound, and proves that 36 of the 51 executable formulas with a numeric range stay inside it. The other 15 are listed in `Registry.lean`.
+
 ### Site in front of the node: page paths, retired hosts, retired docs chapters
 
 - A node with a site directory in front (`EMEM_SITE_DIR`) lets the site answer its HTML pages (`/verify`, `/rlvr`, `/demos`, the policy pages and the rest): only the API, MCP, account, OAuth and machine files (`llms.txt`, `skills.md`, `openapi.json`, `/.well-known/*`, ...) are kept from it. A page the site has no file or rule for still comes from the node, so a node without a site keeps every page it has, `/verify` included. A request that asks for JSON, Markdown or plain text and not HTML always gets the node's answer.

@@ -1381,7 +1381,11 @@ impl AlgorithmRegistry {
                 return Err(format!("missing input band for {key}: {b}"));
             }
         }
-        Ok(expr.evaluate(samples))
+        let value = expr.evaluate(samples);
+        if let Some(why) = value.and_then(|v| alg.outside_declared_range(v)) {
+            return Err(why);
+        }
+        Ok(value)
     }
 
     /// Every key that this algorithm reads from. Useful for an agent
@@ -1404,6 +1408,34 @@ impl AlgorithmRegistry {
     }
 }
 
+impl Algorithm {
+    /// The declared output range, when both ends are numbers.
+    pub fn declared_range(&self) -> Option<(f64, f64)> {
+        let r = self.output.range.as_ref()?.as_array()?;
+        match r.as_slice() {
+            [lo, hi] => Some((lo.as_f64()?, hi.as_f64()?)),
+            _ => None,
+        }
+    }
+
+    /// Why `value` cannot be this algorithm's answer: it lies outside the range
+    /// the entry declares, so the inputs are beyond what the formula was made
+    /// for. `None` when it is inside or no numeric range is declared. The slack
+    /// covers `f64` rounding only. `proofs/` proves which formulas never get here.
+    pub fn outside_declared_range(&self, value: f64) -> Option<String> {
+        let (lo, hi) = self.declared_range()?;
+        let slack = 1e-9 * (hi - lo).abs().max(1.0);
+        if value >= lo - slack && value <= hi + slack {
+            return None;
+        }
+        Some(format!(
+            "outside_declared_range: {} gives {value} for these inputs, and it declares {lo} to {hi}; \
+             the inputs are beyond what this formula was made for",
+            self.key
+        ))
+    }
+}
+
 /// Process-wide cached default registry.
 pub static DEFAULT: LazyLock<AlgorithmRegistry> = LazyLock::new(|| {
     AlgorithmRegistry::parse_default().expect("embedded algorithms-v0.json is malformed")
@@ -1412,6 +1444,52 @@ pub static DEFAULT: LazyLock<AlgorithmRegistry> = LazyLock::new(|| {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The formula alone, without the declared-range refusal: the smoke tests
+    /// share one input map, and it is outside what some formulas are for.
+    fn formula_value(key: &str, samples: &std::collections::HashMap<String, f64>) -> Option<f64> {
+        let alg = DEFAULT.lookup(key).expect("registered");
+        assert!(!alg.documentation_only, "{key} is documentation_only");
+        let expr = alg.evaluation.as_ref()?;
+        for b in expr.referenced_bands() {
+            assert!(
+                samples.contains_key(&b),
+                "missing input band for {key}: {b}"
+            );
+        }
+        expr.evaluate(samples)
+    }
+
+    #[test]
+    fn wind_chill_is_refused_on_a_warm_day() {
+        let mut s = std::collections::HashMap::new();
+        s.insert("weather.temperature_2m".to_string(), 28.0);
+        s.insert("weather.wind_speed_10m".to_string(), 5.0);
+        let err = DEFAULT.evaluate("wind_chill@1", &s).unwrap_err();
+        assert!(err.starts_with("outside_declared_range"), "{err}");
+        s.insert("weather.temperature_2m".to_string(), -10.0);
+        assert!(DEFAULT.evaluate("wind_chill@1", &s).unwrap().unwrap() < -10.0);
+    }
+
+    #[test]
+    fn a_value_outside_the_declared_range_is_refused_not_quoted() {
+        // Land on the Dead Sea shore: the elevation term alone is 1.9 there.
+        let s: std::collections::HashMap<String, f64> = [
+            ("surface_water.recurrence", 0.0),
+            ("copdem30m.elevation_mean", -330.0),
+            ("sentinel1_raw", -12.0),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        let err = DEFAULT.evaluate("flood_risk@1", &s).unwrap_err();
+        assert!(err.starts_with("outside_declared_range"), "{err}");
+
+        let mut dry = s.clone();
+        dry.insert("copdem30m.elevation_mean".into(), 20.0);
+        let v = DEFAULT.evaluate("flood_risk@1", &dry).unwrap().unwrap();
+        assert!((0.0..=1.0).contains(&v));
+    }
 
     #[test]
     fn default_loads_and_validates() {
@@ -1894,7 +1972,6 @@ mod tests {
         samples.insert("weather.wind_speed_10m".to_string(), 5.0);
         samples.insert("weather.precipitation_mm".to_string(), 1.0);
 
-        let r = &*DEFAULT;
         for key in [
             "flood_history_class@1",
             "water_likelihood_from_vv@1",
@@ -1910,9 +1987,7 @@ mod tests {
             "precip_intensity_class@1",
             "vapor_pressure_deficit@1",
         ] {
-            let v = r
-                .evaluate(key, &samples)
-                .unwrap_or_else(|e| panic!("{key} evaluation failed: {e}"))
+            let v = formula_value(key, &samples)
                 .unwrap_or_else(|| panic!("{key} has no evaluation AST"));
             assert!(
                 v.is_finite(),
@@ -2797,9 +2872,7 @@ mod tests {
             "urban_heat_island_lst_canopy@1",
             "residue_burn_multisensor@1",
         ] {
-            let v = r
-                .evaluate(key, &s)
-                .unwrap_or_else(|e| panic!("{key} evaluation failed: {e}"))
+            let v = formula_value(key, &s)
                 .unwrap_or_else(|| panic!("{key} returned None (missing AST or missing band)"));
             assert!(
                 v.is_finite(),

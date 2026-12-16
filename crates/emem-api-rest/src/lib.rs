@@ -29434,8 +29434,51 @@ fn mcp_fit_ask_to_budget(
 fn mcp_structured_core_for(inner: &JsonValue, tool: &str) -> Option<JsonValue> {
     match tool {
         "emem_memory_token_resolve" => mcp_resolve_core(inner),
+        "emem_ask" => mcp_structured_core(inner).or_else(|| mcp_ask_core_without_trace(inner)),
         _ => mcp_structured_core(inner),
     }
+}
+
+/// The typed core of an `emem_ask` answer that read no single cell: a region
+/// sweep, a corpus audit, a definition, a question with no place in it, or a
+/// record not held. Those envelopes have no `spatial_trace`, so the mirror was
+/// the raw envelope, which `OUT_ASK` refuses, and a client that validates
+/// dropped the whole answer. The trace is empty and its `stage` says why.
+fn mcp_ask_core_without_trace(inner: &JsonValue) -> Option<JsonValue> {
+    if inner.get("schema").and_then(|v| v.as_str()) != Some("emem.ask.v1") {
+        return None;
+    }
+    let text = |k: &str| inner.get(k).and_then(|v| v.as_str());
+    let mut core = serde_json::Map::new();
+    core.insert("schema".into(), json!("emem.ask_structured.v1"));
+    if let Some(q) = text("question") {
+        core.insert("question".into(), json!(q));
+    }
+    if let Some(a) = ["answer", "message", "agent_hint"]
+        .into_iter()
+        .find_map(text)
+    {
+        core.insert("answer".into(), json!(a));
+    }
+    if let Some(status) = text("status").or_else(|| text("routed_to")) {
+        core.insert("status".into(), json!(status));
+    }
+    core.insert(
+        "spatial_trace".into(),
+        json!({
+            "schema": "emem.spatial_trace.v1",
+            "stage": "no_single_cell_read",
+            "layers": [],
+            "absent": [],
+            "counts": {"present": 0, "absent": 0, "points_shown": 0, "absent_shown": 0},
+            "truncated": false,
+        }),
+    );
+    core.insert(
+        "_means".into(),
+        json!("the typed core of an answer that read no single cell, so `spatial_trace` is empty: that is not evidence of absence. `status` names the kind of answer; the result itself, with any receipt, is in this result's text block."),
+    );
+    Some(JsonValue::Object(core))
 }
 
 /// A resolved citation without its signed body, as `OUT_MEMORY_TOKEN_RESOLVE`
@@ -64445,6 +64488,9 @@ async fn materialize_algorithm_band_impl(
 
     match expr.evaluate(&samples) {
         Some(v) if v.is_finite() => {
+            if let Some(why) = alg.outside_declared_range(v) {
+                return Err(why);
+            }
             let tslot =
                 emem_core::tslot::Tslot::from_unix(now_unix, emem_core::tslot::Tempo::Fast).0;
             let fact = Fact::Primary(PrimaryFact {
@@ -98951,6 +98997,37 @@ mod tests {
             total <= mcp_response_budget_bytes(),
             "text + structuredContent = {total} bytes, over the budget"
         );
+    }
+
+    /// Every kind of `emem_ask` envelope answers with the structured shape the
+    /// tool declares, at any size. Only point answers carry a trace; a sweep, a
+    /// corpus audit and a missing place used to mirror the raw envelope.
+    #[test]
+    fn an_ask_answer_without_a_trace_still_conforms_to_its_schema() {
+        let sizes = [1, 40_000];
+        let kinds = [
+            json!({"status": "hunter_mode", "receipt": {"fact_cids": ["a"]}}),
+            json!({"status": "corpus_audit", "agent_hint": "see /v1/coverage"}),
+            json!({"status": "needs_location", "message": "no location provided"}),
+            json!({"status": "not_held", "answer": "emem holds no such record"}),
+            json!({"status": "definitional", "message": "a name, not a place"}),
+        ];
+        for pad in sizes {
+            for kind in &kinds {
+                let mut inner = kind.clone();
+                inner["schema"] = json!("emem.ask.v1");
+                inner["question"] = json!("is it changing?");
+                inner["rows"] = json!("x".repeat(pad));
+                let out = mcp_wrap_call_tool_result_for(inner, "emem_ask");
+                let core = &out["structuredContent"];
+                assert_eq!(core["schema"], json!("emem.ask_structured.v1"), "{kind}");
+                assert_eq!(core["status"], kind["status"]);
+                let trace = &core["spatial_trace"];
+                assert_eq!(trace["schema"], json!("emem.spatial_trace.v1"));
+                assert!(trace["layers"].is_array() && trace["counts"].is_object());
+                assert_eq!(trace["stage"], json!("no_single_cell_read"));
+            }
+        }
     }
 
     /// A caller who named a model over MCP gets the model's reading back. The

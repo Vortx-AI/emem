@@ -584,6 +584,7 @@ const OUT_ASK: &str = r#"{"type":"object","required":["schema","spatial_trace"],
 "question":{"type":"string","description":"The question as asked."},
 "answer":{"type":"string","description":"The prose answer. Also in the content block, which carries the MCP projection; POST /v1/ask has the full envelope."},
 "cell":{"type":"string","description":"The cell64 the question resolved to: emem's address for the place."},
+"status":{"type":"string"},
 "spatial_trace":{"type":"object","description":"A spatial memory trace: what this responder has measured at this place, as primitives a model can reason over rather than a picture a person looks at.","required":["schema","layers","counts"],"properties":{
 "schema":{"type":"string","const":"emem.spatial_trace.v1"},
 "cell":{"type":"string"},

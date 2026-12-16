@@ -1,0 +1,287 @@
+{
+ "_note": "Input ranges the proofs assume. 'served' values are band_valid_range in emem-api-rest; the others are physical limits we chose.",
+ "bands": {
+  "cams.aod_550": [
+   0,
+   6
+  ],
+  "cams.pm25": [
+   0,
+   1500
+  ],
+  "copdem30m.elevation_mean": [
+   -500,
+   9000
+  ],
+  "era5.precip": [
+   0,
+   0.3
+  ],
+  "esa_cci_biomass.agb_t_per_ha_2020": [
+   0,
+   600
+  ],
+  "esa_worldcover.lc_2021": [
+   0,
+   100
+  ],
+  "forest_change.lossyear": [
+   0,
+   2100
+  ],
+  "forest_change.treecover2000": [
+   0,
+   100
+  ],
+  "gmrt.topobathy_mean": [
+   -11100,
+   9000
+  ],
+  "hansen.tree_cover_2000": [
+   0,
+   100
+  ],
+  "indices.bsi": [
+   -1,
+   1
+  ],
+  "indices.evi": [
+   -1,
+   2.5
+  ],
+  "indices.fai": [
+   -0.3,
+   0.5
+  ],
+  "indices.gndvi": [
+   -1,
+   1
+  ],
+  "indices.mndwi": [
+   -1,
+   1
+  ],
+  "indices.nbr": [
+   -1,
+   1
+  ],
+  "indices.ndbi": [
+   -1,
+   1
+  ],
+  "indices.ndmi": [
+   -1,
+   1
+  ],
+  "indices.ndre": [
+   -1,
+   1
+  ],
+  "indices.ndsi": [
+   -1,
+   1
+  ],
+  "indices.ndti": [
+   -1,
+   1
+  ],
+  "indices.ndvi": [
+   -1,
+   1
+  ],
+  "indices.ndwi": [
+   -1,
+   1
+  ],
+  "indices.tss": [
+   0,
+   500
+  ],
+  "indices.urban_canopy_index": [
+   -1,
+   1
+  ],
+  "jrc_gfc2020.forest_2020": [
+   0,
+   1
+  ],
+  "jrc_tmf.deforestation_year": [
+   0,
+   2100
+  ],
+  "marine.sst": [
+   -2,
+   38
+  ],
+  "modis.burned_area_monthly": [
+   0,
+   366
+  ],
+  "modis.gpp_8day": [
+   0,
+   0.3
+  ],
+  "modis.lai_8day": [
+   0,
+   10
+  ],
+  "modis.lst_day_8day": [
+   180,
+   350
+  ],
+  "modis.lst_night_8day": [
+   180,
+   350
+  ],
+  "modis.ndvi_mean": [
+   -0.2,
+   1
+  ],
+  "overture.buildings.area_m2": [
+   0,
+   10000
+  ],
+  "overture.buildings.count": [
+   0,
+   500
+  ],
+  "overture.buildings.height_mean": [
+   0,
+   400
+  ],
+  "overture.transportation.road_length_m": [
+   0,
+   3000
+  ],
+  "power.allsky_sw": [
+   0,
+   35
+  ],
+  "s2.B02": [
+   -0.1,
+   2.0
+  ],
+  "s2.B03": [
+   -0.1,
+   2.0
+  ],
+  "s2.B04": [
+   -0.1,
+   2.0
+  ],
+  "s2.B08": [
+   -0.1,
+   2.0
+  ],
+  "s2.B11": [
+   -0.1,
+   2.0
+  ],
+  "s2.B12": [
+   -0.1,
+   2.0
+  ],
+  "sentinel1_raw": [
+   -40,
+   10
+  ],
+  "soilgrids.soc_0_30cm": [
+   0,
+   1000
+  ],
+  "surface_water.recurrence": [
+   0,
+   100
+  ],
+  "terraclimate.precip_normal_mm": [
+   0,
+   12000
+  ],
+  "terraclimate.tmean_normal_c": [
+   -40,
+   40
+  ],
+  "weather.air_pressure_msl": [
+   870,
+   1085
+  ],
+  "weather.cloud_cover": [
+   0,
+   100
+  ],
+  "weather.precipitation_mm": [
+   0,
+   500
+  ],
+  "weather.relative_humidity_2m": [
+   1,
+   100
+  ],
+  "weather.temperature_2m": [
+   -90,
+   60
+  ],
+  "weather.wind_speed_10m": [
+   0,
+   60
+  ]
+ },
+ "source": {
+  "cams.aod_550": "physical limit, our estimate",
+  "cams.pm25": "physical limit, our estimate",
+  "copdem30m.elevation_mean": "served",
+  "era5.precip": "physical limit, our estimate",
+  "esa_cci_biomass.agb_t_per_ha_2020": "physical limit, our estimate",
+  "esa_worldcover.lc_2021": "served",
+  "forest_change.lossyear": "served",
+  "forest_change.treecover2000": "served",
+  "gmrt.topobathy_mean": "served",
+  "hansen.tree_cover_2000": "physical limit, our estimate",
+  "indices.bsi": "physical limit, our estimate",
+  "indices.evi": "physical limit, our estimate",
+  "indices.fai": "physical limit, our estimate",
+  "indices.gndvi": "physical limit, our estimate",
+  "indices.mndwi": "served",
+  "indices.nbr": "served",
+  "indices.ndbi": "served",
+  "indices.ndmi": "served",
+  "indices.ndre": "served",
+  "indices.ndsi": "served",
+  "indices.ndti": "served",
+  "indices.ndvi": "served",
+  "indices.ndwi": "served",
+  "indices.tss": "physical limit, our estimate",
+  "indices.urban_canopy_index": "physical limit, our estimate",
+  "jrc_gfc2020.forest_2020": "served",
+  "jrc_tmf.deforestation_year": "served",
+  "marine.sst": "physical limit, our estimate",
+  "modis.burned_area_monthly": "physical limit, our estimate",
+  "modis.gpp_8day": "physical limit, our estimate",
+  "modis.lai_8day": "served",
+  "modis.lst_day_8day": "served",
+  "modis.lst_night_8day": "served",
+  "modis.ndvi_mean": "served",
+  "overture.buildings.area_m2": "physical limit, our estimate",
+  "overture.buildings.count": "physical limit, our estimate",
+  "overture.buildings.height_mean": "physical limit, our estimate",
+  "overture.transportation.road_length_m": "physical limit, our estimate",
+  "power.allsky_sw": "physical limit, our estimate",
+  "s2.B02": "served",
+  "s2.B03": "served",
+  "s2.B04": "served",
+  "s2.B08": "served",
+  "s2.B11": "served",
+  "s2.B12": "served",
+  "sentinel1_raw": "physical limit, our estimate",
+  "soilgrids.soc_0_30cm": "served",
+  "surface_water.recurrence": "served",
+  "terraclimate.precip_normal_mm": "physical limit, our estimate",
+  "terraclimate.tmean_normal_c": "physical limit, our estimate",
+  "weather.air_pressure_msl": "physical limit, our estimate",
+  "weather.cloud_cover": "served",
+  "weather.precipitation_mm": "served",
+  "weather.relative_humidity_2m": "physical limit, our estimate",
+  "weather.temperature_2m": "served",
+  "weather.wind_speed_10m": "physical limit, our estimate"
+ }
+}
