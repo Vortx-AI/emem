@@ -29445,7 +29445,9 @@ fn mcp_structured_core_for(inner: &JsonValue, tool: &str) -> Option<JsonValue> {
 /// the raw envelope, which `OUT_ASK` refuses, and a client that validates
 /// dropped the whole answer. The trace is empty and its `stage` says why.
 fn mcp_ask_core_without_trace(inner: &JsonValue) -> Option<JsonValue> {
-    if inner.get("schema").and_then(|v| v.as_str()) != Some("emem.ask.v1") {
+    // Every answer kind, named or not: the list of envelopes grows, and one
+    // left off it is an answer the client drops.
+    if !inner.is_object() || inner.get("schema").and_then(|v| v.as_str()) == Some("emem.error.v1") {
         return None;
     }
     let text = |k: &str| inner.get(k).and_then(|v| v.as_str());
@@ -99011,11 +99013,15 @@ mod tests {
             json!({"status": "needs_location", "message": "no location provided"}),
             json!({"status": "not_held", "answer": "emem holds no such record"}),
             json!({"status": "definitional", "message": "a name, not a place"}),
+            json!({"status": "self_describe", "schema": "emem.self_describe.v1", "answer": "I am emem"}),
+            json!({"status": "pending", "schema": "emem.a_kind_added_later.v1"}),
         ];
         for pad in sizes {
             for kind in &kinds {
                 let mut inner = kind.clone();
-                inner["schema"] = json!("emem.ask.v1");
+                if inner.get("schema").is_none() {
+                    inner["schema"] = json!("emem.ask.v1");
+                }
                 inner["question"] = json!("is it changing?");
                 inner["rows"] = json!("x".repeat(pad));
                 let out = mcp_wrap_call_tool_result_for(inner, "emem_ask");
