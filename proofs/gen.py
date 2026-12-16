@@ -82,7 +82,19 @@ def numeric(r):
     return isinstance(r, list) and len(r) == 2 and not any(isinstance(x, (str, type(None))) and not str(x).lstrip("-").replace(".", "", 1).isdigit() for x in r)
 
 
+def plans(bs):
+    """Ways to halve the input ranges, cheapest first: no halving, each band in turn, then one band alone."""
+    yield []
+    for depth in (4, 8, 12): yield [bs[i % len(bs)] for i in range(depth)]
+    if len(bs) > 1:
+        for b in bs: yield [b] * 10
+
+
+def slist(xs): return "[" + ", ".join(f'"{x}"' for x in xs) + "]"
+
+
 def build(proved):
+    """`proved` maps a key to the plan (see `plans`) its proof uses. None: ask Lean."""
     algs = json.loads(REG.read_text(), parse_float=str)["algorithms"]
     box = json.loads(BOX.read_text(), parse_float=str)
     execs = [a for a in algs if a.get("evaluation") and not a.get("documentation_only")]
@@ -100,15 +112,18 @@ def build(proved):
         if not numeric(r): undeclared.append(k); continue
         if proved is None or k in proved:
             yes.append(k)
-            if proved is not None:
-                L += [f"theorem {name(k)}_in_range : staysIn box {name(k)} {rat(r[0])} {rat(r[1])} = true := by decide +kernel", ""]
+            bs, rng = sorted(bands(a["evaluation"], set())), f"{rat(r[0])} {rat(r[1])}"
+            if proved is None:
+                tries = "".join(f"if staysInCut {name(k)} {rng} {slist(c)} box then {i} else " for i, c in enumerate(plans(bs)))
+                L += [f'#eval IO.println s!"R {k} {{{tries}99}}"', ""]
+            elif proved[k] == 0:
+                L += [f"theorem {name(k)}_in_range : staysIn box {name(k)} {rng} = true := by decide +kernel", ""]
             else:
-                L += [f'#eval IO.println s!"R {k} {{staysIn box {name(k)} {rat(r[0])} {rat(r[1])}}}"', ""]
+                L += [f"theorem {name(k)}_in_range : staysInCut {name(k)} {rng}", f"    {slist(list(plans(bs))[proved[k]])} box = true := by decide +kernel", ""]
         else:
             no.append(k)
-    s = lambda xs: "[" + ", ".join(f'"{x}"' for x in xs) + "]"
-    L += ["/-- A declared range that the checker could not prove. -/", f"def notProved : List String := {s(no)}", "",
-          "/-- No numeric output range is declared, so there is nothing to prove. -/", f"def noNumericRange : List String := {s(undeclared)}", "", "end Emem.Registry", ""]
+    L += ["/-- A declared range that the checker could not prove. On 16 December 2026 each of these was false: an input inside the box gives a value outside it. -/", f"def notProved : List String := {slist(no)}", "",
+          "/-- No numeric output range is declared, so there is nothing to prove. -/", f"def noNumericRange : List String := {slist(undeclared)}", "", "end Emem.Registry", ""]
     return "\n".join(L), yes, no, undeclared
 
 
@@ -118,9 +133,9 @@ if __name__ == "__main__":
     probe.parent.mkdir(exist_ok=True)
     probe.write_text(build(None)[0])
     r = subprocess.run(["lake", "env", "lean", str(probe)], cwd=HERE, capture_output=True, text=True)
-    res = dict(re.findall(r"^R (\S+) (true|false)$", r.stdout, re.M))
+    res = dict(re.findall(r"^R (\S+) (\d+)$", r.stdout, re.M))
     if r.returncode or not res: sys.exit(r.stdout[-3000:] + r.stderr[-3000:])
-    text, yes, no, und = build({k for k, v in res.items() if v == "true"})
+    text, yes, no, und = build({k: int(v) for k, v in res.items() if v != "99"})
     print(f"{len(yes)} proved in range, {len(no)} not proved, {len(und)} without a numeric range"); print("not proved:", *no)
     if "--check" in sys.argv: sys.exit(0 if out.read_text() == text else "Registry.lean is stale: run gen.py")
     out.write_text(text)

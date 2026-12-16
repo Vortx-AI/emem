@@ -31,6 +31,12 @@ inductive Expr where
   | pow (b e : Expr)
   deriving Repr
 
+/-- A rational above `e ^ x` for `0 ≤ x ≤ 64`: `e ^ t ≤ 1 + t + t²/2 + t³/4` for `0 ≤ t ≤ 1`, and
+`e ^ x = (e ^ (x / 64)) ^ 64`. -/
+def expTop (x : Rat) : Rat :=
+  let t := x / 64
+  (1 + t + t * t / 2 + t * t * t / 4) ^ 64
+
 /-- How the functions are computed. The proof holds for every choice that meets `Good`. -/
 structure Interp where
   fn : Fn → Rat → Option Rat
@@ -40,6 +46,12 @@ structure Interp.Good (I : Interp) : Prop where
   sigmoid : ∀ x y, I.fn .sigmoid x = some y → 0 ≤ y ∧ y ≤ 1
   tanh : ∀ x y, I.fn .tanh x = some y → -1 ≤ y ∧ y ≤ 1
   tanhNonneg : ∀ x y, 0 ≤ x → I.fn .tanh x = some y → 0 ≤ y
+  expNonneg : ∀ x y, I.fn .exp x = some y → 0 ≤ y
+  expLe : ∀ x y h, I.fn .exp x = some y → x ≤ h → 0 ≤ h → h ≤ 64 → y ≤ expTop h
+  powNonneg : ∀ b e y, 0 ≤ b → I.pow b e = some y → 0 ≤ y
+  powOne : ∀ b e y, 1 ≤ b → 0 ≤ e → I.pow b e = some y → 1 ≤ y
+  /-- `b ^ (p / q)` is the number whose `q`-th power is `b ^ p`. -/
+  powRoot : ∀ b e y, 0 ≤ b → 0 ≤ e → I.pow b e = some y → y ^ e.den ≤ b ^ e.num.toNat
 
 abbrev Env := String → Option Rat
 
@@ -92,6 +104,11 @@ def Iv.mul (i j : Iv) : Iv :=
 
 abbrev Box := String → Option Iv
 
+/-- The first `k / 64` whose `q`-th power reaches `h ^ p`, so it is not below `b ^ (p / q)` for `b ≤ h`. -/
+def powTop (h e : Rat) : Option Rat :=
+  ((List.range 4096).find? fun (k : Nat) => decide (h ^ e.num.toNat ≤ ((k : Rat) / 64) ^ e.den)).map
+    fun (k : Nat) => (k : Rat) / 64
+
 /-- Bounds of a formula over a box; `none` means no bound is known. -/
 def ieval (box : Box) : Expr → Option Iv
   | .band b => box b
@@ -136,10 +153,27 @@ def ieval (box : Box) : Expr → Option Iv
   | .fn .tanh e => match ieval box e with
       | some i => if 0 ≤ i.lo then some ⟨0, 1⟩ else some ⟨-1, 1⟩
       | none => some ⟨-1, 1⟩
+  | .fn .exp e => match ieval box e with
+      | some i => if rmax i.hi 0 ≤ 64 then some ⟨0, expTop (rmax i.hi 0)⟩ else none
+      | none => none
   | .fn _ _ => none
+  | .pow b (.const c) => match ieval box b with
+      | some i =>
+          if 0 ≤ i.lo ∧ 0 ≤ c then (powTop i.hi c).map fun u => ⟨if 1 ≤ i.lo then 1 else 0, u⟩
+          else none
+      | none => none
   | .pow _ _ => none
 
 /-! ## Soundness -/
+
+theorem powTop_spec {h e u : Rat} (hu : powTop h e = some u) :
+    ∃ k : Nat, (k : Rat) / 64 = u ∧ h ^ e.num.toNat ≤ ((k : Rat) / 64) ^ e.den := by
+  unfold powTop at hu
+  generalize List.range 4096 = l at hu
+  obtain ⟨k, hk, hu⟩ := Option.map_eq_some_iff.mp hu
+  subst hu
+  have top := List.find?_some hk
+  exact ⟨k, rfl, of_decide_eq_true top⟩
 
 theorem hull_left {i j : Iv} {x : Rat} (h : i.has x) : (i.hull j).has x := by
   simp only [Iv.has, Iv.hull, rmin, rmax] at *; grind
@@ -181,6 +215,28 @@ theorem inv_has {lo hi y : Rat} (h0 : 0 < lo) (h1 : lo ≤ y) (h2 : y ≤ hi) :
     have h := Rat.mul_le_mul_of_nonneg_right hab (Rat.mul_nonneg ia ib)
     grind
   exact ⟨key y hi (by grind) h2, key lo y h0 h1⟩
+
+theorem pow_mono {a b : Rat} (h0 : 0 ≤ a) (h : a ≤ b) (n : Nat) : 0 ≤ a ^ n ∧ a ^ n ≤ b ^ n := by
+  induction n with
+  | zero => simp [Rat.pow_zero]; decide
+  | succ n ih =>
+    rw [Rat.pow_succ, Rat.pow_succ]
+    refine ⟨Rat.mul_nonneg ih.1 h0, ?_⟩
+    have x := Rat.mul_le_mul_of_nonneg_right ih.2 h0
+    have y := Rat.mul_le_mul_of_nonneg_left h (c := b ^ n) (by grind)
+    grind
+
+theorem pow_lt {a b : Rat} (h0 : 0 ≤ a) (h : a < b) (n : Nat) (hn : 0 < n) : a ^ n < b ^ n := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    rw [Rat.pow_succ, Rat.pow_succ]
+    have m := pow_mono h0 (Rat.le_of_lt h) n
+    have hb : 0 < b := by grind
+    have p : 0 < b ^ n := Rat.pow_pos hb
+    have x := Rat.mul_le_mul_of_nonneg_right m.2 h0
+    have y := Rat.mul_lt_mul_of_pos_left h p
+    grind
 
 /-- No reading inside the box gives a value outside the bound. -/
 theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
@@ -295,8 +351,50 @@ theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
           exact ⟨good.tanhNonneg x v (by have := (ih x j hx hj).1; grind) hv, t.2⟩
         · simp at hi; subst hi; exact t
       · simp at hi; subst hi; exact t
+    | exp =>
+      simp only [ieval] at hi
+      split at hi
+      · rename_i j hj
+        split at hi
+        · rename_i h64
+          simp at hi; subst hi
+          have hx' := (ih x j hx hj).2
+          refine ⟨good.expNonneg x v hv, good.expLe x v _ hv ?_ ?_ h64⟩ <;> simp only [rmax] <;> grind
+        · simp at hi
+      · simp at hi
     | _ => simp [ieval] at hi
-  | pow b e _ _ => intro v i _ hi; simp [ieval] at hi
+  | pow b e ihb _ =>
+    intro v i hv hi
+    cases e with
+    | const c =>
+      simp [eval, Option.bind_eq_some_iff] at hv
+      obtain ⟨x, hx, hv⟩ := hv
+      simp only [ieval] at hi
+      split at hi
+      · rename_i j hj
+        split at hi
+        · rename_i hc
+          simp only [Option.map_eq_some_iff] at hi
+          obtain ⟨u, hu, rfl⟩ := hi
+          obtain ⟨k, rfl, top⟩ := powTop_spec hu
+          have hj' := ihb x j hx hj
+          have x0 : 0 ≤ x := by have := hj'.1; grind
+          have root := good.powRoot x c v x0 hc.2 hv
+          have up := (pow_mono x0 hj'.2 c.num.toNat).2
+          have k0 : (0 : Rat) ≤ (k : Rat) / 64 := by
+            rw [Rat.div_def]; exact Rat.mul_nonneg (Rat.natCast_nonneg) (Rat.le_of_lt (Rat.inv_pos.mpr (by decide)))
+          constructor
+          · simp only
+            split
+            · rename_i h1; exact good.powOne x c v (by have := hj'.1; grind) hc.2 hv
+            · exact good.powNonneg x c v x0 hv
+          · simp only
+            rcases Classical.em (v ≤ (k : Rat) / 64) with h | h
+            · exact h
+            · have := pow_lt k0 (Rat.not_le.mp h) c.den c.den_pos; grind
+        · simp at hi
+      · simp at hi
+    | _ => simp [ieval] at hi
 
 /-- `true` only when the formula is proved to stay in `[lo, hi]` over the box. -/
 def staysIn (box : Box) (e : Expr) (lo hi : Rat) : Bool :=
@@ -315,6 +413,51 @@ theorem staysIn_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
     simp only [Iv.has] at this
     simp at h; grind
   · simp at h
+
+/-! ## A range split in halves
+
+An interval loses the link between two uses of one band. On a narrow box it loses little, so each
+name in `cuts` halves the range of that band, and both halves must pass. -/
+
+def Box.set (box : Box) (b : String) (i : Iv) : Box := fun c => if c = b then some i else box c
+
+def staysInCut (e : Expr) (lo hi : Rat) : List String → Box → Bool
+  | [], box => staysIn box e lo hi
+  | b :: cuts, box => match box b with
+      | some i =>
+          let m := (i.lo + i.hi) / 2
+          staysInCut e lo hi cuts (box.set b ⟨i.lo, m⟩) && staysInCut e lo hi cuts (box.set b ⟨m, i.hi⟩)
+      | none => staysInCut e lo hi cuts box
+
+theorem staysInCut_sound (I : Interp) (good : I.Good) (env : Env) (e : Expr) (lo hi v : Rat)
+    (hv : eval I env e = some v) : ∀ (cuts : List String) (box : Box),
+    (∀ b v i, env b = some v → box b = some i → i.has v) →
+    staysInCut e lo hi cuts box = true → lo ≤ v ∧ v ≤ hi := by
+  intro cuts
+  induction cuts with
+  | nil => intro box inside h; exact staysIn_sound I good env box inside e lo hi v h hv
+  | cons b cuts ih =>
+    intro box inside h
+    simp only [staysInCut] at h
+    split at h
+    · rename_i i hi
+      simp only [Bool.and_eq_true] at h
+      have put : ∀ j : Iv, (∀ x, env b = some x → j.has x) →
+          ∀ c x k, env c = some x → (box.set b j) c = some k → k.has x := by
+        intro j hj c x k hx hk
+        simp only [Box.set] at hk
+        split at hk
+        · rename_i hc; subst hc; simp at hk; subst hk; exact hj x hx
+        · exact inside c x k hx hk
+      by_cases low : ∀ x, env b = some x → x ≤ (i.lo + i.hi) / 2
+      · exact ih _ (put ⟨i.lo, (i.lo + i.hi) / 2⟩ fun x hx => ⟨(inside b x i hx hi).1, low x hx⟩) h.1
+      · refine ih _ (put ⟨(i.lo + i.hi) / 2, i.hi⟩ fun x hx => ⟨?_, (inside b x i hx hi).2⟩) h.2
+        simp only [Classical.not_forall] at low
+        obtain ⟨y, hy, hlt⟩ := low
+        have : x = y := by rw [hx] at hy; exact Option.some.inj hy
+        subst this
+        exact Rat.le_of_lt (Rat.not_le.mp hlt)
+    · exact ih box inside h
 
 /-! ## Verdicts that survive measurement error -/
 
