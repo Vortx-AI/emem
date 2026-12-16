@@ -23,6 +23,7 @@
 #![warn(missing_docs)]
 
 pub mod algorithms;
+pub mod ask_formulas;
 pub mod bands;
 pub mod bbox;
 pub mod cell;

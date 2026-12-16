@@ -11,11 +11,9 @@ def box : Box := fun b => match b with
   | "copdem30m.elevation_mean" => some ⟨(-500 : Rat), (9000 : Rat)⟩
   | "era5.precip" => some ⟨(0 : Rat), (3/10 : Rat)⟩
   | "esa_cci_biomass.agb_t_per_ha_2020" => some ⟨(0 : Rat), (600 : Rat)⟩
-  | "esa_worldcover.lc_2021" => some ⟨(0 : Rat), (100 : Rat)⟩
   | "forest_change.lossyear" => some ⟨(0 : Rat), (2100 : Rat)⟩
   | "forest_change.treecover2000" => some ⟨(0 : Rat), (100 : Rat)⟩
   | "gmrt.topobathy_mean" => some ⟨(-11100 : Rat), (9000 : Rat)⟩
-  | "hansen.tree_cover_2000" => some ⟨(0 : Rat), (100 : Rat)⟩
   | "indices.bsi" => some ⟨(-1 : Rat), (1 : Rat)⟩
   | "indices.evi" => some ⟨(-1 : Rat), (5/2 : Rat)⟩
   | "indices.fai" => some ⟨(-3/10 : Rat), (1/2 : Rat)⟩
@@ -100,6 +98,13 @@ theorem f_crop_stress_score_1_in_range : staysIn box f_crop_stress_score_1 (0 : 
 def f_agb_ndvi_powerlaw_1 : Expr :=
   (.ite (.band "indices.ndvi") (3999/10000 : Rat) (.ite (.sub (.const (17/20 : Rat)) (.band "indices.ndvi")) (-1/10000 : Rat) (.mul (.const (505 : Rat)) (.pow (.band "indices.ndvi") (.const (51/25 : Rat)))) (.div (.const (1 : Rat)) (.const (0 : Rat)))) (.div (.const (1 : Rat)) (.const (0 : Rat))))
 
+/-- `agb_ndvi_powerlaw@2` -/
+def f_agb_ndvi_powerlaw_2 : Expr :=
+  (.ite (.band "indices.ndvi") (3999/10000 : Rat) (.ite (.sub (.const (17/20 : Rat)) (.band "indices.ndvi")) (-1/10000 : Rat) (.mul (.const (505 : Rat)) (.pow (.band "indices.ndvi") (.const (51/25 : Rat)))) (.div (.const (1 : Rat)) (.const (0 : Rat)))) (.div (.const (1 : Rat)) (.const (0 : Rat))))
+
+theorem f_agb_ndvi_powerlaw_2_in_range : staysInCut f_agb_ndvi_powerlaw_2 (0 : Rat) (365 : Rat)
+    ["indices.ndvi", "indices.ndvi", "indices.ndvi", "indices.ndvi", "indices.ndvi", "indices.ndvi", "indices.ndvi", "indices.ndvi"] box = true := by decide +kernel
+
 /-- `snow_likelihood_from_ndsi@1` -/
 def f_snow_likelihood_from_ndsi_1 : Expr :=
   (.ite (.band "indices.ndsi") (3999/10000 : Rat) (.const (2 : Rat)) (.ite (.band "indices.ndsi") (-1/10000 : Rat) (.const (1 : Rat)) (.const (0 : Rat))))
@@ -168,12 +173,6 @@ def f_vapor_pressure_deficit_2 : Expr :=
 theorem f_vapor_pressure_deficit_2_in_range : staysInCut f_vapor_pressure_deficit_2 (0 : Rat) (20 : Rat)
     ["weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m", "weather.temperature_2m"] box = true := by decide +kernel
 
-/-- `green_space_access@1` -/
-def f_green_space_access_1 : Expr :=
-  (.clamp (.div (.sub (.band "indices.ndvi") (.const (1/5 : Rat))) (.const (1/5 : Rat))) (0 : Rat) (1 : Rat))
-
-theorem f_green_space_access_1_in_range : staysIn box f_green_space_access_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
 /-- `noise_exposure_proxy@1` -/
 def f_noise_exposure_proxy_1 : Expr :=
   (.add (.add (.mul (.const (7/10 : Rat)) (.fn .sigmoid (.div (.sub (.band "overture.transportation.road_length_m") (.const (26 : Rat))) (.const (13 : Rat))))) (.mul (.const (1/5 : Rat)) (.fn .tanh (.div (.band "overture.buildings.count") (.const (2 : Rat)))))) (.mul (.const (-1/10 : Rat)) (.clamp (.div (.sub (.band "indices.ndvi") (.const (1/5 : Rat))) (.const (2/5 : Rat))) (0 : Rat) (1 : Rat))))
@@ -185,12 +184,6 @@ def f_outdoor_comfort_score_1 : Expr :=
   (.clamp (.add (.add (.add (.mul (.const (11/20 : Rat)) (.fn .exp (.div (.mul (.sub (.band "weather.temperature_2m") (.const (22 : Rat))) (.sub (.band "weather.temperature_2m") (.const (22 : Rat)))) (.const (-200 : Rat))))) (.mul (.const (3/10 : Rat)) (.sub (.const (1 : Rat)) (.fn .tanh (.div (.max (.sub (.band "weather.wind_speed_10m") (.const (6 : Rat))) (.const (0 : Rat))) (.const (4 : Rat))))))) (.const (3/20 : Rat))) (.mul (.const (1/10 : Rat)) (.clamp (.div (.sub (.band "indices.ndvi") (.const (1/5 : Rat))) (.const (2/5 : Rat))) (0 : Rat) (1 : Rat)))) (0 : Rat) (1 : Rat))
 
 theorem f_outdoor_comfort_score_1_in_range : staysIn box f_outdoor_comfort_score_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `construction_site_exposure@1` -/
-def f_construction_site_exposure_1 : Expr :=
-  (.add (.add (.add (.add (.mul (.const (2/5 : Rat)) (.div (.band "surface_water.recurrence") (.const (100 : Rat)))) (.mul (.const (1/4 : Rat)) (.clamp (.div (.band "copdem30m.elevation_mean") (.const (1000 : Rat))) (0 : Rat) (1 : Rat)))) (.mul (.const (3/20 : Rat)) (.clamp (.div (.add (.band "indices.bsi") (.const (1/20 : Rat))) (.const (1/5 : Rat))) (0 : Rat) (1 : Rat)))) (.mul (.const (1/10 : Rat)) (.fn .sigmoid (.div (.sub (.band "weather.temperature_2m") (.const (30 : Rat))) (.const (4 : Rat)))))) (.mul (.const (1/10 : Rat)) (.fn .tanh (.div (.band "weather.wind_speed_10m") (.const (12 : Rat))))))
-
-theorem f_construction_site_exposure_1_in_range : staysIn box f_construction_site_exposure_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
 
 /-- `forest_carbon_loss_co2_flux@1` -/
 def f_forest_carbon_loss_co2_flux_1 : Expr :=
@@ -209,10 +202,6 @@ def f_n2o_synthetic_fertilizer_ef1_ipcc2019_1 : Expr :=
   (.ite (.band "terraclimate.precip_normal_mm") (1000 : Rat) (.const (2/125 : Rat)) (.const (1/200 : Rat)))
 
 theorem f_n2o_synthetic_fertilizer_ef1_ipcc2019_1_in_range : staysIn box f_n2o_synthetic_fertilizer_ef1_ipcc2019_1 (1/200 : Rat) (2/125 : Rat) = true := by decide +kernel
-
-/-- `crop_yield_proxy@1` -/
-def f_crop_yield_proxy_1 : Expr :=
-  (.add (.add (.add (.mul (.const (2/5 : Rat)) (.band "indices.ndvi")) (.mul (.const (1/4 : Rat)) (.clamp (.div (.add (.band "indices.ndmi") (.const (1 : Rat))) (.const (2 : Rat))) (0 : Rat) (1 : Rat)))) (.mul (.const (1/5 : Rat)) (.fn .sigmoid (.div (.sub (.band "weather.temperature_2m") (.const (20 : Rat))) (.const (8 : Rat)))))) (.mul (.const (3/20 : Rat)) (.fn .sigmoid (.div (.sub (.band "weather.precipitation_mm") (.const (2 : Rat))) (.const (2 : Rat))))))
 
 /-- `wind_power_density@1` -/
 def f_wind_power_density_1 : Expr :=
@@ -266,15 +255,9 @@ def f_carbon_drought_carbon_stress_1 : Expr :=
 def f_sdg_6_6_1_water_extent_anomaly_1 : Expr :=
   (.ite (.div (.sub (.add (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.mul (.const (8 : Rat)) (.band "indices.mndwi")))) (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.div (.sub (.const (-15 : Rat)) (.band "sentinel1_raw")) (.const (2 : Rat)))))) (.div (.band "surface_water.recurrence") (.const (100 : Rat)))) (.max (.div (.band "surface_water.recurrence") (.const (100 : Rat))) (.const (1/20 : Rat)))) (1/10 : Rat) (.const (2 : Rat)) (.ite (.div (.sub (.add (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.mul (.const (8 : Rat)) (.band "indices.mndwi")))) (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.div (.sub (.const (-15 : Rat)) (.band "sentinel1_raw")) (.const (2 : Rat)))))) (.div (.band "surface_water.recurrence") (.const (100 : Rat)))) (.max (.div (.band "surface_water.recurrence") (.const (100 : Rat))) (.const (1/20 : Rat)))) (-1/10 : Rat) (.const (1 : Rat)) (.const (0 : Rat))))
 
-/-- `sdg.15_4_2.mountain_green_cover_index@1` -/
-def f_sdg_15_4_2_mountain_green_cover_index_1 : Expr :=
-  (.ite (.band "copdem30m.elevation_mean") (1000 : Rat) (.ite (.band "indices.ndvi") (3/10 : Rat) (.const (100 : Rat)) (.const (0 : Rat))) (.const (0 : Rat)))
-
-theorem f_sdg_15_4_2_mountain_green_cover_index_1_in_range : staysIn box f_sdg_15_4_2_mountain_green_cover_index_1 (0 : Rat) (100 : Rat) = true := by decide +kernel
-
-/-- `sdg.11_6_2.annual_pm25_mean@1` -/
-def f_sdg_11_6_2_annual_pm25_mean_1 : Expr :=
-  (.ite (.sub (.const 0) (.band "cams.pm25")) (-5 : Rat) (.const (0 : Rat)) (.ite (.sub (.const 0) (.band "cams.pm25")) (-10 : Rat) (.const (1 : Rat)) (.ite (.sub (.const 0) (.band "cams.pm25")) (-15 : Rat) (.const (2 : Rat)) (.ite (.sub (.const 0) (.band "cams.pm25")) (-25 : Rat) (.const (3 : Rat)) (.ite (.sub (.const 0) (.band "cams.pm25")) (-35 : Rat) (.const (4 : Rat)) (.const (5 : Rat)))))))
+/-- `sdg.6_6_1.water_extent_anomaly@2` -/
+def f_sdg_6_6_1_water_extent_anomaly_2 : Expr :=
+  (.ite (.div (.sub (.add (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.mul (.const (8 : Rat)) (.band "indices.mndwi")))) (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.div (.sub (.const (-15 : Rat)) (.band "sentinel1_raw")) (.const (2 : Rat)))))) (.div (.band "surface_water.recurrence") (.const (100 : Rat)))) (.max (.div (.band "surface_water.recurrence") (.const (100 : Rat))) (.const (1/20 : Rat)))) (1/10 : Rat) (.const (2 : Rat)) (.ite (.div (.sub (.add (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.mul (.const (8 : Rat)) (.band "indices.mndwi")))) (.mul (.const (1/2 : Rat)) (.fn .sigmoid (.div (.sub (.const (-15 : Rat)) (.band "sentinel1_raw")) (.const (2 : Rat)))))) (.div (.band "surface_water.recurrence") (.const (100 : Rat)))) (.max (.div (.band "surface_water.recurrence") (.const (100 : Rat))) (.const (1/20 : Rat)))) (-1/10 : Rat) (.const (1 : Rat)) (.const (0 : Rat))))
 
 /-- `sdg.14_1_1a.coastal_eutrophication_index@1` -/
 def f_sdg_14_1_1a_coastal_eutrophication_index_1 : Expr :=
@@ -338,12 +321,6 @@ def f_crop_water_stress_index_proxy_1 : Expr :=
 
 theorem f_crop_water_stress_index_proxy_1_in_range : staysIn box f_crop_water_stress_index_proxy_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
 
-/-- `bathymetry_stumpf_log_ratio@1` -/
-def f_bathymetry_stumpf_log_ratio_1 : Expr :=
-  (.clamp (.sub (.mul (.const (2300 : Rat)) (.div (.fn .log (.mul (.const (1000 : Rat)) (.max (.band "s2.B02") (.const (1/1000 : Rat))))) (.fn .log (.mul (.const (1000 : Rat)) (.max (.band "s2.B03") (.const (1/1000 : Rat))))))) (.const (1/2 : Rat))) (0 : Rat) (25 : Rat))
-
-theorem f_bathymetry_stumpf_log_ratio_1_in_range : staysIn box f_bathymetry_stumpf_log_ratio_1 (0 : Rat) (25 : Rat) = true := by decide +kernel
-
 /-- `water_chl_proxy_blue_green@1` -/
 def f_water_chl_proxy_blue_green_1 : Expr :=
   (.clamp (.pow (.const (10 : Rat)) (.add (.add (.const (2/5 : Rat)) (.mul (.const (-33/10 : Rat)) (.fn .log (.div (.max (.band "s2.B03") (.const (1/1000 : Rat))) (.max (.band "s2.B02") (.const (1/1000 : Rat))))))) (.mul (.const (3/2 : Rat)) (.pow (.fn .log (.div (.max (.band "s2.B03") (.const (1/1000 : Rat))) (.max (.band "s2.B02") (.const (1/1000 : Rat))))) (.const (2 : Rat)))))) (1/100 : Rat) (100 : Rat))
@@ -358,6 +335,10 @@ theorem f_water_turbidity_red_band_1_in_range : staysIn box f_water_turbidity_re
 
 /-- `flood_extent_sar_threshold@1` -/
 def f_flood_extent_sar_threshold_1 : Expr :=
+  (.ite (.band "sentinel1_raw") (-16 : Rat) (.const (0 : Rat)) (.const (1 : Rat)))
+
+/-- `flood_extent_sar_threshold@2` -/
+def f_flood_extent_sar_threshold_2 : Expr :=
   (.ite (.band "sentinel1_raw") (-16 : Rat) (.const (0 : Rat)) (.const (1 : Rat)))
 
 /-- `solar_pv_likelihood@1` -/
@@ -376,12 +357,6 @@ def f_aquaculture_pond_proxy_1 : Expr :=
 
 theorem f_aquaculture_pond_proxy_1_in_range : staysIn box f_aquaculture_pond_proxy_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
 
-/-- `sar_coherence_change_proxy@1` -/
-def f_sar_coherence_change_proxy_1 : Expr :=
-  (.clamp (.div (.sub (.max (.max (.sub (.band "sentinel1_raw") (.const (-15 : Rat))) (.sub (.const 0) (.sub (.band "sentinel1_raw") (.const (-15 : Rat))))) (.const 0)) (.const (3 : Rat))) (.const (3 : Rat))) (0 : Rat) (1 : Rat))
-
-theorem f_sar_coherence_change_proxy_1_in_range : staysIn box f_sar_coherence_change_proxy_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
 /-- `methane_plume_swir_anomaly@1` -/
 def f_methane_plume_swir_anomaly_1 : Expr :=
   (.clamp (.div (.clamp (.sub (.const (3/5 : Rat)) (.div (.max (.band "s2.B12") (.const (1/1000 : Rat))) (.max (.band "s2.B11") (.const (1/1000 : Rat))))) (0 : Rat) (3/5 : Rat)) (.const (3/10 : Rat))) (0 : Rat) (1 : Rat))
@@ -394,46 +369,10 @@ def f_cross_modal_s1_s2_consistency_1 : Expr :=
 
 theorem f_cross_modal_s1_s2_consistency_1_in_range : staysIn box f_cross_modal_s1_s2_consistency_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
 
-/-- `wildfire_ignition_risk_lst_lfm@1` -/
-def f_wildfire_ignition_risk_lst_lfm_1 : Expr :=
-  (.fn .sigmoid (.add (.add (.add (.add (.add (.mul (.const (2/5 : Rat)) (.div (.sub (.band "modis.lst_day_8day") (.const (285 : Rat))) (.const (30 : Rat)))) (.mul (.const (2/5 : Rat)) (.clamp (.sub (.const (1 : Rat)) (.div (.add (.band "indices.ndmi") (.const (2/5 : Rat))) (.const (4/5 : Rat)))) (0 : Rat) (1 : Rat)))) (.mul (.const (3/20 : Rat)) (.clamp (.sub (.const (1 : Rat)) (.div (.band "weather.relative_humidity_2m") (.const (100 : Rat)))) (0 : Rat) (1 : Rat)))) (.mul (.const (1/20 : Rat)) (.clamp (.div (.band "weather.wind_speed_10m") (.const (15 : Rat))) (0 : Rat) (1 : Rat)))) (.mul (.const (1/10 : Rat)) (.clamp (.div (.band "copdem30m.elevation_mean") (.const (1000 : Rat))) (0 : Rat) (1 : Rat)))) (.const (-6/5 : Rat))))
-
-theorem f_wildfire_ignition_risk_lst_lfm_1_in_range : staysIn box f_wildfire_ignition_risk_lst_lfm_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `water_stress_7d_ndmi_et0@1` -/
-def f_water_stress_7d_ndmi_et0_1 : Expr :=
-  (.clamp (.add (.add (.const (9/20 : Rat)) (.mul (.const (-1/2 : Rat)) (.band "indices.ndmi"))) (.div (.max (.sub (.mul (.mul (.mul (.const (23/10000 : Rat)) (.sub (.band "modis.lst_day_8day") (.const (5107/20 : Rat)))) (.fn .sqrt (.const (10 : Rat)))) (.const (357/125 : Rat))) (.band "weather.precipitation_mm")) (.const (0 : Rat))) (.const (30 : Rat)))) (0 : Rat) (1 : Rat))
-
-theorem f_water_stress_7d_ndmi_et0_1_in_range : staysIn box f_water_stress_7d_ndmi_et0_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `mining_extraction_footprint@1` -/
-def f_mining_extraction_footprint_1 : Expr :=
-  (.clamp (.add (.add (.mul (.const (1/2 : Rat)) (.max (.sub (.const (1/2 : Rat)) (.band "indices.ndvi")) (.const (0 : Rat)))) (.mul (.const (3/10 : Rat)) (.clamp (.div (.sub (.band "indices.bsi") (.const (1/10 : Rat))) (.const (2/5 : Rat))) (0 : Rat) (1 : Rat)))) (.mul (.const (1/5 : Rat)) (.ite (.sub (.const 0) (.band "esa_worldcover.lc_2021")) (-99/2 : Rat) (.const (0 : Rat)) (.ite (.sub (.const 0) (.band "esa_worldcover.lc_2021")) (-121/2 : Rat) (.const (1 : Rat)) (.const (0 : Rat)))))) (0 : Rat) (1 : Rat))
-
-theorem f_mining_extraction_footprint_1_in_range : staysIn box f_mining_extraction_footprint_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `deforestation_alert_ndvi_drop@1` -/
-def f_deforestation_alert_ndvi_drop_1 : Expr :=
-  (.ite (.band "hansen.tree_cover_2000") (30 : Rat) (.ite (.sub (.const (1/2 : Rat)) (.band "indices.ndvi")) (1/5 : Rat) (.const (1 : Rat)) (.const (0 : Rat))) (.const (0 : Rat)))
-
-theorem f_deforestation_alert_ndvi_drop_1_in_range : staysIn box f_deforestation_alert_ndvi_drop_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `flood_recession_sar_decline@1` -/
-def f_flood_recession_sar_decline_1 : Expr :=
-  (.ite (.band "surface_water.recurrence") (50 : Rat) (.const (0 : Rat)) (.clamp (.div (.sub (.band "sentinel1_raw") (.const (-25 : Rat))) (.const (8 : Rat))) (0 : Rat) (1 : Rat)))
-
-theorem f_flood_recession_sar_decline_1_in_range : staysIn box f_flood_recession_sar_decline_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
-
-/-- `algal_bloom_chlorophyll_ndci@1` -/
-def f_algal_bloom_chlorophyll_ndci_1 : Expr :=
-  (.ite (.band "indices.ndwi") (0 : Rat) (.clamp (.sub (.mul (.const (70 : Rat)) (.max (.band "indices.ndvi") (.const (0 : Rat)))) (.const (5 : Rat))) (0 : Rat) (200 : Rat)) (.const (0 : Rat)))
-
-theorem f_algal_bloom_chlorophyll_ndci_1_in_range : staysIn box f_algal_bloom_chlorophyll_ndci_1 (0 : Rat) (200 : Rat) = true := by decide +kernel
-
 /-- A declared range that the checker could not prove. On 16 December 2026 each of these was false: an input inside the box gives a value outside it. -/
-def notProved : List String := ["flood_risk@1", "agb_ndvi_powerlaw@1", "heat_index@2", "wind_chill@1", "vapor_pressure_deficit@1", "crop_yield_proxy@1", "wind_power_density@1", "carbon.surface_albedo_broadband@1"]
+def notProved : List String := ["flood_risk@1", "agb_ndvi_powerlaw@1", "heat_index@2", "wind_chill@1", "vapor_pressure_deficit@1", "wind_power_density@1", "carbon.surface_albedo_broadband@1"]
 
 /-- No numeric output range is declared, so there is nothing to prove. -/
-def noNumericRange : List String := ["flood_history_class@1", "vegetation_class_from_ndvi@1", "snow_likelihood_from_ndsi@1", "bare_soil_class@1", "built_up_from_ndbi@1", "population_ghsl_dasymetric@1", "heat_health_risk@2", "precip_intensity_class@1", "carbon.npp_8day@1", "carbon.fire_emissions_co2_proxy@1", "carbon.evi_npp_proxy@1", "carbon.drought_carbon_stress@1", "sdg.6_6_1.water_extent_anomaly@1", "sdg.11_6_2.annual_pm25_mean@1", "sdg.13_2_2.ghg_proxy_burned_area@1", "eudr_compliance@1", "eudr_compliance@2", "residue_burn_multisensor@1", "soil_salinity_index@1", "flood_extent_sar_threshold@1", "wetland_binary_s1_s2_dem@1"]
+def noNumericRange : List String := ["flood_history_class@1", "vegetation_class_from_ndvi@1", "snow_likelihood_from_ndsi@1", "bare_soil_class@1", "built_up_from_ndbi@1", "population_ghsl_dasymetric@1", "heat_health_risk@2", "precip_intensity_class@1", "carbon.npp_8day@1", "carbon.fire_emissions_co2_proxy@1", "carbon.evi_npp_proxy@1", "carbon.drought_carbon_stress@1", "sdg.6_6_1.water_extent_anomaly@1", "sdg.6_6_1.water_extent_anomaly@2", "sdg.13_2_2.ghg_proxy_burned_area@1", "eudr_compliance@1", "eudr_compliance@2", "residue_burn_multisensor@1", "soil_salinity_index@1", "flood_extent_sar_threshold@1", "flood_extent_sar_threshold@2", "wetland_binary_s1_s2_dem@1"]
 
 end Emem.Registry

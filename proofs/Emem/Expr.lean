@@ -104,10 +104,10 @@ def Iv.mul (i j : Iv) : Iv :=
 
 abbrev Box := String → Option Iv
 
-/-- The first `k / 64` whose `q`-th power reaches `h ^ p`, so it is not below `b ^ (p / q)` for `b ≤ h`. -/
+/-- The first `k / 256` whose `q`-th power reaches `h ^ p`, so it is not below `b ^ (p / q)` for `b ≤ h`. -/
 def powTop (h e : Rat) : Option Rat :=
-  ((List.range 4096).find? fun (k : Nat) => decide (h ^ e.num.toNat ≤ ((k : Rat) / 64) ^ e.den)).map
-    fun (k : Nat) => (k : Rat) / 64
+  ((List.range 16384).find? fun (k : Nat) => decide (h ^ e.num.toNat ≤ ((k : Rat) / 256) ^ e.den)).map
+    fun (k : Nat) => (k : Rat) / 256
 
 /-- Bounds of a formula over a box; `none` means no bound is known. -/
 def ieval (box : Box) : Expr → Option Iv
@@ -128,7 +128,9 @@ def ieval (box : Box) : Expr → Option Iv
   | .div a b => do
       let i ← ieval box a
       let j ← ieval box b
-      if 0 < j.lo then some (i.mul ⟨j.hi⁻¹, j.lo⁻¹⟩) else none
+      if 0 < j.lo then some (i.mul ⟨j.hi⁻¹, j.lo⁻¹⟩)
+      else if j.lo = 0 ∧ j.hi = 0 then some ⟨0, 0⟩ -- a division by zero gives no value, so any bound holds
+      else none
   | .min a b => do
       let i ← ieval box a
       let j ← ieval box b
@@ -167,9 +169,9 @@ def ieval (box : Box) : Expr → Option Iv
 /-! ## Soundness -/
 
 theorem powTop_spec {h e u : Rat} (hu : powTop h e = some u) :
-    ∃ k : Nat, (k : Rat) / 64 = u ∧ h ^ e.num.toNat ≤ ((k : Rat) / 64) ^ e.den := by
+    ∃ k : Nat, (k : Rat) / 256 = u ∧ h ^ e.num.toNat ≤ ((k : Rat) / 256) ^ e.den := by
   unfold powTop at hu
-  generalize List.range 4096 = l at hu
+  generalize List.range 16384 = l at hu
   obtain ⟨k, hk, hu⟩ := Option.map_eq_some_iff.mp hu
   subst hu
   have top := List.find?_some hk
@@ -268,11 +270,18 @@ theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
     exact mul_has (iha x p hx hp) (ihb y q hy hq)
   | div a b iha ihb =>
     intro v i hv hi
-    simp [eval, ieval, Option.bind_eq_some_iff] at hv hi
-    obtain ⟨x, hx, y, hy, _, rfl⟩ := hv
-    obtain ⟨p, hp, q, hq, h0, rfl⟩ := hi
+    simp [eval, Option.bind_eq_some_iff] at hv
+    simp only [ieval, Option.bind_eq_bind, Option.bind_eq_some_iff] at hi
+    obtain ⟨x, hx, y, hy, hy0, rfl⟩ := hv
+    obtain ⟨p, hp, q, hq, hi⟩ := hi
     have hb := ihb y q hy hq
-    exact mul_has (iha x p hx hp) (inv_has h0 hb.1 hb.2)
+    split at hi
+    · rename_i h0
+      simp at hi; subst hi
+      exact mul_has (iha x p hx hp) (inv_has h0 hb.1 hb.2)
+    · split at hi
+      · simp only [Iv.has] at hb; exact absurd (by grind : y = 0) hy0
+      · simp at hi
   | min a b iha ihb =>
     intro v i hv hi
     simp [eval, ieval, Option.bind_eq_some_iff] at hv hi
@@ -381,7 +390,7 @@ theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
           have x0 : 0 ≤ x := by have := hj'.1; grind
           have root := good.powRoot x c v x0 hc.2 hv
           have up := (pow_mono x0 hj'.2 c.num.toNat).2
-          have k0 : (0 : Rat) ≤ (k : Rat) / 64 := by
+          have k0 : (0 : Rat) ≤ (k : Rat) / 256 := by
             rw [Rat.div_def]; exact Rat.mul_nonneg (Rat.natCast_nonneg) (Rat.le_of_lt (Rat.inv_pos.mpr (by decide)))
           constructor
           · simp only
@@ -389,7 +398,7 @@ theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
             · rename_i h1; exact good.powOne x c v (by have := hj'.1; grind) hc.2 hv
             · exact good.powNonneg x c v x0 hv
           · simp only
-            rcases Classical.em (v ≤ (k : Rat) / 64) with h | h
+            rcases Classical.em (v ≤ (k : Rat) / 256) with h | h
             · exact h
             · have := pow_lt k0 (Rat.not_le.mp h) c.den c.den_pos; grind
         · simp at hi

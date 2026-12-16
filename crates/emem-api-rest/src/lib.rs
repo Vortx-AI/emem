@@ -46,6 +46,7 @@ use std::sync::{Arc, LazyLock};
 
 mod algorithm_errata;
 mod ask_agent;
+mod ask_formula;
 mod ask_foundation;
 mod band_raster;
 mod canopy_loss;
@@ -83523,7 +83524,13 @@ async fn ask_inner_traced(
         .clone()
         .filter(|t| !t.change_window && t.is_past(now));
     let answer_form = ask_agent::answer_form(&routing_q);
-    let quantity = ask_agent::asked_quantity(&routing_q);
+    // A question that names one formula is answered with its value, from the
+    // bands it reads and no others.
+    let formula = ask_formula::asked(&routing_q).map(|(f, _)| f);
+    let quantity = match formula {
+        Some(_) => None,
+        None => ask_agent::asked_quantity(&routing_q),
+    };
 
     // Self-describe short-circuit. A meta question about emem itself ("what
     // are you", "how do I use you as memory") must not be geocoded into a
@@ -83816,6 +83823,12 @@ async fn ask_inner_traced(
             Some(t) => ask_agent::without_time_phrase(&req.q, t),
             None => req.q.clone(),
         };
+        // Nor is the phrase that names a formula: "AQI class in Delhi" was
+        // geocoded on "AQI", an airport in Saudi Arabia.
+        let q_for_place = match ask_formula::asked(&q_for_place) {
+            Some((_, rest)) => rest,
+            None => q_for_place,
+        };
         let (place_candidates, concept_skipped) = question_place_candidates(&q_for_place);
         // A thread that already established ground keeps it when this turn
         // names no place of its own.
@@ -84091,7 +84104,9 @@ async fn ask_inner_traced(
     let fastpath_on = std::env::var("EMEM_ASK_CONCRETE_BAND_FASTPATH")
         .map(|v| v != "0")
         .unwrap_or(true);
-    let narrowed_to: Vec<String> = if fastpath_on && !want_bands.is_empty() {
+    let narrowed_to: Vec<String> = if let Some(f) = formula {
+        ask_formula::bands(f)
+    } else if fastpath_on && !want_bands.is_empty() {
         let detected: Vec<String> = concrete_bands_in_question(&routing_q)
             .into_iter()
             .map(String::from)
@@ -84441,16 +84456,24 @@ async fn ask_inner_traced(
     let alg_cid = emem_core::manifest::manifest_cid(alg_reg).ok();
     let mut algorithms_for_question: Vec<JsonValue> = Vec::new();
     let mut algorithm_keys_with_recipe: Vec<String> = Vec::new();
-    for t in &topics {
-        for alg_key in algorithms_keys_for_topic(t) {
-            if let Some(a) = alg_reg.lookup(&alg_key) {
-                let inputs: Vec<&str> = a.inputs.iter().filter_map(|i| i.band.as_deref()).collect();
-                if a.temporal_recipe.is_some() {
-                    algorithm_keys_with_recipe.push(a.key.clone());
-                }
-                algorithms_for_question
-                    .push(project_algorithm_for_question(t, a, &inputs, verbose));
+    let hinted: Vec<(&str, String)> = match formula {
+        Some(f) => vec![("asked_formula", f.key.clone())],
+        None => topics
+            .iter()
+            .flat_map(|t| {
+                algorithms_keys_for_topic(t)
+                    .into_iter()
+                    .map(move |k| (t.as_str(), k))
+            })
+            .collect(),
+    };
+    for (t, alg_key) in &hinted {
+        if let Some(a) = alg_reg.lookup(alg_key) {
+            let inputs: Vec<&str> = a.inputs.iter().filter_map(|i| i.band.as_deref()).collect();
+            if a.temporal_recipe.is_some() && formula.is_none() {
+                algorithm_keys_with_recipe.push(a.key.clone());
             }
+            algorithms_for_question.push(project_algorithm_for_question(t, a, &inputs, verbose));
         }
     }
     // Run any temporal recipes, Katihar lesson: a snapshot recall by
@@ -84526,7 +84549,7 @@ async fn ask_inner_traced(
     //      a band the matched topics wanted. Stops cross-domain leakage
     //      where one topic's band incidentally satisfies a foreign
     //      algorithm's inputs.
-    if !topics.is_empty() {
+    if !topics.is_empty() && formula.is_none() {
         let alg_reg = &*emem_core::algorithms::DEFAULT;
         let recall_bands: std::collections::HashSet<&str> = recall_resp
             .facts
@@ -85090,7 +85113,9 @@ async fn ask_inner_traced(
         .and_then(|v| v.as_array())
         .map(|a| a.len())
         .unwrap_or(0);
-    let cold_cell = !missing_bands.is_empty() && (ask_fact_count == 0 || skipped_outcomes > 0);
+    let cold_cell = formula.is_none()
+        && !missing_bands.is_empty()
+        && (ask_fact_count == 0 || skipped_outcomes > 0);
 
     // THE ANSWER TO THE QUESTION ASKED, in the form it was asked, from the
     // reading that measures it, or a plain statement of why there is none.
@@ -85100,7 +85125,10 @@ async fn ask_inner_traced(
         .get("label")
         .and_then(|v| v.as_str())
         .or_else(|| place_resolved.get("input").and_then(|v| v.as_str()))
-        .map(|l| l.split(',').next().unwrap_or(l).trim().to_string())
+        .map(|l| {
+            // "Jaisalmer (city in Rajasthan, India)" has its comma inside.
+            l.split([',', '(']).next().unwrap_or(l).trim().to_string()
+        })
         .unwrap_or_else(|| format!("cell {cell}"));
     let mut place_notes: Vec<String> = Vec::new();
     if let Some(n) = place_resolved
@@ -85137,17 +85165,33 @@ async fn ask_inner_traced(
         .is_none()
         .then(|| ask_agent::unread_time_word(&req.q))
         .flatten();
-    let direct = ask_agent::direct_answer(&ask_agent::AnswerInputs {
-        form: &answer_form,
-        quantity,
-        time: asked_time.as_ref(),
-        readings: &readings,
-        place: &place_label,
-        place_notes: &place_notes,
-        now_unix: now,
-        cell: &cell,
-        unread_time,
-    });
+    let direct = match formula {
+        Some(f) => Some(ask_formula::direct_answer(
+            f,
+            &ask_formula::Inputs {
+                form: &answer_form,
+                time: asked_time.as_ref(),
+                readings: &readings,
+                outcome: algorithm_outcomes
+                    .iter()
+                    .find(|o| o["algorithm_key"] == f.key.as_str()),
+                place: &place_label,
+                place_notes: &place_notes,
+                now_unix: now,
+            },
+        )),
+        None => ask_agent::direct_answer(&ask_agent::AnswerInputs {
+            form: &answer_form,
+            quantity,
+            time: asked_time.as_ref(),
+            readings: &readings,
+            place: &place_label,
+            place_notes: &place_notes,
+            now_unix: now,
+            cell: &cell,
+            unread_time,
+        }),
+    };
     let direct = match (direct, persistence_chain.take()) {
         (Some(mut d), Some(chain)) => {
             if let Some(m) = d.as_object_mut() {
@@ -85234,6 +85278,7 @@ async fn ask_inner_traced(
                 "schema": "emem.ask_asked.v1",
                 "form": answer_form.as_str(),
                 "quantity": quantity.map(|q| q.key),
+                "formula": formula.map(|f| f.key.as_str()),
                 "lead_bands": quantity.map(|q| q.lead_bands),
                 "time": asked_time.as_ref().map(ask_agent::AskedTime::to_json),
                 "dated_recall": dated_bound.is_some(),
@@ -85277,6 +85322,7 @@ async fn ask_inner_traced(
         // answer as normal, a topic-miss at a place the caller chose is real.
         let suppress_out_of_scope = topics_empty
             && quantity.is_none()
+            && formula.is_none()
             && !location_explicit
             && !inherited.contains(&"place");
         if suppress_out_of_scope {
@@ -85320,7 +85366,9 @@ async fn ask_inner_traced(
                         (Some(sup), _) if !sup.is_empty() => parts.push(sup.clone()),
                         // No known quantity: the readings are the evidence the
                         // caller judges from.
-                        (_, None) if !synth.is_empty() => parts.push(synth.clone()),
+                        (_, None) if !synth.is_empty() && formula.is_none() => {
+                            parts.push(synth.clone())
+                        }
                         _ => {}
                     }
                     parts.join("\n\n")
@@ -86909,6 +86957,11 @@ fn band_display_label(band: &str) -> String {
         "sentinel1_raw" => "radar backscatter (VV)".into(),
         "surface_water.occurrence" => "water occurrence 1984-2021".into(),
         "surface_water.recurrence" => "surface water".into(),
+        "soilgrids.soc_0_30cm" => "soil organic carbon".into(),
+        "esa_cci_biomass.agb_t_per_ha_2020" => "forest biomass in 2020".into(),
+        "forest_change.lossyear" => "year of forest loss".into(),
+        "forest_change.treecover2000" => "tree cover in 2000".into(),
+        "gmrt.topobathy_mean" => "height (GMRT)".into(),
         "overture.buildings.count" => "buildings".into(),
         "overture.places.count" => "places".into(),
         "overture.transportation.road_length_m" => "road length".into(),
@@ -116910,7 +116963,7 @@ mod manifest_covers_tests {
     fn covers_counts_match_the_digested_registries() {
         assert_eq!(
             emem_core::algorithms::DEFAULT.algorithms.len(),
-            181,
+            184,
             "if this moved, `algorithms_cid` covers a different number and any \
              paper citing the old one is now wrong; that is the event this \
              endpoint exists to make visible"

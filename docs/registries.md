@@ -204,15 +204,15 @@ offsets.
 
 ## emem-algorithms (algorithms-v0.json)
 
-181 composition recipes in three kinds:
+184 composition recipes in three kinds:
 
 | Kind | Count | What it composes |
 |---|---|---|
-| `solo` | 33 | one band to a derived class or scalar |
-| `combined` | 119 | a weighted composite of several bands (for example `flood_risk@2`, `water_consensus@1`) |
+| `solo` | 34 | one band to a derived class or scalar |
+| `combined` | 121 | a weighted composite of several bands (for example `flood_risk@2`, `water_consensus@1`) |
 | `embedding` | 29 | operations on an embedding: a foundation encoder's, or a field's seasonal memory |
 
-79 of the 181 carry an `evaluation` AST. 8 carry a `parameters` block.
+82 of the 184 carry an `evaluation` AST. 8 carry a `parameters` block.
 The counts in this section come from `algorithms-v0.json`.
 
 Six entries have an AST and also `documentation_only: true`, so the

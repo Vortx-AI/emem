@@ -258,6 +258,11 @@ pub(crate) const ALGORITHM_TEXT_ERRATA: &[(&str, &str, &str)] = &[
         not_measured!(" Expect lower accuracy in mountain shadow and layover, urban areas (corner reflectors) and densely vegetated wetlands; pair it with the wetland classifier and a slope mask there."),
     ),
     (
+        "flood_extent_sar_threshold@2",
+        "accuracy_band",
+        not_measured!(" Expect lower accuracy in mountain shadow and layover, urban areas (corner reflectors) and densely vegetated wetlands; pair it with the wetland classifier and a slope mask there."),
+    ),
+    (
         "solar_pv_likelihood@1",
         "accuracy_band",
         not_measured!(" It targets utility-scale farms (over 5 ha); rooftop PV needs sub-metre imagery and a different model."),

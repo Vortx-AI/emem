@@ -69,7 +69,7 @@
         "full capacity"
       ],
       "bands": ["indices.ndwi", "indices.mndwi", "sentinel1_raw"],
-      "algorithms": ["water_consensus@1", "water_likelihood_from_vv@1", "flood_extent_sar_threshold@1", "wetland_binary_s1_s2_dem@1", "prithvi_cafe_flood_segmentation@1"]
+      "algorithms": ["water_consensus@1", "water_likelihood_from_vv@1", "flood_extent_sar_threshold@2", "wetland_binary_s1_s2_dem@1", "prithvi_cafe_flood_segmentation@1"]
     },
     {
       "key": "flood_risk_composite",

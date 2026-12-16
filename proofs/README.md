@@ -1,17 +1,18 @@
 # Proofs (Lean 4)
 
-emem's executable algorithms share one small formula language, `Expr`. This folder states that language in Lean and proves three things:
+emem's executable algorithms share one small formula language, `Expr`. This folder states that language in Lean and proves four things:
 
 - **`ieval_sound`:** the range checker never gives a bound that a reading inside the input box can break.
 - **`yes_holds` and `no_holds`:** a `yes` or `no` from `verdict` is right for every true value the readings allow. When the error is too wide, the answer is `cannotTell`.
 - **`Registry.lean`:** one theorem per formula that stays in the output range it declares. `notProved` lists the formulas that could not be proved. On 16 December 2026 each of those had a false range: an input inside the box gives a value outside it. The responder refuses such a value.
 - **Splitting a range:** an interval forgets that two uses of a band are the same number. `staysInCut` halves the range of a band again and again and proves each part. `gen.py` looks for the halvings a formula needs.
 - **Exponentials and powers:** `Interp.Good` states what is assumed of them. `e ^ x` is at most `expTop`, and the `q`-th power of `b ^ (p / q)` is at most `b ^ p`.
+- **`Ask.lean` and `AskTable.lean`:** how a question gets its formula. The order of the table does not matter, a tie is not guessed, every phrase gets its own formula, and a retired formula is never given.
 
 **What this does not prove:**
 - that a formula describes the world well. That needs outcomes, not proofs.
 - rounding. The proofs use exact numbers; the server uses `f64`.
-- that the Rust evaluator matches `eval`. The two are written to match and share no code.
+- that the Rust code is the same as these definitions. It is tested against them: `gen.py` writes the exact answers of Lean to `crates/emem-core/testdata/lean_vectors.json`, and `cargo test -p emem-core` compares. A formula with an exponential, a root or a power has no exact answer and is not in that file.
 - the input ranges. `ranges.json` says which are the server's and which are our estimates.
 
 Check it (Lean is fetched by [elan](https://github.com/leanprover/elan)):

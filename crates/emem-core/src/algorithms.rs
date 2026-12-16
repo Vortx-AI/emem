@@ -2887,30 +2887,17 @@ mod tests {
         let r = &*DEFAULT;
         // Runtime-evaluable keys: AST must produce a finite value.
         for key in [
-            "construction_site_exposure@1",
-            "wildfire_ignition_risk_lst_lfm@1",
             "carbon.drought_carbon_stress@1",
             "carbon.evi_npp_proxy@1",
             "carbon.npp_8day@1",
-            "bathymetry_stumpf_log_ratio@1",
             "water_chl_proxy_blue_green@1",
-            "green_space_access@1",
-            "algal_bloom_chlorophyll_ndci@1",
             "n_uptake_ndre@1",
-            "crop_yield_proxy@1",
-            "water_stress_7d_ndmi_et0@1",
             "outdoor_comfort_score@1",
             "wind_power_density@1",
             "crop_water_stress_index_proxy@1",
             "soil_salinity_index@1",
-            "sdg.15_4_2.mountain_green_cover_index@1",
             "carbon.fire_emissions_co2_proxy@1",
-            "sar_coherence_change_proxy@1",
-            "mining_extraction_footprint@1",
-            "deforestation_alert_ndvi_drop@1",
-            "flood_recession_sar_decline@1",
             "sdg.13_2_2.ghg_proxy_burned_area@1",
-            "sdg.11_6_2.annual_pm25_mean@1",
             "sdg.14_1_1a.coastal_eutrophication_index@1",
             "population_ghsl_dasymetric@1",
             "residue_burn_multisensor@1",
@@ -2932,6 +2919,19 @@ mod tests {
             "carbon.urban_canopy_cooling_potential@1",
             "gdd_phenology@1",
             "route_heat_exposure@1",
+            "bathymetry_stumpf_log_ratio@1",
+            "sdg.11_6_2.annual_pm25_mean@1",
+            "sdg.15_4_2.mountain_green_cover_index@1",
+            "green_space_access@1",
+            "sar_coherence_change_proxy@1",
+            "flood_recession_sar_decline@1",
+            "deforestation_alert_ndvi_drop@1",
+            "algal_bloom_chlorophyll_ndci@1",
+            "construction_site_exposure@1",
+            "wildfire_ignition_risk_lst_lfm@1",
+            "mining_extraction_footprint@1",
+            "water_stress_7d_ndmi_et0@1",
+            "crop_yield_proxy@1",
             "urban_heat_island_imhoff@1",
             "urban_heat_island_lst_canopy@1",
             "weather_summary@1",
@@ -2944,16 +2944,50 @@ mod tests {
         }
     }
 
+    /// What the tree of a `documentation_only` key computes. The dispatcher
+    /// itself must give no number for it.
+    fn recorded_tree(key: &str, s: &std::collections::HashMap<String, f64>) -> f64 {
+        let a = DEFAULT.lookup(key).unwrap();
+        assert!(a.documentation_only);
+        assert_eq!(DEFAULT.evaluate(key, s), Ok(None));
+        a.evaluation.as_ref().unwrap().evaluate(s).unwrap()
+    }
+
+    /// `values[code]` names the class. `@1` of both keys listed the names in
+    /// another order, so a reader who looked up code 0 read the wrong name.
+    #[test]
+    fn a_class_code_is_the_place_of_its_name() {
+        let name = |key: &str, vals: &[(&str, f64)]| {
+            let s = vals.iter().map(|(k, v)| (k.to_string(), *v)).collect();
+            let v = DEFAULT.evaluate(key, &s).unwrap().unwrap();
+            let names = DEFAULT.lookup(key).unwrap().output.values.clone().unwrap();
+            names[v as usize].clone()
+        };
+        let flood = "flood_extent_sar_threshold@2";
+        assert_eq!(name(flood, &[("sentinel1_raw", -20.0)]), "water");
+        assert_eq!(name(flood, &[("sentinel1_raw", -8.0)]), "land");
+        let extent = "sdg.6_6_1.water_extent_anomaly@2";
+        let at = |mndwi: f64, vv: f64, past: f64| {
+            name(
+                extent,
+                &[
+                    ("indices.mndwi", mndwi),
+                    ("sentinel1_raw", vv),
+                    ("surface_water.recurrence", past),
+                ],
+            )
+        };
+        assert_eq!(at(0.8, -24.0, 10.0), "increase");
+        assert_eq!(at(-0.8, -5.0, 90.0), "decrease");
+    }
+
     #[test]
     fn bathymetry_stumpf_log_ratio_matches_documented_formula() {
         // depth_m = clamp(2300 * ln(1000*B02) / ln(1000*B03) - 0.5, 0, 25)
         let mut s = std::collections::HashMap::new();
         s.insert("s2.B02".to_string(), 0.08);
         s.insert("s2.B03".to_string(), 0.10);
-        let v = DEFAULT
-            .evaluate("bathymetry_stumpf_log_ratio@1", &s)
-            .unwrap()
-            .unwrap();
+        let v = recorded_tree("bathymetry_stumpf_log_ratio@1", &s);
         let r = (1000.0_f64 * 0.08).ln() / (1000.0_f64 * 0.10).ln();
         let expected = (2300.0 * r - 0.5).clamp(0.0, 25.0);
         assert!(approx(v, expected, 1e-6), "got {v}, expected {expected}");
@@ -3022,7 +3056,6 @@ mod tests {
     #[test]
     fn pm25_class_table_uses_who_2021_ladder() {
         let mut s = std::collections::HashMap::new();
-        let r = &*DEFAULT;
         for (pm25, expected) in [
             (3.0_f64, 0.0_f64), // AQG
             (7.0, 1.0),         // IT-4
@@ -3032,10 +3065,7 @@ mod tests {
             (60.0, 5.0),        // exceeds
         ] {
             s.insert("cams.pm25".to_string(), pm25);
-            let v = r
-                .evaluate("sdg.11_6_2.annual_pm25_mean@1", &s)
-                .unwrap()
-                .unwrap();
+            let v = recorded_tree("sdg.11_6_2.annual_pm25_mean@1", &s);
             assert!(
                 (v - expected).abs() < 1e-9,
                 "pm25={pm25} expected class {expected} got {v}"
@@ -3121,17 +3151,11 @@ mod tests {
         let mut s = std::collections::HashMap::new();
         s.insert("indices.ndvi".to_string(), 0.20);
         s.insert("indices.ndwi".to_string(), -0.10);
-        let v_land = DEFAULT
-            .evaluate("algal_bloom_chlorophyll_ndci@1", &s)
-            .unwrap()
-            .unwrap();
+        let v_land = recorded_tree("algal_bloom_chlorophyll_ndci@1", &s);
         assert_eq!(v_land, 0.0);
         // Water + bloom: ndwi=0.40, ndvi=0.20 → 70*0.20 - 5 = 9
         s.insert("indices.ndwi".to_string(), 0.40);
-        let v_water = DEFAULT
-            .evaluate("algal_bloom_chlorophyll_ndci@1", &s)
-            .unwrap()
-            .unwrap();
+        let v_water = recorded_tree("algal_bloom_chlorophyll_ndci@1", &s);
         assert!(approx(v_water, 9.0, 1e-9));
     }
 

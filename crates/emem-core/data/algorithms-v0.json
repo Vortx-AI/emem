@@ -970,6 +970,105 @@
    }
   },
   {
+   "key": "agb_ndvi_powerlaw@2",
+   "kind": "combined",
+   "domain": "biomass",
+   "inputs": [
+    {
+     "band": "indices.ndvi",
+     "role": "ndvi",
+     "unit": "ratio",
+     "explanation": "Sentinel-2 NDVI, applicability NDVI \u2208 [0.40, 0.85] (Baccini et al. 2008 calibration range for tropical moist forest). Below 0.40 the cell is not closed-canopy forest and the power-law extrapolates into noise; above 0.85 NDVI saturates and no longer separates biomass densities."
+    }
+   ],
+   "formula": "let n = clamp(indices.ndvi, 0.40, 0.85); AGB_Mg_ha = 505 * pow(n, 2.04)  // Baccini et al. 2008 (Environ Res Lett 3:045011), pan-tropical Africa fit, n=263 inventory plots paired with MODIS NDVI 463 m, R\u00b2 = 0.82, RMSE 50.5 Mg/ha. Outside NDVI \u2208 [0.40, 0.85] return Absence{reason:'outside_calibration_envelope'}.",
+   "output": {
+    "kind": "scalar",
+    "unit": "Mg_ha",
+    "range": [
+     0,
+     365
+    ],
+    "explanation": "Above-ground biomass density in Mg dry-matter per hectare via the Baccini et al. 2008 NDVI\u2013AGB power law for pan-tropical moist forest, AGB = 505\u00b7NDVI^2.04 (R\u00b2 = 0.82, RMSE = 50.5 Mg/ha, n = 263 ground inventory plots from tropical Africa, paired with MODIS Terra NDVI 463 m). Calibration envelope NDVI \u2208 [0.40, 0.85] \u2192 AGB \u2208 [70, 350] Mg/ha. Saturates near NDVI = 0.85 (~350 Mg/ha); above that the relationship flattens and Sentinel-1 cross-pol (\u03b3\u2070 HV) or GEDI L4A LiDAR is the defensible attestation. The range runs to 365: at the top of the NDVI envelope the power law gives 362.6, over the 350 that @1 declares."
+   },
+   "when_to_use": "Tropical-moist-forest carbon-stock screening, REDD+ baselines, agroforestry MRV inside the Baccini calibration envelope (NDVI \u2208 [0.40, 0.85]). For boreal, temperate, savanna, mangrove, or peat-swamp forest the coefficients are inapplicable \u2014 use a biome-specific fit (Saatchi et al. 2011 PNAS provides biome-stratified maps; ESA CCI Biomass v5 provides per-pixel SAR+LiDAR-fused AGB at 100 m). ALWAYS print the saturation caveat in the receipt above NDVI = 0.80.",
+   "primitive": "POST /v1/recall {bands:['indices.ndvi']}",
+   "deterministic": true,
+   "citation": "Baccini, A., Laporte, N., Goetz, S.J., Sun, M. & Dong, H. 2008. A first map of tropical Africa's above-ground biomass derived from satellite imagery. Environmental Research Letters 3:045011. DOI 10.1088/1748-9326/3/4/045011. Cross-referenced by Saatchi, S.S. et al. 2011. Benchmark map of forest carbon stocks in tropical regions across three continents. PNAS 108(24):9899\u20139904. DOI 10.1073/pnas.1019576108. For pan-tropical map harmonisation see Avitabile, V. et al. 2016. An integrated pan-tropical biomass map using multiple reference datasets. Global Change Biology 22(4):1406\u20131420. DOI 10.1111/gcb.13139.",
+   "references": [
+    "https://doi.org/10.1088/1748-9326/3/4/045011",
+    "https://doi.org/10.1073/pnas.1019576108",
+    "https://doi.org/10.1111/gcb.13139"
+   ],
+   "accuracy_band": "R\u00b2 = 0.82, RMSE 50.5 Mg/ha for tropical Africa moist forest within the calibration envelope (Baccini et al. 2008). Drops to R\u00b2 \u2248 0.45 for boreal, temperate, and savanna applications \u2014 do not extrapolate outside the tropics without a biome-specific refit. Above NDVI = 0.80 saturation pushes uncertainty to \u00b1100 Mg/ha; treat as a lower-bound estimate.",
+   "pitfalls": "1. Power-law coefficients (a=505, b=2.04) are calibrated for TROPICAL MOIST FOREST (Baccini et al. 2008, African inventory plots). They DO NOT transfer to boreal, temperate, savanna, mangrove, or peat-swamp forest \u2014 the regional fits there differ by factors of 2\u20133. Treat outputs outside Africa, the Amazon, and SE Asia humid tropics as relative ranking, not absolute Mg/ha. 2. NDVI saturation above 0.85 means the algorithm CANNOT distinguish 350 Mg/ha from 600 Mg/ha old-growth \u2014 the receipt MUST be paired with a SAR (Sentinel-1 \u03b3\u2070 HV) or GEDI L4A attestation in dense-canopy regimes. 3. Cloud-contaminated NDVI biases AGB low; require Scene Classification Layer SCL \u2208 {4,5,6} (vegetation/bare/water) before evaluating. 4. Sub-pixel mixing (10 m S2 vs the 463 m MODIS calibration) is uncorrected \u2014 sparse-canopy savanna may be over-predicted at S2 resolution. 5. NOT a substitute for direct LiDAR or SAR biomass products (ESA CCI Biomass v5, GEDI L4B); use this only when those higher-tier bands are unavailable for the cell.",
+   "evaluation": {
+    "op": "where",
+    "cond": {
+     "op": "band",
+     "band": "indices.ndvi"
+    },
+    "gt": 0.3999,
+    "then_": {
+     "op": "where",
+     "cond": {
+      "op": "sub",
+      "a": {
+       "op": "const",
+       "value": 0.85
+      },
+      "b": {
+       "op": "band",
+       "band": "indices.ndvi"
+      }
+     },
+     "gt": -0.0001,
+     "then_": {
+      "op": "mul",
+      "terms": [
+       {
+        "op": "const",
+        "value": 505.0
+       },
+       {
+        "op": "pow",
+        "base": {
+         "op": "band",
+         "band": "indices.ndvi"
+        },
+        "exp": {
+         "op": "const",
+         "value": 2.04
+        }
+       }
+      ]
+     },
+     "else_": {
+      "op": "div",
+      "a": {
+       "op": "const",
+       "value": 1.0
+      },
+      "b": {
+       "op": "const",
+       "value": 0.0
+      }
+     }
+    },
+    "else_": {
+     "op": "div",
+     "a": {
+      "op": "const",
+      "value": 1.0
+     },
+     "b": {
+      "op": "const",
+      "value": 0.0
+     }
+    }
+   }
+  },
+  {
    "key": "snow_likelihood_from_ndsi@1",
    "kind": "solo",
    "domain": "snow",
@@ -6260,7 +6359,7 @@
    "primitive": "POST /v1/locate \u2192 neighborhood_cells + polygon_sample_cells; POST /v1/recall_many {bands:['indices.ndvi']}",
    "deterministic": true,
    "citation": "World Health Organization. 2017. Urban green spaces: a brief for action. Larondelle, N. & Haase, D. 2013. Urban ecosystem services assessment along a rural-urban gradient. Ecological Indicators 29:179\u2013190.",
-   "honest_limits": "Single-cell adaptation of a K3-ring focal kernel: the formula counts ndvi >= 0.4 over the 24-cell K3 neighborhood; the AST returns clamp01((ndvi - 0.2)/0.2) on the centre cell only. Matches existing single-cell shortcut pattern (cf. urban_heat_island_imhoff@1). Compose client-side via /v1/recall_many over the K3 ring when ring-aware composition lands. Disclosed 2026-05-29.",
+   "honest_limits": "Single-cell adaptation of a K3-ring focal kernel: the formula counts ndvi >= 0.4 over the 24-cell K3 neighborhood; the AST returns clamp01((ndvi - 0.2)/0.2) on the centre cell only. Matches existing single-cell shortcut pattern (cf. urban_heat_island_imhoff@1). Compose client-side via /v1/recall_many over the K3 ring when ring-aware composition lands. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it reads the NDVI of the one cell. The formula needs the share of green cells in the ring around it. The responder gives no value for this key.",
    "evaluation": {
     "op": "clamp",
     "inner": {
@@ -6283,7 +6382,8 @@
     },
     "lo": 0.0,
     "hi": 1.0
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "ghi_clearsky_haurwitz@1",
@@ -6823,7 +6923,9 @@
       ]
      }
     ]
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: it uses height in place of slope. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "route_flood_exposure@1",
@@ -7781,7 +7883,7 @@
    "primitive": "POST /v1/trajectory for NDVI / NDMI history; POST /v1/recall for current weather; compose",
    "deterministic": true,
    "citation": "Bolton, D.K. & Friedl, M.A. 2013. Forecasting crop yield using remotely sensed vegetation indices and crop phenology metrics. Agricultural and Forest Meteorology 173:74\u201384. Lobell, D.B. 2013. The use of satellite data for crop yield gap analysis. Field Crops Research 143:56\u201364.",
-   "honest_limits": "AST uses instantaneous bands (ndvi, ndmi, temperature_2m) where the formula calls for seasonal peak/avg/cumulative statistics. Substitutes a single-snapshot `(T-20)/8` for the documented GDD / precip-optimum z-score chain. Defensible scout signal, NOT a regulator-grade yield estimate. Compose client-side via /v1/backfill from sowing to harvest. Disclosed 2026-05-29.",
+   "honest_limits": "AST uses instantaneous bands (ndvi, ndmi, temperature_2m) where the formula calls for seasonal peak/avg/cumulative statistics. Substitutes a single-snapshot `(T-20)/8` for the documented GDD / precip-optimum z-score chain. Defensible scout signal, NOT a regulator-grade yield estimate. Compose client-side via /v1/backfill from sowing to harvest. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it uses the NDVI, air temperature and rain of one reading. The formula needs the peak NDVI, the heat sum and the rain of a season. The responder gives no value for this key.",
    "evaluation": {
     "op": "add",
     "terms": [
@@ -7893,7 +7995,8 @@
       ]
      }
     ]
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "vineyard_terroir_score@1",
@@ -9577,6 +9680,256 @@
    }
   },
   {
+   "key": "sdg.6_6_1.water_extent_anomaly@2",
+   "kind": "combined",
+   "domain": "sdg",
+   "inputs": [
+    {
+     "band": "surface_water.recurrence",
+     "role": "baseline_recurrence_pct",
+     "unit": "percent"
+    },
+    {
+     "band": "indices.mndwi",
+     "role": "current_water",
+     "transform": "sigmoid(8*x)"
+    },
+    {
+     "band": "sentinel1_raw",
+     "role": "current_radar",
+     "transform": "sigmoid((-15 - x)/2)"
+    }
+   ],
+   "formula": "p_now = 0.5*sigmoid(8*indices.mndwi) + 0.5*sigmoid((-15 - sentinel1_raw)/2); p_hist = surface_water.recurrence/100; beta = (p_now - p_hist) / max(p_hist, 0.05); class = if beta > 0.10 -> 'increase' else if beta < -0.10 -> 'decrease' else 'stable'",
+   "output": {
+    "kind": "classification",
+    "values": [
+     "decrease",
+     "stable",
+     "increase"
+    ],
+    "explanation": "SDG 6.6.1 indicator (change in extent of water-related ecosystems over time). beta is the relative change against the 1984\u20132021 JRC baseline; \u00b110% threshold per UN-Water 2020 step-by-step methodology. The place of a name in `values` is the code: 0 is decrease, 1 stable, 2 increase. @1 lists the names in another order."
+   },
+   "when_to_use": "National voluntary review reporting against SDG 6.6.1; basin-scale water-ecosystem change. Aggregate over the basin polygon for the headline indicator.",
+   "primitive": "POST /v1/recall_polygon {place:<basin>, bands:['surface_water.recurrence','indices.mndwi','sentinel1_raw']}",
+   "deterministic": true,
+   "citation": "UN-Water 2020. SDG 6.6.1 Step-by-Step Methodology. Pekel, J.-F. et al. 2016. Nature 540:418\u2013422.",
+   "evaluation": {
+    "op": "where",
+    "cond": {
+     "op": "div",
+     "a": {
+      "op": "sub",
+      "a": {
+       "op": "add",
+       "terms": [
+        {
+         "op": "mul",
+         "terms": [
+          {
+           "op": "const",
+           "value": 0.5
+          },
+          {
+           "op": "sigmoid",
+           "inner": {
+            "op": "mul",
+            "terms": [
+             {
+              "op": "const",
+              "value": 8.0
+             },
+             {
+              "op": "band",
+              "band": "indices.mndwi"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "op": "mul",
+         "terms": [
+          {
+           "op": "const",
+           "value": 0.5
+          },
+          {
+           "op": "sigmoid",
+           "inner": {
+            "op": "div",
+            "a": {
+             "op": "sub",
+             "a": {
+              "op": "const",
+              "value": -15.0
+             },
+             "b": {
+              "op": "band",
+              "band": "sentinel1_raw"
+             }
+            },
+            "b": {
+             "op": "const",
+             "value": 2.0
+            }
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "b": {
+       "op": "div",
+       "a": {
+        "op": "band",
+        "band": "surface_water.recurrence"
+       },
+       "b": {
+        "op": "const",
+        "value": 100.0
+       }
+      }
+     },
+     "b": {
+      "op": "max",
+      "terms": [
+       {
+        "op": "div",
+        "a": {
+         "op": "band",
+         "band": "surface_water.recurrence"
+        },
+        "b": {
+         "op": "const",
+         "value": 100.0
+        }
+       },
+       {
+        "op": "const",
+        "value": 0.05
+       }
+      ]
+     }
+    },
+    "gt": 0.1,
+    "then_": {
+     "op": "const",
+     "value": 2.0
+    },
+    "else_": {
+     "op": "where",
+     "cond": {
+      "op": "div",
+      "a": {
+       "op": "sub",
+       "a": {
+        "op": "add",
+        "terms": [
+         {
+          "op": "mul",
+          "terms": [
+           {
+            "op": "const",
+            "value": 0.5
+           },
+           {
+            "op": "sigmoid",
+            "inner": {
+             "op": "mul",
+             "terms": [
+              {
+               "op": "const",
+               "value": 8.0
+              },
+              {
+               "op": "band",
+               "band": "indices.mndwi"
+              }
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "op": "mul",
+          "terms": [
+           {
+            "op": "const",
+            "value": 0.5
+           },
+           {
+            "op": "sigmoid",
+            "inner": {
+             "op": "div",
+             "a": {
+              "op": "sub",
+              "a": {
+               "op": "const",
+               "value": -15.0
+              },
+              "b": {
+               "op": "band",
+               "band": "sentinel1_raw"
+              }
+             },
+             "b": {
+              "op": "const",
+              "value": 2.0
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "b": {
+        "op": "div",
+        "a": {
+         "op": "band",
+         "band": "surface_water.recurrence"
+        },
+        "b": {
+         "op": "const",
+         "value": 100.0
+        }
+       }
+      },
+      "b": {
+       "op": "max",
+       "terms": [
+        {
+         "op": "div",
+         "a": {
+          "op": "band",
+          "band": "surface_water.recurrence"
+         },
+         "b": {
+          "op": "const",
+          "value": 100.0
+         }
+        },
+        {
+         "op": "const",
+         "value": 0.05
+        }
+       ]
+      }
+     },
+     "gt": -0.1,
+     "then_": {
+      "op": "const",
+      "value": 1.0
+     },
+     "else_": {
+      "op": "const",
+      "value": 0.0
+     }
+    }
+   }
+  },
+  {
    "key": "sdg.15_3_1.land_productivity_class@1",
    "kind": "solo",
    "domain": "sdg",
@@ -9660,7 +10013,9 @@
      "op": "const",
      "value": 0.0
     }
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: it uses height over 1,000 m at one cell. The indicator needs slope and relief, and the share over an area. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "sdg.11_6_2.annual_pm25_mean@1",
@@ -9716,7 +10071,9 @@
      ]
     ],
     "default": 5.0
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: it classes one PM2.5 reading. The indicator is the mean over a calendar year. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "sdg.14_1_1a.coastal_eutrophication_index@1",
@@ -12826,7 +13183,9 @@
     },
     "lo": 0.0,
     "hi": 25.0
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: the two coefficients (2300 and 0.5) give 25 m, the top of the range, for almost every reading. The published method needs coefficients fitted to measured depths at the site. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "water_chl_proxy_blue_green@1",
@@ -13100,6 +13459,63 @@
      "land"
     ],
     "explanation": "Two-class flood / open-water mask. The \u221216 dB threshold is the operationally common Otsu break for VV C-band over open land; pair with a roughness gate when wind-roughened water and dry sand both push toward the threshold."
+   },
+   "when_to_use": "Rapid flood mapping after a storm, river overtopping, dam break, or coastal surge. SAR sees through clouds, so this primitive can answer 'what is flooded right now' when optical imagery is opaque.",
+   "primitive": "POST /v1/recall {bands:['sentinel1_raw']} \u2192 apply threshold in-process",
+   "deterministic": true,
+   "citation": "Twele, A., Cao, W., Plank, S. & Martinis, S. 2016. Sentinel-1-based flood mapping: a fully automated processing chain. International Journal of Remote Sensing 37:2990\u20133004. Otsu, N. 1979. A threshold selection method from gray-level histograms. IEEE TSMC 9:62\u201366.",
+   "frequency_of_calculation": "6\u201312 day Sentinel-1 revisit, all-weather. Re-call within hours of a triggering event for emergency response.",
+   "accuracy_band": "Producer's accuracy 0.85\u20130.95 for open-water flood pixels in flat terrain. Lower in mountainous shadow / layover, urban environments (corner reflectors), and densely vegetated wetlands; pair with the wetland classifier and a slope mask in those terrains.",
+   "multimodal": {
+    "delivery_resolution_m": 10,
+    "baseline_sources": [],
+    "variance_sources": [
+     "sentinel1_raw"
+    ],
+    "fusion_method": "none",
+    "priority_chain": [
+     "s1"
+    ],
+    "anchor_band": "sentinel1_raw",
+    "fallback_strategy": "absence"
+   },
+   "evaluation": {
+    "op": "where",
+    "cond": {
+     "op": "band",
+     "band": "sentinel1_raw"
+    },
+    "gt": -16.0,
+    "then_": {
+     "op": "const",
+     "value": 0.0
+    },
+    "else_": {
+     "op": "const",
+     "value": 1.0
+    }
+   }
+  },
+  {
+   "key": "flood_extent_sar_threshold@2",
+   "kind": "solo",
+   "domain": "water",
+   "inputs": [
+    {
+     "band": "sentinel1_raw",
+     "role": "vv_db",
+     "unit": "dB",
+     "explanation": "Sentinel-1 GRD VV backscatter in decibels at 10 m. Open water is a near-specular reflector for C-band radar at low incidence: backscatter drops far below typical land values, so a single threshold separates water from land in most cloud-free and cloudy scenes alike."
+    }
+   ],
+   "formula": "let v = sentinel1_raw; class = if v < -16 then 'water' else 'land'",
+   "output": {
+    "kind": "classification",
+    "values": [
+     "land",
+     "water"
+    ],
+    "explanation": "Two-class flood / open-water mask. The \u221216 dB threshold is the operationally common Otsu break for VV C-band over open land; pair with a roughness gate when wind-roughened water and dry sand both push toward the threshold. The place of a name in `values` is the code: 0 is land, 1 is water. @1 lists the names the other way round."
    },
    "when_to_use": "Rapid flood mapping after a storm, river overtopping, dam break, or coastal surge. SAR sees through clouds, so this primitive can answer 'what is flooded right now' when optical imagery is opaque.",
    "primitive": "POST /v1/recall {bands:['sentinel1_raw']} \u2192 apply threshold in-process",
@@ -13828,7 +14244,7 @@
      }
     ]
    },
-   "honest_limits": "AST substitutes a fixed `-15 dB` constant for the documented `lookback(sentinel1_raw, 30d)` (single-cell AST cannot see the 30-day prior). The output is `|sentinel1_raw + 15|`, NOT the documented coherence \u0394VV. Compose client-side via /v1/trajectory over the 30-day window when used for change detection. Disclosed 2026-05-29.",
+   "honest_limits": "AST substitutes a fixed `-15 dB` constant for the documented `lookback(sentinel1_raw, 30d)` (single-cell AST cannot see the 30-day prior). The output is `|sentinel1_raw + 15|`, NOT the documented coherence \u0394VV. Compose client-side via /v1/trajectory over the 30-day window when used for change detection. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it compares with a fixed -15 dB. The formula needs the radar reading of 30 days before. The responder gives no value for this key.",
    "evaluation": {
     "op": "clamp",
     "inner": {
@@ -13861,7 +14277,8 @@
     },
     "lo": 0.0,
     "hi": 1.0
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "prithvi_archetype_match@1",
@@ -16197,7 +16614,9 @@
       }
      ]
     }
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: it uses height in place of slope. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "urban_heat_island_lst_canopy@1",
@@ -16366,7 +16785,7 @@
     ],
     "fallback_strategy": "absence_with_reason"
    },
-   "honest_limits": "AST drops the temporal `ndmi_7d_lag - ndmi_now` term, hard-codes sqrt(10) for sqrt(temp_range), and uses an instantaneous precipitation_mm sample for the 7-day sum. The result is a stress proxy, not the documented 7-day moisture-balance score. Compose client-side via /v1/trajectory over the trailing 7 days. Disclosed 2026-05-29.",
+   "honest_limits": "AST drops the temporal `ndmi_7d_lag - ndmi_now` term, hard-codes sqrt(10) for sqrt(temp_range), and uses an instantaneous precipitation_mm sample for the 7-day sum. The result is a stress proxy, not the documented 7-day moisture-balance score. Compose client-side via /v1/trajectory over the trailing 7 days. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it sets seven days of evaporation against the rain of one hour, and has no NDMI of seven days before. The responder gives no value for this key.",
    "evaluation": {
     "op": "clamp",
     "inner": {
@@ -16447,7 +16866,8 @@
     },
     "lo": 0.0,
     "hi": 1.0
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "soil_organic_carbon_clay_probe@1",
@@ -16752,7 +17172,7 @@
     ],
     "fallback_strategy": "absence_with_reason"
    },
-   "honest_limits": "AST substitutes a fixed `0.5` constant for the formula's `ndvi_2y_ago` lookback, and the land-cover branch is a class_table on current LC only (any LC in [50,60] \u2192 1.0) with no temporal comparison. Single-cell AST cannot do the documented temporal \u0394; compose client-side via /v1/trajectory or /v1/diff. Disclosed 2026-05-29.",
+   "honest_limits": "AST substitutes a fixed `0.5` constant for the formula's `ndvi_2y_ago` lookback, and the land-cover branch is a class_table on current LC only (any LC in [50,60] \u2192 1.0) with no temporal comparison. Single-cell AST cannot do the documented temporal \u0394; compose client-side via /v1/trajectory or /v1/diff. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it compares with a fixed NDVI of 0.5 and has no earlier land cover. The formula needs both readings of two years before. The responder gives no value for this key.",
    "evaluation": {
     "op": "clamp",
     "inner": {
@@ -16850,7 +17270,8 @@
     },
     "lo": 0.0,
     "hi": 1.0
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "deforestation_alert_ndvi_drop@1",
@@ -16913,7 +17334,7 @@
    },
    "runtime_path": "/v1/hunt",
    "partial_runtime": true,
-   "honest_limits": "AST gate reduces to `ndvi_now < 0.3` instead of the documented `(ndvi_60d - ndvi_now) > 0.20 AND ndvi_now < 0.5` (single-cell AST cannot see the 60-day baseline). True alert needs /v1/trajectory; this scalar is a conservative single-cell triage. Disclosed 2026-05-29.",
+   "honest_limits": "AST gate reduces to `ndvi_now < 0.3` instead of the documented `(ndvi_60d - ndvi_now) > 0.20 AND ndvi_now < 0.5` (single-cell AST cannot see the 60-day baseline). True alert needs /v1/trajectory; this scalar is a conservative single-cell triage. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it compares with a fixed NDVI of 0.5. The formula needs the NDVI of 60 days before. The responder gives no value for this key.",
    "evaluation": {
     "op": "where",
     "cond": {
@@ -16948,7 +17369,8 @@
      "op": "const",
      "value": 0.0
     }
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "flood_recession_sar_decline@1",
@@ -17009,7 +17431,7 @@
     ],
     "fallback_strategy": "absence_with_reason"
    },
-   "honest_limits": "AST substitutes a fixed `-25 dB` constant for the documented `sigma0_event` lookback (single-cell AST cannot see the event tslot). Defensible as a generic open-water baseline; flagged so callers know it isn't event-anchored. Disclosed 2026-05-29.",
+   "honest_limits": "AST substitutes a fixed `-25 dB` constant for the documented `sigma0_event` lookback (single-cell AST cannot see the event tslot). Defensible as a generic open-water baseline; flagged so callers know it isn't event-anchored. Disclosed 2026-05-29. The evaluation tree is flagged documentation_only since 16 December 2026: it compares with a fixed -25 dB. The formula needs the radar reading at the time of the flood. The responder gives no value for this key.",
    "evaluation": {
     "op": "where",
     "cond": {
@@ -17044,7 +17466,8 @@
      "lo": 0.0,
      "hi": 1.0
     }
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "satclip_geo_signature@1",
@@ -17193,7 +17616,9 @@
      "op": "const",
      "value": 0.0
     }
-   }
+   },
+   "honest_limits": "The evaluation tree is flagged documentation_only since 16 December 2026: it uses NDVI in place of NDCI, the red-edge index that the method was fitted to. The responder gives no value for this key.",
+   "documentation_only": true
   },
   {
    "key": "memory_similarity@1",

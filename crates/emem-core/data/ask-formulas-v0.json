@@ -1,0 +1,507 @@
+{
+ "_doc": "Which formula a plain question asks for. A phrase is matched as whole words in order. The longest phrase wins; two formulas with equally long phrases give no match. proofs/Emem/Ask.lean proves this for the table below, and proofs/gen.py checks that every current executable formula is in one of the two lists.",
+ "asks": [
+  {
+   "key": "wind_chill@2",
+   "noun": "wind chill",
+   "phrases": [
+    "wind chill",
+    "windchill",
+    "wind chill factor",
+    "wind chill temperature"
+   ],
+   "unit": "°C"
+  },
+  {
+   "key": "heat_index@2",
+   "noun": "heat index",
+   "phrases": [
+    "heat index",
+    "humidex",
+    "apparent temperature",
+    "feels like temperature",
+    "real feel",
+    "how hot does it feel"
+   ],
+   "unit": "°C"
+  },
+  {
+   "key": "heat_health_risk@2",
+   "noun": "heat health risk",
+   "phrases": [
+    "heat health risk",
+    "heat stress risk",
+    "heat stroke risk",
+    "heatstroke risk",
+    "dangerously hot",
+    "too hot to work outside",
+    "heat danger"
+   ],
+   "yes_codes": [
+    3,
+    4
+   ]
+  },
+  {
+   "key": "outdoor_comfort_score@1",
+   "noun": "outdoor comfort score",
+   "phrases": [
+    "outdoor comfort",
+    "comfortable outside",
+    "pleasant outside",
+    "pleasant to be outside",
+    "nice outside"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "vapor_pressure_deficit@2",
+   "noun": "vapour pressure deficit",
+   "phrases": [
+    "vapor pressure deficit",
+    "vapour pressure deficit",
+    "vpd",
+    "air dryness",
+    "how dry is the air"
+   ],
+   "unit": "kPa"
+  },
+  {
+   "key": "wind_power_density@2",
+   "noun": "wind power density",
+   "phrases": [
+    "wind power density",
+    "wind power",
+    "wind energy density",
+    "wind energy potential",
+    "wind energy"
+   ],
+   "unit": "W/m²",
+   "caution": "It is for this hour at 10 m height. The value of a site needs a year of wind at hub height."
+  },
+  {
+   "key": "fosberg_fire_weather_index@1",
+   "noun": "Fosberg fire weather index",
+   "phrases": [
+    "fire weather index",
+    "fire weather",
+    "fosberg",
+    "ffwi"
+   ],
+   "unit": "on a scale of 0 to 100"
+  },
+  {
+   "key": "precip_intensity_class@1",
+   "noun": "rain intensity",
+   "phrases": [
+    "rain intensity",
+    "precipitation intensity",
+    "rainfall intensity",
+    "how hard is it raining",
+    "how heavy is the rain"
+   ]
+  },
+  {
+   "key": "air_stagnation_wang_angell@1",
+   "noun": "air stagnation",
+   "phrases": [
+    "air stagnation",
+    "stagnant air",
+    "air stagnant",
+    "is the air stagnant"
+   ],
+   "yes_codes": [
+    1
+   ],
+   "names": [
+    "moving or washed by rain",
+    "stagnant"
+   ]
+  },
+  {
+   "key": "aqi_class@1",
+   "noun": "US EPA air quality class for PM2.5",
+   "phrases": [
+    "aqi",
+    "air quality index",
+    "aqi class",
+    "aqi category",
+    "air quality category",
+    "air quality class"
+   ],
+   "first_code": 1
+  },
+  {
+   "key": "flood_risk@2",
+   "noun": "flood risk index",
+   "phrases": [
+    "flood risk",
+    "flooding risk",
+    "risk of flooding",
+    "risk of flood",
+    "flood prone",
+    "prone to flooding",
+    "floodprone"
+   ],
+   "unit": "on a scale of 0 to 1",
+   "caution": "A low value does not mean that the place is safe. The formula sees this one cell: its past surface water, its ground height when under 50 m, and its radar reading now. It does not see a river, a drain or the rain nearby."
+  },
+  {
+   "key": "flood_history_class@1",
+   "noun": "flood history class",
+   "phrases": [
+    "flood history",
+    "ever flooded",
+    "flooded before",
+    "flooded in the past",
+    "past floods"
+   ]
+  },
+  {
+   "key": "vegetation_class_from_ndvi@1",
+   "noun": "vegetation class",
+   "phrases": [
+    "vegetation class",
+    "vegetation density class",
+    "class of vegetation"
+   ]
+  },
+  {
+   "key": "crop_stress_score@1",
+   "noun": "crop stress score",
+   "phrases": [
+    "crop stress",
+    "plant stress",
+    "vegetation stress",
+    "crop stressed",
+    "crops stressed"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "crop_water_stress_index_proxy@1",
+   "noun": "crop water stress index",
+   "phrases": [
+    "crop water stress",
+    "cwsi",
+    "crop short of water",
+    "crops short of water",
+    "crop need water",
+    "crops need water",
+    "crop need irrigation",
+    "need irrigation"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "lai_modified_simple_ratio_s2@1",
+   "noun": "leaf area index",
+   "phrases": [
+    "leaf area index",
+    "leaf area",
+    "lai"
+   ],
+   "unit": "m² of leaf per m² of ground"
+  },
+  {
+   "key": "fapar_ndvi_myneni@1",
+   "noun": "share of sunlight that the canopy absorbs (fAPAR)",
+   "phrases": [
+    "fapar",
+    "fpar",
+    "photosynthetically active radiation absorbed",
+    "absorbed sunlight"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "canopy_chlorophyll_ndre@1",
+   "noun": "canopy chlorophyll",
+   "phrases": [
+    "canopy chlorophyll",
+    "leaf chlorophyll",
+    "crop chlorophyll",
+    "plant chlorophyll"
+   ],
+   "unit": "µg/cm²"
+  },
+  {
+   "key": "n_uptake_ndre@1",
+   "noun": "nitrogen held in the standing crop",
+   "phrases": [
+    "nitrogen uptake",
+    "n uptake",
+    "crop nitrogen",
+    "canopy nitrogen",
+    "nitrogen in the crop",
+    "nitrogen in the canopy"
+   ],
+   "unit": "kg N/ha",
+   "caution": "This is nitrogen in the standing plants, not a fertiliser rate."
+  },
+  {
+   "key": "agb_ndvi_powerlaw@2",
+   "noun": "above-ground biomass",
+   "phrases": [
+    "above ground biomass",
+    "aboveground biomass",
+    "forest biomass",
+    "biomass density"
+   ],
+   "unit": "Mg/ha",
+   "caution": "The power law was fitted to moist tropical forest. Elsewhere the value has no support."
+  },
+  {
+   "key": "water_turbidity_red_band@1",
+   "noun": "water turbidity",
+   "phrases": [
+    "turbidity",
+    "turbid",
+    "how muddy is the water",
+    "muddy water",
+    "water clarity",
+    "how clear is the water"
+   ],
+   "unit": "FNU"
+  },
+  {
+   "key": "wetland_binary_s1_s2_dem@1",
+   "noun": "wetland class",
+   "phrases": [
+    "a wetland",
+    "wetland class",
+    "wetland type",
+    "wetland here"
+   ],
+   "yes_codes": [
+    1
+   ]
+  },
+  {
+   "key": "aquaculture_pond_proxy@1",
+   "noun": "aquaculture pond likelihood",
+   "phrases": [
+    "aquaculture",
+    "a fish pond",
+    "fish ponds",
+    "a fish farm",
+    "fish farms",
+    "a shrimp farm",
+    "shrimp farms",
+    "shrimp ponds"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "solar_pv_likelihood@1",
+   "noun": "solar panel likelihood",
+   "phrases": [
+    "solar panels",
+    "a solar farm",
+    "photovoltaic panels"
+   ],
+   "unit": "on a scale of 0 to 1",
+   "caution": "Bare, bright ground can give the same signal as panels."
+  },
+  {
+   "key": "urban_density_score@1",
+   "noun": "urban density score",
+   "phrases": [
+    "urban density",
+    "building density",
+    "built up density",
+    "density of buildings"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "built_up_from_ndbi@1",
+   "noun": "built-up class",
+   "phrases": [
+    "built up class",
+    "built up area",
+    "built up land",
+    "is this built up"
+   ],
+   "yes_codes": [
+    2
+   ]
+  },
+  {
+   "key": "bare_soil_class@1",
+   "noun": "bare soil class",
+   "phrases": [
+    "bare soil",
+    "bare ground",
+    "bare land",
+    "exposed soil"
+   ],
+   "yes_codes": [
+    2
+   ]
+  },
+  {
+   "key": "population_ghsl_dasymetric@1",
+   "noun": "estimated population",
+   "phrases": [
+    "population",
+    "population density",
+    "how many people live",
+    "people living"
+   ],
+   "unit": "people in this one cell of about 10 m",
+   "caution": "It is worked out from the buildings in the cell, not from a census."
+  },
+  {
+   "key": "noise_exposure_proxy@1",
+   "noun": "traffic noise exposure",
+   "phrases": [
+    "noise exposure",
+    "traffic noise",
+    "noise level",
+    "noise levels",
+    "noise pollution",
+    "how noisy"
+   ],
+   "unit": "on a scale of 0 to 1",
+   "caution": "It is worked out from roads and buildings. It is not a sound level in decibels."
+  },
+  {
+   "key": "soil_salinity_index@1",
+   "noun": "soil salinity class",
+   "phrases": [
+    "soil salinity",
+    "salinity of the soil",
+    "salty soil",
+    "how salty is the soil",
+    "salty is the soil",
+    "saline soil",
+    "soil saline",
+    "salt affected"
+   ],
+   "yes_codes": [
+    2,
+    3
+   ],
+   "void_codes": [
+    4
+   ]
+  },
+  {
+   "key": "burn_likelihood_from_nbr@1",
+   "noun": "recent burn likelihood",
+   "phrases": [
+    "burn likelihood",
+    "burned recently",
+    "recently burned",
+    "burnt recently",
+    "recently burnt",
+    "burn scar"
+   ],
+   "unit": "on a scale of 0 to 1"
+  },
+  {
+   "key": "carbon.surface_albedo_broadband@2",
+   "noun": "surface albedo",
+   "phrases": [
+    "albedo",
+    "surface albedo",
+    "surface reflectivity",
+    "how reflective"
+   ],
+   "unit": "on a scale of 0 (black) to 1 (white)"
+  },
+  {
+   "key": "forest_carbon_loss_co2_flux@1",
+   "noun": "CO2 from forest loss after 2020",
+   "phrases": [
+    "carbon from forest loss",
+    "co2 from forest loss",
+    "carbon from deforestation",
+    "co2 from deforestation",
+    "emissions from deforestation",
+    "carbon did this forest lose",
+    "forest carbon loss"
+   ],
+   "unit": "t CO2/ha"
+  }
+ ],
+ "not_asked": [
+  {
+   "key": "water_consensus@1",
+   "reason": "The open-water question is answered from its water index by the yes or no rule."
+  },
+  {
+   "key": "water_likelihood_from_vv@1",
+   "reason": "The open-water question is answered from its water index by the yes or no rule."
+  },
+  {
+   "key": "flood_extent_sar_threshold@2",
+   "reason": "The open-water question uses the same -16 dB rule."
+  },
+  {
+   "key": "snow_likelihood_from_ndsi@1",
+   "reason": "The snow question uses the same NDSI rule."
+  },
+  {
+   "key": "enteric_ch4_dairy_tier1_ipcc2019@1",
+   "reason": "It is a factor per cow. A question about a place does not give the number of cows."
+  },
+  {
+   "key": "n2o_synthetic_fertilizer_ef1_ipcc2019@1",
+   "reason": "It is a factor per kg of nitrogen applied. A question about a place does not give the amount."
+  },
+  {
+   "key": "carbon.npp_8day@1",
+   "reason": "It is half of the GPP reading, with a world-mean share for respiration."
+  },
+  {
+   "key": "carbon.fire_emissions_co2_proxy@1",
+   "reason": "It uses one biomass density for every land cover."
+  },
+  {
+   "key": "sdg.13_2_2.ghg_proxy_burned_area@1",
+   "reason": "It uses one biomass density for every land cover."
+  },
+  {
+   "key": "carbon.surface_water_extent_anomaly@1",
+   "reason": "A question about change is answered from two dated readings."
+  },
+  {
+   "key": "sdg.6_6_1.water_extent_anomaly@2",
+   "reason": "A question about change is answered from two dated readings."
+  },
+  {
+   "key": "carbon.evi_npp_proxy@1",
+   "reason": "Its light-use efficiency is a world mean, not fitted to the land cover."
+  },
+  {
+   "key": "carbon.drought_carbon_stress@1",
+   "reason": "Its output is a carbon flux at risk, which no plain question asks for."
+  },
+  {
+   "key": "sdg.14_1_1a.coastal_eutrophication_index@1",
+   "reason": "Its weights have no source fitted to measurements."
+  },
+  {
+   "key": "residue_burn_multisensor@1",
+   "reason": "The field signals endpoint runs this rule with the baselines it needs."
+  },
+  {
+   "key": "eudr_compliance@2",
+   "reason": "The EUDR endpoints answer it for a plot outline, not for one cell."
+  },
+  {
+   "key": "water_chl_proxy_blue_green@1",
+   "reason": "It takes a natural logarithm where the published ocean-colour forms take a base-10 one, and that is not resolved."
+  },
+  {
+   "key": "methane_plume_swir_anomaly@1",
+   "reason": "It is a screen over many cells: one cell of bright sand or snow gives the same signal."
+  },
+  {
+   "key": "cross_modal_s1_s2_consistency@1",
+   "reason": "It compares two sensors with each other, not a property of the place."
+  }
+ ]
+}

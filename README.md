@@ -77,7 +77,7 @@ A node you run has no accounts and serves the open surface: the API, MCP, the ve
 
 ## Numbers
 
-120 MCP tools · 181 registered algorithms · 117 wired measurements from open sources, satellites and weather models to buildings and soil · a transparency log of 3.39 million entries co-signed by 2 independent operators · Apache-2.0, pure Rust, runs as one binary.
+120 MCP tools · 184 registered algorithms · 117 wired measurements from open sources, satellites and weather models to buildings and soil · a transparency log of 3.39 million entries co-signed by 2 independent operators · Apache-2.0, pure Rust, runs as one binary.
 
 Version 2.5.0, a minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)).
 
@@ -126,12 +126,12 @@ Made by Jaya, Avijeet and Claude.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:taqvokp5dhpsnuvvxpd3wcw4tq`, root `q6vby6vas6teomxeg64ylmdhvuzlgnlma7ra25d7wslx7bec5mda`, published under the key `k572x7go`. A single section is `emem:tree:taqvokp5dhpsnuvvxpd3wcw4tq#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:o3d762dfwuwx25557f6doa6rga`, root `76kv5inwpeiv7jhiowwwm5uncx6wr6kbt2axfbpi5jlkytajh35q`, published under the key `k572x7go`. A single section is `emem:tree:o3d762dfwuwx25557f6doa6rga#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.8.3.md" > index.md
-curl -s "https://emem.dev/v1/tree/taqvokp5dhpsnuvvxpd3wcw4tq?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.8.4.md" > index.md
+curl -s "https://emem.dev/v1/tree/o3d762dfwuwx25557f6doa6rga?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.8.3.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.8.3.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.8.4.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.8.4.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
