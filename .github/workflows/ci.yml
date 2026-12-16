@@ -434,6 +434,23 @@ jobs:
       - name: rendered page is up to date
         run: python3 scripts/render_whitepaper.py --check
 
+  proofs:
+    name: formula proofs (Lean 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: proofs
+          use-mathlib-cache: false
+      # A registry formula that changed without its proof, or a hole left in one.
+      - name: the proofs are about this registry
+        working-directory: proofs
+        run: |
+          python3 gen.py --check
+          ! grep -rnE '\b(sorry|native_decide|axiom)\b' Emem
+
   doc-lint:
     name: prose convention holds
     runs-on: ubuntu-latest

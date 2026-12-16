@@ -11,7 +11,9 @@ to verify.
 
 - `emem_ask` answers that read no single cell (a region sweep, a missing or doubtful place, a record not held, a corpus or definition question) returned `structuredContent` that did not match the tool's own output schema, so a client that validates dropped the whole answer. They now carry the declared shape, with an empty `spatial_trace`, its `stage` set to `no_single_cell_read`, and the kind of answer in `status`.
 - A formula result outside the output range its registry entry declares is refused with `outside_declared_range`. It is no longer quoted or signed. Facts signed before still verify.
-- `proofs/` states the registry's formula language in Lean 4, proves the range checker sound, and proves that 36 of the 51 executable formulas with a numeric range stay inside it. The other 15 are listed in `Registry.lean`.
+- `proofs/` states the registry's formula language in Lean 4, proves the range checker sound, and proves that 40 of the 50 executable formulas with a numeric range stay inside it. The other 10 are listed in `Registry.lean`.
+- Four corrected formulas: `wind_chill@2` (gives the air temperature above 10 °C and in still air, as `@1` says and does not do), `vapor_pressure_deficit@2` and `wind_power_density@2` (ranges that hold in real extremes), `carbon.surface_albedo_broadband@2` (clamped to 0 to 1). The `@1` entries stay. `algorithms_cid` and `topics_cid` change.
+- `urban_heat_island_lst_canopy@1` and `urban_heat_island_imhoff@1` give no value any more (`documentation_only`): each used a fixed number where its formula needs a measurement of the nearby countryside. Facts signed from them before still verify, and what they state is not a measured heat island.
 
 ### Site in front of the node: page paths, retired hosts, retired docs chapters
 

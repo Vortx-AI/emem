@@ -4202,6 +4202,179 @@
    }
   },
   {
+   "key": "wind_chill@2",
+   "kind": "combined",
+   "domain": "climate",
+   "inputs": [
+    {
+     "band": "weather.temperature_2m",
+     "role": "temp_c",
+     "unit": "degC"
+    },
+    {
+     "band": "weather.wind_speed_10m",
+     "role": "wind_mps",
+     "unit": "m/s"
+    }
+   ],
+   "formula": "let T = weather.temperature_2m; let V = weather.wind_speed_10m * 3.6; WC = if T > 10 || V < 4.8 { T } else { 13.12 + 0.6215*T - 11.37*pow(V, 0.16) + 0.3965*T*pow(V, 0.16) }",
+   "output": {
+    "kind": "scalar",
+    "unit": "degC_apparent",
+    "range": [
+     -160,
+     60
+    ],
+    "explanation": "Environment Canada / NWS wind chill index for T at or below 10 \u00b0C and V at or above 4.8 km/h. Outside that regime the index is not defined and the value is the air temperature. wind_chill@1 states this rule and does not apply it: at 25 \u00b0C it gives a number above the air temperature."
+   },
+   "when_to_use": "Cold-weather apparent temperature. Useful for outdoor-safety reports and frost-risk assessments below freezing.",
+   "primitive": "POST /v1/recall {bands:['weather.temperature_2m','weather.wind_speed_10m']}",
+   "deterministic": true,
+   "citation": "Osczevski, R. & Bluestein, M. 2005. The new wind chill equivalent temperature chart. BAMS 86(10):1453\u20131458.",
+   "evaluation": {
+    "op": "where",
+    "cond": {
+     "op": "band",
+     "band": "weather.temperature_2m"
+    },
+    "gt": 10.0,
+    "then_": {
+     "op": "band",
+     "band": "weather.temperature_2m"
+    },
+    "else_": {
+     "op": "where",
+     "cond": {
+      "op": "sub",
+      "a": {
+       "op": "const",
+       "value": 4.8
+      },
+      "b": {
+       "op": "mul",
+       "terms": [
+        {
+         "op": "band",
+         "band": "weather.wind_speed_10m"
+        },
+        {
+         "op": "const",
+         "value": 3.6
+        }
+       ]
+      }
+     },
+     "gt": 0.0,
+     "then_": {
+      "op": "band",
+      "band": "weather.temperature_2m"
+     },
+     "else_": {
+      "op": "add",
+      "terms": [
+       {
+        "op": "const",
+        "value": 13.12
+       },
+       {
+        "op": "mul",
+        "terms": [
+         {
+          "op": "const",
+          "value": 0.6215
+         },
+         {
+          "op": "band",
+          "band": "weather.temperature_2m"
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "terms": [
+         {
+          "op": "const",
+          "value": -11.37
+         },
+         {
+          "op": "pow",
+          "base": {
+           "op": "max",
+           "terms": [
+            {
+             "op": "mul",
+             "terms": [
+              {
+               "op": "band",
+               "band": "weather.wind_speed_10m"
+              },
+              {
+               "op": "const",
+               "value": 3.6
+              }
+             ]
+            },
+            {
+             "op": "const",
+             "value": 4.8
+            }
+           ]
+          },
+          "exp": {
+           "op": "const",
+           "value": 0.16
+          }
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "terms": [
+         {
+          "op": "const",
+          "value": 0.3965
+         },
+         {
+          "op": "band",
+          "band": "weather.temperature_2m"
+         },
+         {
+          "op": "pow",
+          "base": {
+           "op": "max",
+           "terms": [
+            {
+             "op": "mul",
+             "terms": [
+              {
+               "op": "band",
+               "band": "weather.wind_speed_10m"
+              },
+              {
+               "op": "const",
+               "value": 3.6
+              }
+             ]
+            },
+            {
+             "op": "const",
+             "value": 4.8
+            }
+           ]
+          },
+          "exp": {
+           "op": "const",
+           "value": 0.16
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
    "key": "fosberg_fire_weather_index@1",
    "kind": "combined",
    "domain": "fire",
@@ -5253,6 +5426,101 @@
    }
   },
   {
+   "key": "vapor_pressure_deficit@2",
+   "kind": "combined",
+   "domain": "climate",
+   "inputs": [
+    {
+     "band": "weather.temperature_2m",
+     "role": "temp_c",
+     "unit": "degC"
+    },
+    {
+     "band": "weather.relative_humidity_2m",
+     "role": "rh_pct",
+     "unit": "percent"
+    }
+   ],
+   "formula": "let T = weather.temperature_2m; let RH = clamp01(weather.relative_humidity_2m / 100); let es = 0.6108 * exp(17.27*T / (T + 237.3)); VPD_kPa = es * (1 - RH)",
+   "output": {
+    "kind": "scalar",
+    "unit": "kPa",
+    "range": [
+     0,
+     20
+    ],
+    "explanation": "Saturation vapour-pressure deficit (FAO-56 Allen et al. 1998). es follows the Tetens-Magnus form recommended by FAO; VPD = es\u00b7(1\u2212RH). VPD is the physiologically correct atmospheric drying force, drives plant water stress, evapotranspiration and fire-fuel desiccation. Typical regimes: humid tropics 0.3\u20131.0 kPa; arid summer 3\u20136 kPa; high-VPD wildfire conditions \u2265 4 kPa. The range runs to 20 kPa because dry air at 53 \u00b0C gives about 14 kPa, over the 12 kPa that @1 declares."
+   },
+   "when_to_use": "Aridity / drought-stress / wildfire fuel-dryness assessments at sub-hour resolution. For multi-month standardised drought indices (SPI, SPEI, PDSI) wire the corresponding climatology; VPD is the snapshot atmospheric driver underneath.",
+   "primitive": "POST /v1/recall {bands:['weather.temperature_2m','weather.relative_humidity_2m']}",
+   "deterministic": true,
+   "citation": "Allen, R.G., Pereira, L.S., Raes, D., Smith, M. 1998. Crop evapotranspiration, guidelines for computing crop water requirements. FAO Irrigation and Drainage Paper 56, Equation 11. Tetens, O. 1930. \u00dcber einige meteorologische Begriffe. Z. Geophys. 6:297\u2013309.",
+   "evaluation": {
+    "op": "mul",
+    "terms": [
+     {
+      "op": "const",
+      "value": 0.6108
+     },
+     {
+      "op": "exp",
+      "inner": {
+       "op": "div",
+       "a": {
+        "op": "mul",
+        "terms": [
+         {
+          "op": "const",
+          "value": 17.27
+         },
+         {
+          "op": "band",
+          "band": "weather.temperature_2m"
+         }
+        ]
+       },
+       "b": {
+        "op": "add",
+        "terms": [
+         {
+          "op": "band",
+          "band": "weather.temperature_2m"
+         },
+         {
+          "op": "const",
+          "value": 237.3
+         }
+        ]
+       }
+      }
+     },
+     {
+      "op": "sub",
+      "a": {
+       "op": "const",
+       "value": 1.0
+      },
+      "b": {
+       "op": "clamp",
+       "lo": 0.0,
+       "hi": 1.0,
+       "inner": {
+        "op": "div",
+        "a": {
+         "op": "band",
+         "band": "weather.relative_humidity_2m"
+        },
+        "b": {
+         "op": "const",
+         "value": 100.0
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
    "key": "slope_from_dem_neighborhood@1",
    "kind": "combined",
    "domain": "topography",
@@ -5963,7 +6231,9 @@
       "hi": 1.0
      }
     ]
-   }
+   },
+   "honest_limits": "The evaluation tree is a record of intended math and is flagged documentation_only since 2026-12-16: it uses a fixed 0.45 where the formula needs the NDVI of the rural ring, so the value says nothing about the local contrast. The responder gives no value for this key. Read indices.ndvi over the ring and at the cell, and apply the formula.",
+   "documentation_only": true
   },
   {
    "key": "green_space_access@1",
@@ -7784,6 +8054,116 @@
    }
   },
   {
+   "key": "wind_power_density@2",
+   "kind": "combined",
+   "domain": "energy",
+   "inputs": [
+    {
+     "band": "weather.wind_speed_10m",
+     "role": "wind_mps",
+     "unit": "m/s",
+     "explanation": "Hub-height-equivalent wind. Wind speeds at 10 m can be extrapolated to the hub height H via the wind-shear power law U(H) = U(10)\u00b7(H/10)^\u03b1, with \u03b1 \u2248 1/7 (0.143) over open terrain (Hellmann 1915). Hub-height extrapolation is the agent's responsibility; this recipe expresses density at the input height."
+    },
+    {
+     "band": "weather.air_pressure_msl",
+     "role": "p_hPa",
+     "unit": "hPa",
+     "explanation": "Mean-sea-level pressure used to compute the actual air density via the ideal-gas law. Falls back to \u03c1 = 1.225 kg/m\u00b3 if missing."
+    },
+    {
+     "band": "weather.temperature_2m",
+     "role": "temp_c",
+     "unit": "degC",
+     "explanation": "Ambient temperature for the ideal-gas correction."
+    }
+   ],
+   "formula": "let p_Pa = (weather.air_pressure_msl orelse 1013.25) * 100; let T_K = weather.temperature_2m + 273.15; let R_d = 287.058; let rho = p_Pa / (R_d * T_K); WPD = 0.5 * rho * pow(weather.wind_speed_10m, 3)",
+   "output": {
+    "kind": "scalar",
+    "unit": "W/m^2",
+    "range": [
+     0,
+     250000
+    ],
+    "explanation": "Wind power density (energy flux through a unit area perpendicular to flow) per IEC 61400-12-1 Annex G: WPD = \u00bd\u00b7\u03c1\u00b7U\u00b3. \u03c1 from ideal gas law (R_d = 287.058 J\u00b7kg\u207b\u00b9\u00b7K\u207b\u00b9). At 10 m a snapshot value; extrapolate via Hellmann power law for hub height. For long-term annual average use the same formula on a multi-year wind-distribution mean (Weibull k,A), which still reduces to \u00bd\u00b7\u03c1\u00b7E[U\u00b3]. The range runs to a 60 m/s wind in dense cold air; @1 declares 5000 W/m\u00b2, which a wind of 20 m/s passes."
+   },
+   "when_to_use": "Wind-resource siting and turbine pre-design. Real published formula valid worldwide. For Weibull-based annual energy production multiply WPD by mean wind-density utilisation and turbine power-curve area (capacity factor).",
+   "primitive": "POST /v1/recall {bands:['weather.wind_speed_10m','weather.air_pressure_msl','weather.temperature_2m']}",
+   "deterministic": true,
+   "citation": "International Electrotechnical Commission. 2017. IEC 61400-12-1:2017 Wind energy generation systems, Part 12-1: Power performance measurements of electricity producing wind turbines, Annex G. Hellmann, G. 1915. \u00dcber die Bewegung der Luft in den untersten Schichten der Atmosph\u00e4re. Meteorologische Zeitschrift.",
+   "evaluation": {
+    "op": "mul",
+    "terms": [
+     {
+      "op": "const",
+      "value": 0.5
+     },
+     {
+      "op": "div",
+      "a": {
+       "op": "mul",
+       "terms": [
+        {
+         "op": "or_else",
+         "primary": {
+          "op": "band",
+          "band": "weather.air_pressure_msl"
+         },
+         "fallback": {
+          "op": "const",
+          "value": 1013.25
+         }
+        },
+        {
+         "op": "const",
+         "value": 100.0
+        }
+       ]
+      },
+      "b": {
+       "op": "mul",
+       "terms": [
+        {
+         "op": "const",
+         "value": 287.058
+        },
+        {
+         "op": "add",
+         "terms": [
+          {
+           "op": "band",
+           "band": "weather.temperature_2m"
+          },
+          {
+           "op": "const",
+           "value": 273.15
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "op": "mul",
+      "terms": [
+       {
+        "op": "band",
+        "band": "weather.wind_speed_10m"
+       },
+       {
+        "op": "band",
+        "band": "weather.wind_speed_10m"
+       },
+       {
+        "op": "band",
+        "band": "weather.wind_speed_10m"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "key": "hydro_theoretical_power@1",
    "kind": "combined",
    "domain": "energy",
@@ -8285,6 +8665,68 @@
      "s2.B12": 0.072
     },
     "bias": -0.0018
+   }
+  },
+  {
+   "key": "carbon.surface_albedo_broadband@2",
+   "kind": "combined",
+   "domain": "carbon",
+   "inputs": [
+    {
+     "band": "s2.B02",
+     "role": "blue",
+     "unit": "reflectance"
+    },
+    {
+     "band": "s2.B04",
+     "role": "red",
+     "unit": "reflectance"
+    },
+    {
+     "band": "s2.B08",
+     "role": "nir",
+     "unit": "reflectance"
+    },
+    {
+     "band": "s2.B11",
+     "role": "swir1",
+     "unit": "reflectance"
+    },
+    {
+     "band": "s2.B12",
+     "role": "swir2",
+     "unit": "reflectance"
+    }
+   ],
+   "formula": "albedo = clamp01(0.356*B02 + 0.130*B04 + 0.373*B08 + 0.085*B11 + 0.072*B12 - 0.0018)",
+   "output": {
+    "kind": "scalar",
+    "unit": "broadband_albedo",
+    "range": [
+     0,
+     1
+    ],
+    "explanation": "Bonafoni & Sekertekin 2020 / Liang 2003 narrow-to-broadband shortwave albedo (0.3\u20133.0 \u00b5m) from Sentinel-2 surface reflectance. Used downstream for surface energy balance and radiative-forcing accounting. Clamped to 0 to 1: the published weights sum to 1.016 less 0.0018, and Sentinel-2 surface reflectance can pass 1 over snow and glint or fall below 0 over dark water."
+   },
+   "when_to_use": "Per-cell shortwave albedo for radiative-forcing / cool-roofs / snow-cover-loss MRV. Pair with `carbon.albedo_radiative_forcing@1` for the W/m\u00b2 answer.",
+   "primitive": "POST /v1/recall {bands:['s2.B02','s2.B04','s2.B08','s2.B11','s2.B12']}",
+   "deterministic": true,
+   "citation": "Liang, S. 2003. Quantitative Remote Sensing of Land Surfaces. Wiley. Bonafoni, S. & Sekertekin, A. 2020. Albedo Retrieval From Sentinel-2 by New Narrow-to-Broadband Conversion Coefficients. IEEE GRSL 17(9):1618\u20131622.",
+   "evaluation": {
+    "op": "clamp",
+    "lo": 0.0,
+    "hi": 1.0,
+    "inner": {
+     "op": "linear",
+     "weights": {
+      "s2.B02": 0.356,
+      "s2.B04": 0.13,
+      "s2.B08": 0.373,
+      "s2.B11": 0.085,
+      "s2.B12": 0.072
+     },
+     "bias": -0.0018
+    }
    }
   },
   {
@@ -15817,7 +16259,7 @@
    },
    "runtime_path": "/v1/hunt",
    "partial_runtime": true,
-   "honest_limits": "AST replaces the formula's vegetated-neighbor focal-mean reference (ndvi > 0.55 cells in the K3 ring) with a fixed 285 K baseline. The fixed reference systematically biases UHI estimates outside temperate climates. Compose client-side via /v1/recall_many over the ring when ring-aware composition lands. Disclosed 2026-05-29.",
+   "honest_limits": "AST replaces the formula's vegetated-neighbor focal-mean reference (ndvi > 0.55 cells in the K3 ring) with a fixed 285 K baseline. The fixed reference systematically biases UHI estimates outside temperate climates. Compose client-side via /v1/recall_many over the ring when ring-aware composition lands. Disclosed 2026-05-29. The evaluation tree is a record of intended math and is flagged documentation_only since 2026-12-16: it subtracts a fixed 285 K where the formula needs the mean temperature of vegetated neighbours, so any built cell above 291 K read as a severe heat island. The responder gives no value for this key. Read modis.lst_day_8day at the built cell and at vegetated cells nearby (NDVI above 0.55) and subtract.",
    "evaluation": {
     "op": "where",
     "cond": {
@@ -15859,7 +16301,8 @@
      "op": "const",
      "value": 0.0
     }
-   }
+   },
+   "documentation_only": true
   },
   {
    "key": "water_stress_7d_ndmi_et0@1",

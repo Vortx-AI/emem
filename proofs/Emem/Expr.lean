@@ -39,6 +39,7 @@ structure Interp where
 structure Interp.Good (I : Interp) : Prop where
   sigmoid : ∀ x y, I.fn .sigmoid x = some y → 0 ≤ y ∧ y ≤ 1
   tanh : ∀ x y, I.fn .tanh x = some y → -1 ≤ y ∧ y ≤ 1
+  tanhNonneg : ∀ x y, 0 ≤ x → I.fn .tanh x = some y → 0 ≤ y
 
 abbrev Env := String → Option Rat
 
@@ -132,7 +133,9 @@ def ieval (box : Box) : Expr → Option Iv
       | none => do return (← ieval box t).hull (← ieval box e)
   | .orElse p f => do return (← ieval box p).hull (← ieval box f)
   | .fn .sigmoid _ => some ⟨0, 1⟩
-  | .fn .tanh _ => some ⟨-1, 1⟩
+  | .fn .tanh e => match ieval box e with
+      | some i => if 0 ≤ i.lo then some ⟨0, 1⟩ else some ⟨-1, 1⟩
+      | none => some ⟨-1, 1⟩
   | .fn _ _ => none
   | .pow _ _ => none
 
@@ -279,10 +282,20 @@ theorem ieval_sound (I : Interp) (good : I.Good) (env : Env) (box : Box)
   | fn f e ih =>
     intro v i hv hi
     simp [eval, Option.bind_eq_some_iff] at hv
-    obtain ⟨x, _, hv⟩ := hv
-    cases f <;> simp [ieval] at hi
-    · subst hi; exact good.sigmoid x v hv
-    · subst hi; exact good.tanh x v hv
+    obtain ⟨x, hx, hv⟩ := hv
+    cases f with
+    | sigmoid => simp [ieval] at hi; subst hi; exact good.sigmoid x v hv
+    | tanh =>
+      have t := good.tanh x v hv
+      simp only [ieval] at hi
+      split at hi
+      · rename_i j hj
+        split at hi
+        · simp at hi; subst hi
+          exact ⟨good.tanhNonneg x v (by have := (ih x j hx hj).1; grind) hv, t.2⟩
+        · simp at hi; subst hi; exact t
+      · simp at hi; subst hi; exact t
+    | _ => simp [ieval] at hi
   | pow b e _ _ => intro v i _ hi; simp [ieval] at hi
 
 /-- `true` only when the formula is proved to stay in `[lo, hi]` over the box. -/

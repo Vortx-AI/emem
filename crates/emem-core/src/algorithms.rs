@@ -1460,6 +1460,51 @@ mod tests {
         expr.evaluate(samples)
     }
 
+    /// Every step of a coarse grid over the physical limits of the weather
+    /// inputs. Lean proves two of these four; exp and x^0.16 have no bound
+    /// there, so this is the check on the other two.
+    #[test]
+    fn corrected_weather_formulas_stay_in_their_declared_range() {
+        let steps = |lo: f64, hi: f64| (0..=24).map(move |i| lo + (hi - lo) * f64::from(i) / 24.0);
+        for t in steps(-90.0, 60.0) {
+            for rh_or_wind in 0..=24 {
+                let x = f64::from(rh_or_wind) / 24.0;
+                let s: std::collections::HashMap<String, f64> = [
+                    ("weather.temperature_2m", t),
+                    ("weather.relative_humidity_2m", 1.0 + 101.0 * x),
+                    ("weather.wind_speed_10m", 60.0 * x),
+                    ("weather.air_pressure_msl", 870.0 + 215.0 * (1.0 - x)),
+                ]
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v))
+                .collect();
+                for key in [
+                    "wind_chill@2",
+                    "vapor_pressure_deficit@2",
+                    "wind_power_density@2",
+                ] {
+                    let v = DEFAULT.evaluate(key, &s);
+                    assert!(matches!(v, Ok(Some(_))), "{key} at {s:?}: {v:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn wind_chill_2_is_the_air_temperature_where_the_index_is_not_defined() {
+        let at = |t: f64, w: f64| {
+            let s = [("weather.temperature_2m", t), ("weather.wind_speed_10m", w)]
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v))
+                .collect();
+            DEFAULT.evaluate("wind_chill@2", &s).unwrap().unwrap()
+        };
+        assert_eq!(at(25.0, 6.0), 25.0);
+        assert_eq!(at(-5.0, 1.0), -5.0);
+        // The published chart: -10 °C in a 30 km/h wind feels like -20.
+        assert!((at(-10.0, 30.0 / 3.6) + 19.5).abs() < 0.6);
+    }
+
     #[test]
     fn wind_chill_is_refused_on_a_warm_day() {
         let mut s = std::collections::HashMap::new();
@@ -2857,7 +2902,6 @@ mod tests {
             "outdoor_comfort_score@1",
             "wind_power_density@1",
             "crop_water_stress_index_proxy@1",
-            "urban_heat_island_imhoff@1",
             "soil_salinity_index@1",
             "sdg.15_4_2.mountain_green_cover_index@1",
             "carbon.fire_emissions_co2_proxy@1",
@@ -2869,7 +2913,6 @@ mod tests {
             "sdg.11_6_2.annual_pm25_mean@1",
             "sdg.14_1_1a.coastal_eutrophication_index@1",
             "population_ghsl_dasymetric@1",
-            "urban_heat_island_lst_canopy@1",
             "residue_burn_multisensor@1",
         ] {
             let v = formula_value(key, &s)
@@ -2889,6 +2932,8 @@ mod tests {
             "carbon.urban_canopy_cooling_potential@1",
             "gdd_phenology@1",
             "route_heat_exposure@1",
+            "urban_heat_island_imhoff@1",
+            "urban_heat_island_lst_canopy@1",
             "weather_summary@1",
             "carbon.deforestation_alert_proxy@1",
         ] {
@@ -3161,10 +3206,11 @@ mod tests {
         let mut s = std::collections::HashMap::new();
         s.insert("indices.ndvi".to_string(), 0.20);
         s.insert("indices.ndbi".to_string(), 0.20);
-        let v = DEFAULT
-            .evaluate("urban_heat_island_imhoff@1", &s)
-            .unwrap()
-            .unwrap();
+        // Documentation only: the dispatcher gives no number, and the recorded
+        // tree still computes what its formula text says.
+        let imhoff = DEFAULT.lookup("urban_heat_island_imhoff@1").unwrap();
+        assert_eq!(DEFAULT.evaluate(&imhoff.key, &s), Ok(None));
+        let v = imhoff.evaluation.as_ref().unwrap().evaluate(&s).unwrap();
         let dndvi = (0.45_f64 - 0.20).clamp(0.0, 1.0);
         let isa = ((0.20_f64 + 0.10) / 0.40).clamp(0.0, 1.0);
         let expected = 41.0 * dndvi * isa;

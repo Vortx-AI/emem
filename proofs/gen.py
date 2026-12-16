@@ -46,7 +46,8 @@ def lean(n):
         return fold("add", [f"(.const {rat(n.get('bias', 0))})"] + w, 0)
     if o == "clamp": return f"(.clamp {f('inner')} {rat(n['lo'])} {rat(n['hi'])})"
     if o == "where": return f"(.ite {f('cond')} {rat(n['gt'])} {f('then_')} {f('else_')})"
-    if o == "abs": return f"(.max {f('inner')} (.sub {zero} {f('inner')}))"
+    # |x| = max(x, -x, 0): the 0 changes no value and lets the checker see that it is not negative
+    if o == "abs": return f"(.max (.max {f('inner')} (.sub {zero} {f('inner')})) {zero})"
     if o == "relu": return f"(.max {f('inner')} {zero})"
     if o in ("sigmoid", "tanh", "exp", "sqrt", "log"): return f"(.fn .{o} {f('inner')})"
     if o == "pow": return f"(.pow {f('base')} {f('exp')})"
@@ -84,7 +85,7 @@ def numeric(r):
 def build(proved):
     algs = json.loads(REG.read_text(), parse_float=str)["algorithms"]
     box = json.loads(BOX.read_text(), parse_float=str)
-    execs = [a for a in algs if a.get("evaluation")]
+    execs = [a for a in algs if a.get("evaluation") and not a.get("documentation_only")]
     used = set()
     for a in execs: bands(a["evaluation"], used)
     missing = sorted(used - set(box["bands"]))
@@ -114,6 +115,7 @@ def build(proved):
 if __name__ == "__main__":
     out = HERE / "Emem/Registry.lean"
     probe = HERE / ".lake/Probe.lean"
+    probe.parent.mkdir(exist_ok=True)
     probe.write_text(build(None)[0])
     r = subprocess.run(["lake", "env", "lean", str(probe)], cwd=HERE, capture_output=True, text=True)
     res = dict(re.findall(r"^R (\S+) (true|false)$", r.stdout, re.M))
