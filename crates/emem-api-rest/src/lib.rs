@@ -75598,7 +75598,7 @@ async fn hunter_response(
     );
 
     let answer = sweep_answer(
-        &q,
+        q,
         event_label,
         place_label
             .split([',', '('])
