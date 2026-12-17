@@ -6,3 +6,4 @@ import Emem.Suit
 import Emem.CropTable
 import Emem.Measure
 import Emem.MeasureTable
+import Emem.Fuse
