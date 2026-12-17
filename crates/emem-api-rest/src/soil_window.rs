@@ -88,9 +88,9 @@ fn decode(b: &[u8]) -> Option<Window> {
         return None;
     }
     let mut data = Vec::with_capacity(width * height);
-    for row in raw.chunks_exact(TILE * 2).take(height) {
+    for row in raw.as_chunks::<{ TILE * 2 }>().0.iter().take(height) {
         let mut v = 0i16;
-        for px in row.chunks_exact(2).take(width) {
+        for px in row.as_chunks::<2>().0.iter().take(width) {
             v = v.wrapping_add(i16::from_le_bytes([px[0], px[1]]));
             data.push(v);
         }
@@ -197,7 +197,7 @@ pub(crate) async fn point(property: &str, lat: f64, lng: f64) -> Result<JsonValu
     let v = futures_util::future::try_join_all(reads).await?;
     let depths: Vec<JsonValue> = DEPTHS
         .iter()
-        .zip(v.chunks_exact(3))
+        .zip(v.as_chunks::<3>().0)
         .map(|(label, v)| json!({"label": label, "values": {"mean": v[0], "Q0.05": v[1], "Q0.95": v[2]}}))
         .collect();
     Ok(json!({"properties": {"layers": [{
