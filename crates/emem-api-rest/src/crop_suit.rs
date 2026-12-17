@@ -439,6 +439,11 @@ pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
     })
 }
 
+fn brief(t: &Typical) -> JsonValue {
+    let j = &t.judged;
+    json!({"crop": j.crop.name(), "verdict": j.verdict, "score": j.score, "year": t.year.year})
+}
+
 fn detail(t: &Typical) -> JsonValue {
     let j = &t.judged;
     json!({
@@ -713,10 +718,13 @@ fn which(ph: Option<f64>, missing: &[String], inp: &Inputs) -> (&'static str, St
             _ => "an unknown number of".into(),
         }
     );
+    // The crops the sentence names carry their whole working; the rest carry
+    // their score, so a list of every crop fits an agent's reply budget.
     let shown: Vec<JsonValue> = all
         .iter()
         .filter(|t| t.judged.verdict != Verdict::No)
-        .map(detail)
+        .enumerate()
+        .map(|(i, t)| if i < SHOWN { detail(t) } else { brief(t) })
         .collect();
     ("listed", sentence, json!(shown))
 }
