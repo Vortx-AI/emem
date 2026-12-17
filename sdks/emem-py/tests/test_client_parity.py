@@ -147,6 +147,7 @@ WIRE_PARITY_CASES: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = [
     # Physics
     ("heat_solve", ("c",), {}),
     ("wave_solve", ("c", 2.0, 8.0), {}),
+    ("ndvi_forecast", ("c",), {}),
     ("jepa_predict", ("c",), {}),
     # Boring lat/lng GET shortcuts
     ("ndvi", (), {"place": "Bengaluru"}),

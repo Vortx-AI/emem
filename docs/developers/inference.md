@@ -9,10 +9,10 @@ GPU and no model server.
 |---|---|---|
 | `POST /v1/heat_solve` | 2D explicit heat equation (FTCS) | `modis.lst_day_8day` |
 | `POST /v1/wave_solve` | 1D explicit shallow-water wave equation | `gmrt.topobathy_mean` |
-| `POST /v1/jepa_predict` | closed-form NDVI AR(2) seasonal predictor | `indices.ndvi` |
+| `POST /v1/ndvi_forecast` | closed-form NDVI AR(2) seasonal predictor | `indices.ndvi` |
 
 The MCP tools are `emem_heat_solve`, `emem_wave_solve` and
-`emem_jepa_predict`. The code is in `crates/emem-api-rest/src/physics.rs`.
+`emem_ndvi_forecast`. The code is in `crates/emem-api-rest/src/physics.rs`.
 
 Earlier versions also ran Clay v1.5, Prithvi-EO-2.0, Galileo and a
 JEPA-v2 dynamics head on a GPU sidecar. emem no longer runs these models. Facts
@@ -185,7 +185,7 @@ profile had 44 cells, not 64. The offshore end cell had 0 m depth, and 32 % of t
 try another coast, take a cell from `/v1/locate`, then read `profile_cells_offshore_to_coast` and `depth_profile_m`
 in the answer.
 
-## `/v1/jepa_predict`: closed-form NDVI AR(2)
+## `/v1/ndvi_forecast`: closed-form NDVI AR(2)
 
 | field or setting | value |
 |---|---|
@@ -225,7 +225,7 @@ Example, run on emem.dev on 7 November 2026 (HTTP 200,
 `forecast_value` 0.018):
 
 ```sh
-curl -s https://emem.dev/v1/jepa_predict \
+curl -s https://emem.dev/v1/ndvi_forecast \
   -H 'content-type: application/json' \
   -d '{"cell":"Mount Fuji"}'
 ```

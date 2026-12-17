@@ -148,8 +148,8 @@ A value out of its range gives HTTP 400 with `code: invalid_argument` and
 `details.error: invalid_field`. The details also have `field`, `allowed`
 and `got`. For `lat` and `lng` routes such as `/v1/at`, `allowed` has one
 `{min, max}` for each coordinate, and `got` holds both values.
-`/v1/heat_solve`, `/v1/wave_solve` and `/v1/jepa_predict` send this body
-for their numeric fields, with one `min` and `max`. `/v1/jepa_predict`
+`/v1/heat_solve`, `/v1/wave_solve` and `/v1/ndvi_forecast` send this body
+for their numeric fields, with one `min` and `max`. `/v1/ndvi_forecast`
 also sends it for `band`, with an `enum`.
 
 ```sh

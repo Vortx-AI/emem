@@ -762,7 +762,7 @@ input::placeholder{color:var(--mute,#7a7363)}
     <dl>
       <dt>heat_solve</dt><dd>2-D explicit FD, CFL-stable</dd>
       <dt>wave_solve</dt><dd>1-D shallow water</dd>
-      <dt>jepa_predict</dt><dd>NDVI AR(2), fixed coefficients</dd>
+      <dt>ndvi_forecast</dt><dd>NDVI AR(2), fixed coefficients</dd>
     </dl>
   </aside>
 
@@ -778,7 +778,7 @@ input::placeholder{color:var(--mute,#7a7363)}
       <tbody>
         <tr><td class="method post">POST</td><td class="path">/v1/heat_solve</td><td>emem_heat_solve</td><td class="desc">heat equation on a 3&times;3 stencil of MODIS 8-day LST, N hours ahead, CFL-stable timestep</td></tr>
         <tr><td class="method post">POST</td><td class="path">/v1/wave_solve</td><td>emem_wave_solve</td><td class="desc">1-D shallow-water wave equation, c&sup2; = g&middot;h, along a GMRT bathymetry profile; refuses a land-locked profile</td></tr>
-        <tr><td class="method post">POST</td><td class="path">/v1/jepa_predict</td><td>emem_jepa_predict</td><td class="desc">next-month NDVI from up to 24 past months; closed-form AR(2) with fixed &alpha;=0.6, &beta;=0.3, &gamma;=0.1</td></tr>
+        <tr><td class="method post">POST</td><td class="path">/v1/ndvi_forecast</td><td>emem_ndvi_forecast</td><td class="desc">next-month NDVI from up to 24 past months; closed-form AR(2) with fixed &alpha;=0.6, &beta;=0.3, &gamma;=0.1</td></tr>
       </tbody>
     </table>
     </div>
@@ -1021,7 +1021,7 @@ input::placeholder{color:var(--mute,#7a7363)}
   ];
   /* what is left: reads, sorted into families; "other" is what no rule names */
   var R = [
-    ['world readings', /^(\/v1\/|emem_)(ndvi|air|lst|soil|water|forest|weather|at|elevation|terrain|spi|burn_severity|rice_ch4|deforestation_alert|sar_forest_disturbance|eudr_dds|change_attribution|field_boundaries|building_footprints|trajectory|compare\w*|find_similar|region_\w+|neighborhood_consistency|query_region|hunt|state|state_multi|embedding_\w+|tessera_field|jepa_predict|heat_solve|wave_solve|temporal_route)$/],
+    ['world readings', /^(\/v1\/|emem_)(ndvi|air|lst|soil|water|forest|weather|at|elevation|terrain|spi|burn_severity|rice_ch4|deforestation_alert|sar_forest_disturbance|eudr_dds|change_attribution|field_boundaries|building_footprints|trajectory|compare\w*|find_similar|region_\w+|neighborhood_consistency|query_region|hunt|state|state_multi|embedding_\w+|tessera_field|ndvi_forecast|heat_solve|wave_solve|temporal_route)$/],
     ['places and cells', /^(\/v1\/(locate|cells\/.*|cells_in_bbox|grid_info)|emem_(locate|cell_\w+|cells_in_bbox|grid_info))$/],
     ['catalogue', /^(\/v1\/|emem_)(bands|materializers|sources|functions|algorithms(\/\{key\})?|algorithm_cids|explain_algorithm|schema|schemas(\/.*)?|topics|manifests|capabilities|data_availability|coverage\w*|coverage_map\.svg|tools|limits|errors|deprecations|intents|models|quickstart|discover|demos|worlds|substrates|trace_encodings|device_platforms|devices|fleet|agents|contributors(\/.*)?|agent_\w+|corpus_state_stats|vector_index\/stats|memory_search\/stats|scoreboard|benchmark(\/grade)?|reviews(\/.*)?|enlist|harness\/protocol|arcade\/protocol|plane\/conformance|channel\/geo|health|verifier)$/],
     ['liveness', /^\/(health|live)$/]

@@ -568,7 +568,7 @@ the process:
 - `/v1/wave_solve`: CTCS 1D shallow-water solver along a seaward
   profile. It rejects a land-locked cell and returns the profile and a
   suggestion.
-- `/v1/jepa_predict`: closed-form NDVI AR(2) with fixed coefficients.
+- `/v1/ndvi_forecast`: closed-form NDVI AR(2) with fixed coefficients.
 
 [inference.md](inference.md) gives the details.
 

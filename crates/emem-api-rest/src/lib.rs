@@ -1526,7 +1526,9 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/v1/heat_solve", post(physics::post_heat_solve))
         .route("/v1/wave_solve", post(physics::post_wave_solve))
-        .route("/v1/jepa_predict", post(physics::post_jepa_predict))
+        .route("/v1/ndvi_forecast", post(physics::post_ndvi_forecast))
+        // Deprecated alias, kept for callers of the old name; unlisted.
+        .route("/v1/jepa_predict", post(physics::post_ndvi_forecast))
         .route("/v1/schema", get(get_schema))
         .route("/v1/schemas/eudr_dds.json", get(get_eudr_dds_schema))
         .route("/v1/verify", post(post_verify))
@@ -8883,7 +8885,7 @@ const DEPRECATED_MCP_TOOL_NAMES: [(&str, &str, Option<&str>); 8] = [
 /// ClaudeBot polls this; returning a typed stable list (instead of
 /// 404) tells a crawler the surface exists.
 async fn serve_deprecations() -> Json<JsonValue> {
-    let deprecated: Vec<JsonValue> = DEPRECATED_MCP_TOOL_NAMES
+    let mut deprecated: Vec<JsonValue> = DEPRECATED_MCP_TOOL_NAMES
         .iter()
         .map(|(old, new, announced)| {
             json!({
@@ -8895,6 +8897,13 @@ async fn serve_deprecations() -> Json<JsonValue> {
             })
         })
         .collect();
+    deprecated.push(json!({
+        "surface": "rest_and_mcp",
+        "path": "POST /v1/jepa_predict; tools/call name=emem_jepa_predict",
+        "replacement": "POST /v1/ndvi_forecast; tools/call name=emem_ndvi_forecast",
+        "announced_in": "2026-12-17",
+        "removed_in": null,
+    }));
     Json(json!({
         "schema":     "emem.deprecations.v1",
         "deprecated": deprecated,
@@ -12383,6 +12392,20 @@ fn pagination_envelope(
 /// the GPU sidecar that was retired.
 const RETIRED_RUNTIME_PATHS: &[&str] = &["/v1/jepa_predict_v2", "/v1/triple_consensus"];
 
+/// Routes served under a new name. The registry keeps the old one, because
+/// `algorithms_cid` hashes it; the old route still answers, and every listing
+/// shows the new one.
+const RENAMED_RUNTIME_PATHS: &[(&str, &str)] = &[("/v1/jepa_predict", "/v1/ndvi_forecast")];
+
+fn served_runtime_path(p: Option<&str>) -> Option<&str> {
+    p.map(|p| {
+        RENAMED_RUNTIME_PATHS
+            .iter()
+            .find(|(old, _)| *old == p)
+            .map_or(p, |(_, new)| *new)
+    })
+}
+
 /// Recipes whose formula needs reference vectors that no file on this
 /// responder holds: they score a cell against named crop prototypes or
 /// archetype centroids, and none ship with it.
@@ -12596,7 +12619,7 @@ fn project_algorithm_entry(a: &emem_core::algorithms::Algorithm, summary: bool) 
         "documentation_only": a.documentation_only,
         "runtime_evaluable":  (a.evaluation.is_some() || a.runtime_path.is_some()) && !a.documentation_only
             && algorithm_here(a, is_retired)["status"] != "cannot_run",
-        "runtime_path":       a.runtime_path,
+        "runtime_path":       served_runtime_path(a.runtime_path.as_deref()),
         "partial_runtime":    a.partial_runtime,
         "summary":       true,
     });
@@ -12640,7 +12663,7 @@ fn project_algorithm_for_question(
             "fetch_url":        format!("/v1/algorithms/{}", a.key),
             "documentation_only": a.documentation_only,
             "runtime_evaluable":  (a.evaluation.is_some() || a.runtime_path.is_some()) && !a.documentation_only,
-            "runtime_path":       a.runtime_path,
+            "runtime_path":       served_runtime_path(a.runtime_path.as_deref()),
             "partial_runtime":    a.partial_runtime,
             "here":               algorithm_here(a, is_retired),
         })
@@ -13221,7 +13244,7 @@ async fn agent_card(State(s): State<AppState>) -> Json<JsonValue> {
         // saying "I don't know".
         "anti_trigger_phrases": [
             { "pattern": "is it raining right now in <place>",      "reason": "real-time / sub-daily weather is out of scope; use met.no, NOAA, or Open-Meteo directly." },
-            { "pattern": "what's the forecast for <place> in 6 months", "reason": "there is no forecast horizon to ask for: jepa_predict forecasts NDVI one month ahead and nothing further." },
+            { "pattern": "what's the forecast for <place> in 6 months", "reason": "there is no forecast horizon to ask for: ndvi_forecast forecasts NDVI one month ahead and nothing further." },
             { "pattern": "show me the sub-metre building footprint",  "reason": "imagery resolution is 10 m native (Sentinel-2 / Landsat). Sub-metre commercial imagery (Planet Pelican, Maxar) needs a different connector." },
             { "pattern": "what's the price of land at <place>",       "reason": "market / economic data is out of scope. emem signs Earth observation facts, not commercial valuations." },
             { "pattern": "live air quality reading at <place>",        "reason": "real-time air quality is out of scope; cams.* bands carry global model output, not sensor-grade now-casts. For PurpleAir / OpenAQ ground truth, call those services directly." },
@@ -30811,7 +30834,7 @@ async fn a2a_reason_compose(
         "emem_elevation",
         "emem_heat_solve",
         "emem_wave_solve",
-        "emem_jepa_predict",
+        "emem_ndvi_forecast",
         "emem_at",
         "emem_ndvi",
         "emem_air",
@@ -35565,6 +35588,11 @@ fn explain_duplicate_field(name: &str, msg: &str, conflicts: &[AliasConflict]) -
 /// not exist.
 fn mcp_canonical_tool_name(name: &str) -> String {
     let dotted = name.replace('.', "_");
+    // The predictor is an AR(2) recipe, not a JEPA model; the old name
+    // stays callable for clients that learned it, but is never listed.
+    if matches!(dotted.as_str(), "emem_jepa_predict" | "jepa_predict") {
+        return "emem_ndvi_forecast".to_string();
+    }
     if emem_mcp::lookup(&dotted).is_none() {
         let prefixed = format!("emem_{dotted}");
         if emem_mcp::lookup(&prefixed).is_some() {
@@ -37056,10 +37084,10 @@ async fn mcp_tool_call_inner(
                 serde_json::from_value(args).map_err(|e| (-32602, e.to_string()))?;
             physics::wave_solve(req, s).await.map_err(mcp_err)
         }
-        "emem_jepa_predict" => {
-            let req: physics::JepaPredictReq =
+        "emem_ndvi_forecast" => {
+            let req: physics::NdviForecastReq =
                 serde_json::from_value(args).map_err(|e| (-32602, e.to_string()))?;
-            physics::jepa_predict(req, s).await.map_err(mcp_err)
+            physics::ndvi_forecast(req, s).await.map_err(mcp_err)
         }
         // An unknown tool name is a PROTOCOL error. The spec lists it first
         // under "Protocol Errors" and prints it as `-32602`, and the wrapper
@@ -37412,7 +37440,7 @@ fn openapi_spec() -> JsonValue {
             "/v1/backfill":          {"post":{"summary":"materialize history in a window The preparer form: pass cells (up to 64) instead of cell to warm an area across the window under the partial-results contract (budget_ms, typed pending[], converged); the densification warmer loops exactly this on a schedule when the operator declares warm_priority.json and EMEM_WARM_INTERVAL_SECS.","operationId":"emem_backfill","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/BackfillReq"}}}},"responses":{"200":json_ok}}},
             "/v1/heat_solve":        {"post":{"summary":"2-D explicit-FD heat-equation solver (forecast LST N hours ahead from a 3×3 cell stencil)","operationId":"emem_heat_solve","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/HeatSolveReq"}}}},"responses":{"200":json_ok}}},
             "/v1/wave_solve":        {"post":{"summary":"1-D explicit-FD shallow-water wave-equation solver (propagate offshore swell to the coast along a bathymetric profile)","operationId":"emem_wave_solve","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WaveSolveReq"}}}},"responses":{"200":json_ok}}},
-            "/v1/jepa_predict":      {"post":{"summary":"closed-form AR(2) seasonal NDVI predictor (fixed coefficients, not a learned model)","operationId":"emem_jepa_predict","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/JepaPredictReq"}}}},"responses":{"200":json_ok}}},
+            "/v1/ndvi_forecast":      {"post":{"summary":"closed-form AR(2) seasonal NDVI predictor (fixed coefficients, not a learned model)","operationId":"emem_ndvi_forecast","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NdviForecastReq"}}}},"responses":{"200":json_ok}}},
             // Runtime algorithm endpoints: make five documentation-only
             // registry algorithms actually computable. Each signs its
             // result and returns an honest `inconclusive` verdict (no
@@ -37704,7 +37732,7 @@ fn openapi_spec() -> JsonValue {
                 "BackfillReq":     {"type":"object","required":["cell","band"],"properties":{"cell":{"type":"string","description":"cell64 string (or place name; resolved through the same geocoder as /v1/locate)"},"band":{"type":"string","description":"band key to backfill, e.g. 'open_meteo.t2m'"},"start_unix":{"type":"integer","description":"Unix epoch seconds (UTC) for window start. Default: 30 days ago for fast bands, 365 days ago for slow."},"end_unix":{"type":"integer","description":"Unix epoch seconds (UTC) for window end. Default: now."},"max_facts":{"type":"integer","minimum":1,"maximum":1024,"default":16,"description":"Cap on facts materialized in one call. Default 16, fits inside a 60s tool-call window for any LLM host. Raise for explicit wide backfills (cap 1024)."},"refresh":{"type":"boolean","default":false,"description":"Force re-materialization even where a fact already exists, superseding it (the old fact stays resolvable by cid and as_of_signed_at). Use to pick up a materializer change on already-warmed cells, e.g. re-running foundation-model embedding enrichment after the per-pixel-SCL chip selection landed."}}},
                 "HeatSolveReq":    {"type":"object","required":["cell"],"properties":{"cell":{"type":"string","description":"cell64 string. The solver evaluates LST evolution at this cell's centre."},"hours_ahead":{"type":"number","default":6,"description":"Forecast horizon in hours. Capped at 168 (one week)."},"diffusivity_m2_per_s":{"type":"number","default":1.0e-6,"description":"Thermal diffusivity α (m²/s). Default 1e-6 matches urban surfaces (Oke 2017 §2.3 Table 2.4); use ~5e-7 for vegetation, ~1.4e-7 for water."}}},
                 "WaveSolveReq":    {"type":"object","required":["coastal_cell","offshore_height_m","period_s"],"properties":{"coastal_cell":{"type":"string","description":"cell64 of the coastal destination."},"offshore_height_m":{"type":"number","minimum":0,"maximum":30,"description":"Offshore significant wave height H_s (m)."},"period_s":{"type":"number","minimum":2,"maximum":30,"description":"Wave period (s); 6–18 s is the typical wind-wave + swell envelope."},"n_offshore_cells":{"type":"integer","minimum":1,"maximum":64,"default":8,"description":"Number of seaward cells to sample for the bathymetric profile."}}},
-                "JepaPredictReq":  {"type":"object","required":["cell"],"properties":{"cell":{"type":"string","description":"cell64 to forecast at."},"band":{"type":"string","default":"indices.ndvi","description":"Band to forecast. v1 supports 'indices.ndvi' only."},"lookback_months":{"type":"integer","minimum":1,"maximum":24,"default":6,"description":"How many past months of history to read."},"forecast_horizon_months":{"type":"integer","minimum":1,"maximum":1,"default":1,"description":"Horizon in months ahead. Only 1 is supported."}}},
+                "NdviForecastReq":  {"type":"object","required":["cell"],"properties":{"cell":{"type":"string","description":"cell64 to forecast at."},"band":{"type":"string","default":"indices.ndvi","description":"Band to forecast. v1 supports 'indices.ndvi' only."},"lookback_months":{"type":"integer","minimum":1,"maximum":24,"default":6,"description":"How many past months of history to read."},"forecast_horizon_months":{"type":"integer","minimum":1,"maximum":1,"default":1,"description":"Horizon in months ahead. Only 1 is supported."}}},
                 "ElevationPostReq":{"type":"object","description":"Body for POST /v1/elevation. Supply `place` OR `lat`+`lng` (`lon` accepted as an alias) OR `cell64`. Deliberately NOT BoringPostReq: this route reads a narrower type and hardcodes band / bands / tslot / n_cells to None, so those four knobs are not offered here.","properties":{"place":{"type":"string"},"q":{"type":"string","description":"Alias for `place`."},"query":{"type":"string","description":"Alias for `place`."},"name":{"type":"string","description":"Alias for `place`."},"lat":{"type":"number"},"lng":{"type":"number"},"lon":{"type":"number","description":"Alias for `lng`."},"cell64":{"type":"string"},"cell":{"type":"string","description":"Alias for `cell64`."}}},
                 "BoringPostReq":   {"type":"object","description":"Body for POST /v1/{ndvi,air,lst,soil,water,forest,weather,at,elevation}. Supply `place` (free-text geocoded via /v1/locate) OR `lat`+`lng` (or `lon`); /v1/at and /v1/elevation also accept optional `band`/`bands`/`tslot` and `cell64` respectively. When `place` resolves to an OSM feature with extent (airport, park, lake, region) the response includes a `polygon` block + per-band `stats` (mean/median/min/max/std for numeric bands, mode + class distribution for categorical bands like esa_worldcover.lc_2021); pass `n_cells: 1` to force point behaviour at the centroid instead. Single-band endpoints default to 16 sample cells when polygon detected; /v1/at defaults to 1 (multi-band × multi-cell explodes upstream fetch count). Use POST /v1/recall_polygon for raw per-cell facts.","properties":{"place":{"type":"string","description":"Free-text place name; resolved via embedded gazetteer → cache → Photon → Nominatim."},"q":{"type":"string","description":"Alias for `place`."},"query":{"type":"string","description":"Alias for `place`."},"name":{"type":"string","description":"Alias for `place`."},"lat":{"type":"number"},"lng":{"type":"number"},"lon":{"type":"number","description":"Alias for `lng`."},"band":{"type":"string","description":"Single band key (used by /v1/at)."},"bands":{"type":"string","description":"CSV of band keys (used by /v1/at)."},"tslot":{"type":"integer"},"n_cells":{"type":"integer","minimum":1,"maximum":64,"description":"Polygon-aggregation knob. When `place` resolves to a feature with extent and `n_cells` is unset, single-band endpoints fan out to 16 sample cells; /v1/at defaults to 1. `n_cells: 1` forces point behaviour at the centroid; values in 2..=64 are honoured. Anything else returns 400, heavy queries belong on POST /v1/recall_polygon."}}},
                 "FetchReq":        {"type":"object","description":"Body for POST /v1/fetch. Either `cid` (resolve a fact by content-address) OR `cell`+`band` (materialize / read-through that band at that cell, optionally pinned to `tslot`). `cell` may be a cell64 string or a free-text place name resolved through /v1/locate.","properties":{"cid":{"type":"string","description":"emem fact CID (blake3 base32-nopad lowercase)."},"cell":{"type":"string","description":"cell64 or place name."},"band":{"type":"string","description":"Band key (required when `cell` is given)."},"tslot":{"type":"integer","description":"Optional tslot pin; defaults to canonical."}}},
@@ -37861,7 +37889,7 @@ fn openapi_tag_for(path: &str) -> Option<&'static str> {
         ("/v1/wave_solve", "Analysis"),
         ("/v1/sun_*", "Analysis"),
         ("/v1/shadow_height", "Analysis"),
-        ("/v1/jepa_predict", "Analysis"),
+        ("/v1/ndvi_forecast", "Analysis"),
         ("/v1/temporal_route", "Analysis"),
         ("/v1/find_similar", "Analysis"),
         ("/v1/embedding_*", "Analysis"),
@@ -59960,7 +59988,7 @@ async fn materialize_sentinel2_band_inner(
     //      under the scene-level cloud cap can still be cloudy at THIS exact
     //      pixel, which used to force a false Absence even when a clear scene
     //      sat a few days earlier (the Ranchi NDVI gap that broke
-    //      jepa_predict downstream). `s2_pick_clear_scene` probes the cheap
+    //      ndvi_forecast downstream). `s2_pick_clear_scene` probes the cheap
     //      per-pixel SCL of up to EMEM_S2_MAX_SCENES candidates per tier and
     //      returns the newest scene whose pixel is clear. The chosen scene's
     //      SCL is reused below so we never re-read that COG.
@@ -101512,7 +101540,7 @@ mod tests {
         let spec = openapi_spec();
         let paths = spec["paths"].as_object().expect("openapi paths");
         for a in &emem_core::algorithms::DEFAULT.algorithms {
-            let Some(p) = a.runtime_path.as_deref() else {
+            let Some(p) = served_runtime_path(a.runtime_path.as_deref()) else {
                 continue;
             };
             let base = p.split('?').next().unwrap_or(p);
@@ -101533,7 +101561,7 @@ mod tests {
     #[test]
     fn forty_four_recipes_do_not_run_on_emem_dev() {
         // 41 entries read a retired encoder or name a JEPA route; one of
-        // them, the closed-form NDVI predictor, runs at /v1/jepa_predict.
+        // them, the closed-form NDVI predictor, runs at /v1/ndvi_forecast.
         // Four more read a band no materializer serves. Two of the 41
         // need crop prototypes that no file here holds, so they cannot run
         // even where a stored vector exists.
@@ -115710,6 +115738,22 @@ mod tests {
         .expect("the tool answers");
         assert_eq!(m["count"], json!(1));
         assert_eq!(m["inferences"][0]["attester_pubkey_b32"], json!(keys[0]));
+    }
+
+    #[tokio::test]
+    async fn ndvi_forecast_old_name_dispatches_but_is_unlisted() {
+        let s = test_app_state();
+        let bad = json!({"lookback_months": "six"});
+        let new = mcp_tool_call_inner("emem_ndvi_forecast", bad.clone(), &s).await;
+        let old = mcp_tool_call_inner("emem_jepa_predict", bad, &s).await;
+        let (new_code, new_msg) = new.expect_err("bad args are refused");
+        let (old_code, old_msg) = old.expect_err("bad args are refused");
+        assert_eq!(new_code, old_code);
+        assert_eq!(new_msg, old_msg);
+        assert!(!old_msg.starts_with("Unknown tool"), "{old_msg}");
+        let names: Vec<&str> = emem_mcp::TOOLS.iter().map(|t| t.name).collect();
+        assert!(names.contains(&"emem_ndvi_forecast"));
+        assert!(!names.contains(&"emem_jepa_predict"));
     }
 
     /// The canonical body must not depend on the caller's JSON key

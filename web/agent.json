@@ -95,7 +95,7 @@
     "emem_backfill",
     "emem_heat_solve",
     "emem_wave_solve",
-    "emem_jepa_predict",
+    "emem_ndvi_forecast",
     "emem_verify",
     "emem_verify_receipt",
     "emem_at",

@@ -339,7 +339,7 @@ class Client:
             _wave_solve_body(coastal_cell, offshore_height_m, period_s, n_offshore_cells),
         )
 
-    def jepa_predict(
+    def ndvi_forecast(
         self,
         cell: str,
         *,
@@ -348,8 +348,24 @@ class Client:
         forecast_horizon_months: int = 1,
     ) -> Any:
         return self._post(
-            "/v1/jepa_predict",
-            _jepa_predict_body(cell, band, lookback_months, forecast_horizon_months),
+            "/v1/ndvi_forecast",
+            _ndvi_forecast_body(cell, band, lookback_months, forecast_horizon_months),
+        )
+
+    def jepa_predict(
+        self,
+        cell: str,
+        *,
+        band: str = "indices.ndvi",
+        lookback_months: int = 6,
+        forecast_horizon_months: int = 1,
+    ) -> Any:
+        """Deprecated name for :meth:`ndvi_forecast`."""
+        return self.ndvi_forecast(
+            cell,
+            band=band,
+            lookback_months=lookback_months,
+            forecast_horizon_months=forecast_horizon_months,
         )
 
     # ── Boring lat/lng shortcuts ───────────────────────────────────────
@@ -807,7 +823,7 @@ def _wave_solve_body(
     }
 
 
-def _jepa_predict_body(
+def _ndvi_forecast_body(
     cell: str,
     band: str,
     lookback_months: int,
@@ -1156,7 +1172,7 @@ class AsyncClient:
             ),
         )
 
-    async def jepa_predict(
+    async def ndvi_forecast(
         self,
         cell: str,
         *,
@@ -1165,8 +1181,24 @@ class AsyncClient:
         forecast_horizon_months: int = 1,
     ) -> Any:
         return await self._post(
-            "/v1/jepa_predict",
-            _jepa_predict_body(cell, band, lookback_months, forecast_horizon_months),
+            "/v1/ndvi_forecast",
+            _ndvi_forecast_body(cell, band, lookback_months, forecast_horizon_months),
+        )
+
+    async def jepa_predict(
+        self,
+        cell: str,
+        *,
+        band: str = "indices.ndvi",
+        lookback_months: int = 6,
+        forecast_horizon_months: int = 1,
+    ) -> Any:
+        """Deprecated name for :meth:`ndvi_forecast`."""
+        return await self.ndvi_forecast(
+            cell,
+            band=band,
+            lookback_months=lookback_months,
+            forecast_horizon_months=forecast_horizon_months,
         )
 
     # ── Boring lat/lng shortcuts ───────────────────────────────────────
