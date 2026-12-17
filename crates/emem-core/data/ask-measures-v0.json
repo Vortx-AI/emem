@@ -299,7 +299,20 @@
     "chirps.precip_daily_mm"
    ],
    "context_bands": [],
-   "rules": [],
+   "rules": [
+    {
+     "band": "weather.precipitation_mm",
+     "yes_from": 0.1,
+     "no_from": 0.1,
+     "higher_is_yes": true,
+     "margin": 0.02,
+     "yes": "rain or other precipitation",
+     "no": "no measurable precipitation",
+     "between": "at the 0.1 mm line, too close to call",
+     "basis": "measurable_precipitation@1: 0.1 mm or more in the period is measurable precipitation, less is none or a trace (WMO No. 8)",
+     "void_from": null
+    }
+   ],
    "uncertainty": "",
    "weather": true,
    "total": true
@@ -344,7 +357,20 @@
     "weather.relative_humidity_2m"
    ],
    "context_bands": [],
-   "rules": [],
+   "rules": [
+    {
+     "band": "weather.relative_humidity_2m",
+     "yes_from": 70.0,
+     "no_from": 60.0,
+     "higher_is_yes": true,
+     "margin": 3.0,
+     "yes": "humid",
+     "no": "not humid",
+     "between": "moderately humid",
+     "basis": "humid_from_rh@1: relative humidity of 70% or more reads as humid, below 60% as not humid, and between them as moderately humid; 60% is the upper limit of the comfort range in common health and building guidance",
+     "void_from": null
+    }
+   ],
    "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
    "weather": true
   },
@@ -381,7 +407,20 @@
     "weather.wind_speed_10m"
    ],
    "context_bands": [],
-   "rules": [],
+   "rules": [
+    {
+     "band": "weather.wind_speed_10m",
+     "yes_from": 8.0,
+     "no_from": 5.5,
+     "higher_is_yes": true,
+     "margin": 0.5,
+     "yes": "windy",
+     "no": "not windy",
+     "between": "a moderate breeze, Beaufort force 4",
+     "basis": "beaufort_wind@1: from 8.0 m/s (Beaufort force 5, fresh breeze) reads as windy, below 5.5 m/s (force 3 or less) as not windy, and force 4 between them (WMO Beaufort scale)",
+     "void_from": null
+    }
+   ],
    "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
    "weather": true
   },
@@ -419,7 +458,20 @@
     "weather.cloud_cover"
    ],
    "context_bands": [],
-   "rules": [],
+   "rules": [
+    {
+     "band": "weather.cloud_cover",
+     "yes_from": 75.0,
+     "no_from": 25.0,
+     "higher_is_yes": true,
+     "margin": 5.0,
+     "yes": "cloudy",
+     "no": "mostly clear",
+     "between": "partly cloudy",
+     "basis": "cloud_oktas@1: 75% cover or more (6 oktas or more, mostly cloudy to overcast) reads as cloudy, below 25% (2 oktas or fewer) as mostly clear, and between them as partly cloudy (WMO okta classes)",
+     "void_from": null
+    }
+   ],
    "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
    "weather": true
   },
@@ -574,14 +626,29 @@
     "acidic soil",
     "alkaline soil",
     "soil acidic",
-    "soil alkaline"
+    "soil alkaline",
+    "acidic",
+    "how acidic"
    ],
    "excludes": [],
    "lead_bands": [
     "soilgrids.phh2o_0_30cm"
    ],
    "context_bands": [],
-   "rules": [],
+   "rules": [
+    {
+     "band": "soilgrids.phh2o_0_30cm",
+     "yes_from": 6.5,
+     "no_from": 6.55,
+     "higher_is_yes": false,
+     "margin": 0.2,
+     "yes": "acidic soil",
+     "no": "soil that is not acidic",
+     "between": "at the line between acid and neutral soil",
+     "basis": "soil_reaction_class@1: a pH of 6.5 or less is acid and 6.6 or more is neutral or alkaline (USDA Soil Survey Manual, soil reaction classes)",
+     "void_from": null
+    }
+   ],
    "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
   },
   {

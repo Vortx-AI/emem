@@ -118,6 +118,8 @@ def table : List Entry := [
   ⟨["alkaline", "soil"], "soil_ph", []⟩,
   ⟨["soil", "acidic"], "soil_ph", []⟩,
   ⟨["soil", "alkaline"], "soil_ph", []⟩,
+  ⟨["acidic"], "soil_ph", []⟩,
+  ⟨["how", "acidic"], "soil_ph", []⟩,
   ⟨["soil", "organic", "carbon"], "soil_organic_carbon", []⟩,
   ⟨["soil", "carbon"], "soil_organic_carbon", []⟩,
   ⟨["organic", "carbon"], "soil_organic_carbon", []⟩,
@@ -247,7 +249,12 @@ def rules : List (String × Rule) := [
   ("indices.mndwi", ⟨(0 : Rat), (0 : Rat), true, none⟩),
   ("indices.ndwi", ⟨(0 : Rat), (0 : Rat), true, none⟩),
   ("sentinel1_raw", ⟨(-16 : Rat), (-16 : Rat), false, none⟩),
-  ("indices.ndvi", ⟨(1/5 : Rat), (1/10 : Rat), true, none⟩)]
+  ("indices.ndvi", ⟨(1/5 : Rat), (1/10 : Rat), true, none⟩),
+  ("weather.precipitation_mm", ⟨(1/10 : Rat), (1/10 : Rat), true, none⟩),
+  ("weather.relative_humidity_2m", ⟨(70 : Rat), (60 : Rat), true, none⟩),
+  ("weather.wind_speed_10m", ⟨(8 : Rat), (11/2 : Rat), true, none⟩),
+  ("weather.cloud_cover", ⟨(75 : Rat), (25 : Rat), true, none⟩),
+  ("soilgrids.phh2o_0_30cm", ⟨(13/2 : Rat), (131/20 : Rat), false, none⟩)]
 
 /-- Every phrase, asked on its own, gets its own measurement. -/
 theorem every_phrase_works : allReachable table = true := by decide +kernel

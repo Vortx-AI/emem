@@ -2934,6 +2934,14 @@
    "key": "soil_ph"
   },
   {
+   "q": "What is the acidic in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the how acidic in Pune?",
+   "key": "soil_ph"
+  },
+  {
    "q": "What is the soil organic carbon in Pune?",
    "key": "soil_organic_carbon"
   },
