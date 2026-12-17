@@ -89112,9 +89112,20 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
     // answered: two independent sources on one place. That settles fit,
     // which the label checks can only estimate (a Japanese label for Mount
     // Fuji shares no word with the question and is still right).
-    let decision_confirms = decision
-        .as_ref()
-        .is_some_and(|d| d.rule == "agreed" && d.best.exact && !d.ambiguous);
+    let decision_confirms = decision.as_ref().is_some_and(|d| {
+        // Or the item carries every word asked for in its name and what it
+        // is: "Gir forest" is Gir National Park, a "forest, national park
+        // and wildlife sanctuary".
+        let says = format!("{} {}", d.best.label, d.best.description).to_lowercase();
+        let says: Vec<&str> = says.split(|c: char| !c.is_alphanumeric()).collect();
+        let all_words = req.place.as_deref().is_some_and(|p| {
+            p.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .all(|w| says.contains(&w))
+        });
+        d.rule == "agreed" && !d.ambiguous && (d.best.exact || all_words)
+    });
     let checked = locate_confidence_checked(
         via,
         sel_imp,
