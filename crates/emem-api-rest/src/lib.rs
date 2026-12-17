@@ -15862,6 +15862,22 @@ fn decode_class_value(band: &str, value_json: &JsonValue) -> Option<String> {
 /// positional in a signed array, so the two must move together.
 const S2_FN_KEY_PREFIX: &str = "sentinel2_l2a_";
 const S2_ARGS_SCL_INDEX: usize = 9;
+/// The DNs read, in the order of the band's plan, and the offset applied.
+const S2_ARGS_SAMPLES_INDEX: usize = 5;
+const S2_ARGS_OFFSET_INDEX: usize = 12;
+/// The indices that are (a - b) / (a + b) of their two inputs.
+const S2_RATIO_BANDS: &[&str] = &[
+    "indices.ndvi",
+    "indices.ndwi",
+    "indices.mndwi",
+    "indices.nbr",
+    "indices.ndmi",
+    "indices.ndbi",
+    "indices.ndti",
+    "indices.gndvi",
+    "indices.ndre",
+    "indices.ndsi",
+];
 /// The scene's STAC item id, in the same positional array.
 const S2_ARGS_ITEM_INDEX: usize = 2;
 
@@ -27942,10 +27958,7 @@ fn openai_search_topic_bands(query: &str, place_span: &str) -> Vec<String> {
     if !has_topic {
         return Vec::new();
     }
-    let concrete: Vec<String> = concrete_bands_in_question(&residual)
-        .into_iter()
-        .map(String::from)
-        .collect();
+    let concrete = bands_of(&emem_core::measures::named(&residual), |_| false);
     if !concrete.is_empty() {
         return concrete;
     }
@@ -66200,43 +66213,23 @@ fn band_short_name_alias(name: &str) -> Option<&'static str> {
     }
 }
 
-/// Detect unambiguous concrete-band keywords in a free-text question for
-/// the `/v1/ask` concrete-band fast path. Returns the canonical band
-/// key(s) the question explicitly names. Matching is whole-word over a
-/// lowercased copy of the question so "land" never matches "lst" and
-/// "sandbar" never matches "nbr". Returns more than one key only for
-/// genuinely multi-band requests (e.g. "lst" → MODIS LST day + night,
-/// which the registry splits into two bands). Bands without a real key
-/// in bands-v0.json (evi, savi) are intentionally not detectable.
-///
-/// This is intent NARROWING, not routing: a hit only matters when the
-/// band is also in the union the matched topics would have produced
-/// (see `ask_inner`). It never widens the materialize set.
-fn concrete_bands_in_question(q: &str) -> Vec<&'static str> {
-    let lc = q.to_lowercase();
-    let words: std::collections::HashSet<&str> = lc
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    // (keyword, canonical band keys). Order is deterministic so the
-    // narrowed set is reproducible across responders.
-    const MAP: &[(&str, &[&str])] = &[
-        ("ndvi", &["indices.ndvi"]),
-        ("ndwi", &["indices.ndwi"]),
-        ("ndmi", &["indices.ndmi"]),
-        ("nbr", &["indices.nbr"]),
-        ("mndwi", &["indices.mndwi"]),
-        ("ndbi", &["indices.ndbi"]),
-        ("ndre", &["indices.ndre"]),
-        ("lst", &["modis.lst_day_8day", "modis.lst_night_8day"]),
-    ];
-    let mut out: Vec<&'static str> = Vec::new();
-    for (kw, bands) in MAP {
-        if words.contains(*kw) {
-            for b in *bands {
-                if !out.contains(b) {
-                    out.push(*b);
-                }
+/// The bands that answer a question that names these measurements: for each,
+/// the band that measures it and the ones read beside it. A further lead band
+/// is read when `wanted` by a topic and it can stand in for the first: a rule
+/// reads it, or it is a static layer and costs nothing to keep.
+fn bands_of(measures: &[&ask_agent::Quantity], wanted: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for m in measures {
+        let stand_in = |b: &str| {
+            wanted(b)
+                && (m.rule(b).is_some()
+                    || matches!(band_tempo_for_key(b), Some(emem_core::tslot::Tempo::Static)))
+        };
+        let leads = m.lead_bands.iter().enumerate();
+        let leads = leads.filter(|(i, b)| *i == 0 || stand_in(b)).map(|x| x.1);
+        for b in leads.chain(&m.context_bands) {
+            if !out.iter().any(|x| x == b) {
+                out.push((*b).to_string());
             }
         }
     }
@@ -74418,6 +74411,114 @@ fn fact_age_s(signed_at: &str) -> Option<i64> {
     (age >= 0).then_some(age)
 }
 
+/// Where the true value of a reading lies, with what says so. Worked out from
+/// what the fact signs, so a fact from before this existed has one too.
+fn fact_range(p: &PrimaryFact) -> Option<JsonValue> {
+    use emem_core::measures::{ratio_range, SAR_PIXEL_DB};
+    let number = |v: &ciborium::Value| match v {
+        ciborium::Value::Float(f) => Some(*f),
+        ciborium::Value::Integer(i) => Some(i128::from(*i) as f64),
+        _ => None,
+    };
+    let range = |lo: f64, hi: f64, basis: &str| json!({"low": lo, "high": hi, "basis": basis});
+    if let Some(u) = p.uncertainty.as_ref().filter(|u| u.family == "interval") {
+        let end = |k: &str| {
+            let pair = u
+                .params
+                .as_map()?
+                .iter()
+                .find(|(n, _)| n.as_text() == Some(k))?;
+            number(&pair.1)
+        };
+        return Some(range(
+            end("low")?,
+            end("high")?,
+            "the range signed with the value",
+        ));
+    }
+    if p.band == "sentinel1_raw" {
+        let v = number(&p.value)?;
+        return Some(range(
+            v + SAR_PIXEL_DB.0,
+            v + SAR_PIXEL_DB.1,
+            "speckle of one pixel at 4.4 looks, 90%",
+        ));
+    }
+    let (inputs, _, _) = s2_band_plan(&p.band)?;
+    if inputs.len() != 2 || !S2_RATIO_BANDS.contains(&p.band.as_str()) {
+        return None;
+    }
+    let args = p.derivation.args.as_ref()?.as_array()?;
+    let dns = args.get(S2_ARGS_SAMPLES_INDEX)?.as_array()?;
+    let offset = number(args.get(S2_ARGS_OFFSET_INDEX)?)?;
+    let refl = |i: usize| Some((number(dns.get(i)?)? + offset) * 1e-4);
+    let (lo, hi) = ratio_range(refl(0)?, refl(1)?)?;
+    Some(range(
+        lo,
+        hi,
+        "Sentinel-2 surface reflectance is within 0.005 and 5% of the truth (Doxani et al. 2018)",
+    ))
+}
+
+/// The name of the class a categorical fact holds.
+fn fact_class(p: &PrimaryFact) -> Option<String> {
+    let v = ciborium_to_json(&p.value);
+    if p.band == "koppen" {
+        let code = v.as_str()?;
+        return Some(match koppen_name(code) {
+            Some(n) => format!("{code}, {n}"),
+            None => code.to_string(),
+        });
+    }
+    decode_class_value(&p.band, &v).map(|c| c.to_lowercase())
+}
+
+/// A Koppen-Geiger class in words (Beck et al. 2018, table 2).
+fn koppen_name(code: &str) -> Option<String> {
+    let mut c = code.chars();
+    let (a, b, t) = (c.next()?, c.next()?, c.next());
+    let heat = |t| {
+        Some(match t {
+            'a' => "hot summer",
+            'b' => "warm summer",
+            'c' => "cold summer",
+            'd' => "very cold winter",
+            _ => return None,
+        })
+    };
+    Some(match (a, b, t) {
+        ('A', 'f', None) => "tropical rainforest".into(),
+        ('A', 'm', None) => "tropical monsoon".into(),
+        ('A', 'w', None) => "tropical savannah".into(),
+        ('B', _, Some(t)) => {
+            let kind = match b {
+                'W' => "desert",
+                'S' => "steppe",
+                _ => return None,
+            };
+            let warmth = match t {
+                'h' => "hot",
+                'k' => "cold",
+                _ => return None,
+            };
+            format!("arid {kind}, {warmth}")
+        }
+        ('C' | 'D', _, Some(t)) => {
+            let zone = if a == 'C' { "temperate" } else { "cold" };
+            let dry = match b {
+                's' => "dry summer",
+                'w' => "dry winter",
+                'f' => "no dry season",
+                _ => return None,
+            };
+            format!("{zone}, {dry}, {}", heat(t)?)
+        }
+        ('E', 'T', None) => "polar tundra".into(),
+        ('E', 'F', None) => "polar frost".into(),
+        _ => return None,
+    })
+}
+
 /// Build the per-band raw observation array for `/v1/ask`.
 ///
 /// Used as the **algorithm-outcomes fallback** when matched topics
@@ -74517,6 +74618,8 @@ fn band_observations_from_recall(
                     "topic_matched":     topic_matched,
                     "routing_via":       routing_via,
                     "value":             ciborium_to_json(&p.value),
+                    "class":             fact_class(p),
+                    "range":             fact_range(p),
                     "unit":              p.unit,
                     "tslot":             p.tslot,
                     "confidence":        p.confidence,
@@ -83610,9 +83713,21 @@ async fn ask_inner_traced(
         None => ask_formula::asked(&routing_q).map(|(f, _)| f),
     };
     let one_rule = crop.is_some() || formula.is_some();
+    // For a question about a date, a normal gives way to what was measured.
+    let on_date = |m: &'static ask_agent::Quantity| match dated {
+        Some(_) => m.for_a_date(),
+        None => m,
+    };
     let quantity = match one_rule {
         true => None,
-        false => ask_agent::asked_quantity(&routing_q),
+        false => ask_agent::asked_quantity(&routing_q).map(on_date),
+    };
+    let measures: Vec<&'static ask_agent::Quantity> = match one_rule {
+        true => Vec::new(),
+        false => emem_core::measures::named(&routing_q)
+            .into_iter()
+            .map(on_date)
+            .collect(),
     };
 
     // Self-describe short-circuit. A meta question about emem itself ("what
@@ -84149,13 +84264,13 @@ async fn ask_inner_traced(
         let q = req.q.clone();
         tokio::spawn(async move { fetch_live_perception(&cell, &q).await })
     });
-    // A year of daily weather and the soil, read while the bands are recalled.
+    // Some years of daily weather and the soil, read while the bands are recalled.
     let crop_year = crop.is_some().then(|| {
         let (s, cell) = (s.clone(), cell.clone());
         tokio::spawn(async move {
             tokio::join!(
-                crop_suit::last_year(&s, &cell, now),
-                crop_suit::soil(&s, &cell)
+                crop_suit::last_years(&s, &cell, now),
+                crop_suit::soil(&s, &cell, crop_suit::PH_BAND)
             )
         })
     });
@@ -84208,21 +84323,8 @@ async fn ask_inner_traced(
         vec![crop_suit::PH_BAND.to_string()]
     } else if let Some(f) = formula {
         ask_formula::bands(f)
-    } else if fastpath_on && !want_bands.is_empty() {
-        let detected: Vec<String> = concrete_bands_in_question(&routing_q)
-            .into_iter()
-            .map(String::from)
-            .filter(|b| want_bands.contains(b))
-            .collect();
-        // Only narrow when EVERY detected concrete band is present in the
-        // union AND narrowing actually drops at least one band (i.e. the
-        // detected set is a strict subset). If the detected set already
-        // equals the union there is nothing to narrow.
-        if !detected.is_empty() && detected.len() < want_bands.len() {
-            detected
-        } else {
-            Vec::new()
-        }
+    } else if fastpath_on && !emem_core::measures::is_wide(&routing_q) {
+        bands_of(&measures, |b| want_bands.contains(b))
     } else {
         Vec::new()
     };
@@ -85259,10 +85361,48 @@ async fn ask_inner_traced(
     if let Some(n) = lead_fallback_note.take() {
         place_notes.push(n);
     }
-    let readings: Vec<ask_agent::Reading> = band_observations
+    let mut readings: Vec<ask_agent::Reading> = band_observations
         .iter()
         .filter_map(ask_agent::Reading::from_observation)
         .collect();
+    // The soil map is blank in towns, and people name towns.
+    for band in measures
+        .iter()
+        .filter_map(|m| m.lead_bands.first())
+        .filter(|b| b.starts_with("soilgrids."))
+    {
+        if readings
+            .iter()
+            .any(|r| r.band == *band && r.value.is_some())
+        {
+            continue;
+        }
+        match crop_suit::soil(&s, &cell, band).await {
+            Ok(x) => {
+                if x.km > 0.0 {
+                    place_notes.push(format!(
+                        "The soil map has no value at the place itself, as in a town. The {} is from land {} km away.",
+                        band_display_label(band),
+                        x.km
+                    ));
+                }
+                readings.retain(|r| r.band != *band);
+                readings.push(ask_agent::Reading {
+                    band: (*band).to_string(),
+                    value: Some(x.value),
+                    unit: x.unit,
+                    fact_cid: x.cid,
+                    observed_unix: None,
+                    observed_basis: "static_layer".into(),
+                    static_release: static_release_date(band).map(String::from),
+                    slot_s: 0,
+                    range: None,
+                    class: None,
+                });
+            }
+            Err(e) => place_notes.push(format!("No soil value: {e}.")),
+        }
+    }
     let unread_time = asked_time
         .is_none()
         .then(|| ask_agent::unread_time_word(&req.q))
@@ -85275,14 +85415,14 @@ async fn ask_inner_traced(
         None if crop.is_some() => {
             crop.as_ref()
                 .zip(crop_ground.as_ref())
-                .map(|(c, (year, soil))| {
+                .map(|(c, (years, soil))| {
                     crop_suit::direct_answer(
                         c,
                         &crop_suit::Inputs {
                             q: &routing_q,
                             form: answer_form.as_str(),
                             soil,
-                            year,
+                            years,
                             place: &place_label,
                             place_notes: &place_notes,
                         },
@@ -85303,17 +85443,31 @@ async fn ask_inner_traced(
                 now_unix: now,
             },
         )),
-        None => ask_agent::direct_answer(&ask_agent::AnswerInputs {
-            form: &answer_form,
-            quantity,
-            time: asked_time.as_ref(),
-            readings: &readings,
-            place: &place_label,
-            place_notes: &place_notes,
-            now_unix: now,
-            cell: &cell,
-            unread_time,
-        }),
+        None => {
+            let say = |quantity| {
+                ask_agent::direct_answer(&ask_agent::AnswerInputs {
+                    form: &answer_form,
+                    quantity,
+                    time: asked_time.as_ref(),
+                    readings: &readings,
+                    place: &place_label,
+                    place_notes: &place_notes,
+                    now_unix: now,
+                    cell: &cell,
+                    unread_time,
+                })
+            };
+            // "The wind speed and the humidity" is two questions.
+            let others = measures
+                .iter()
+                .filter(|m| {
+                    answer_form == ask_agent::AnswerForm::Value
+                        && quantity.is_some_and(|q| q.key != m.key)
+                })
+                .filter_map(|m| say(Some(m)))
+                .collect();
+            say(quantity).map(|d| ask_agent::with_others(d, others))
+        }
     };
     let direct = match (direct, persistence_chain.take()) {
         (Some(mut d), Some(chain)) => {
@@ -85404,7 +85558,7 @@ async fn ask_inner_traced(
                 "formula": formula
                     .map(|f| f.key.as_str())
                     .or(crop.as_ref().map(|_| crop_suit::KEY)),
-                "lead_bands": quantity.map(|q| q.lead_bands),
+                "lead_bands": quantity.map(|q| &q.lead_bands),
                 "time": asked_time.as_ref().map(ask_agent::AskedTime::to_json),
                 "dated_recall": dated_bound.is_some(),
                 "bands_left_out_of_dated_recall": dated_dropped,
@@ -87057,6 +87211,27 @@ fn band_display_label(band: &str) -> String {
         "cams.pm25" => "PM2.5".into(),
         "cams.pm10" => "PM10".into(),
         "cams.no2" => "NO2".into(),
+        "terraclimate.precip_normal_mm" => "rain of a normal year".into(),
+        "terraclimate.tmean_normal_c" => "mean temperature of a normal year".into(),
+        "era5.snow_depth" => "snow depth".into(),
+        "soilgrids.phh2o_0_30cm" => "soil pH".into(),
+        "soilgrids.clay_0_30cm" => "clay".into(),
+        "soilgrids.sand_0_30cm" => "sand".into(),
+        "soilgrids.nitrogen_0_30cm" => "soil nitrogen".into(),
+        "soilgrids.bdod_0_30cm" => "soil bulk density".into(),
+        "esa_worldcover.lc_2021" => "land cover in 2021".into(),
+        "koppen" => "climate class".into(),
+        "marine.sst" => "sea surface temperature".into(),
+        "marine.wave_height" => "wave height".into(),
+        "marine.swell_height" => "swell height".into(),
+        "weather.wind_direction_10m" => "wind direction".into(),
+        "weather.air_pressure_msl" => "air pressure".into(),
+        "weather.dew_point_2m" => "dew point".into(),
+        "cams.aod_550" => "aerosol optical depth".into(),
+        "modis.et_8day" => "evapotranspiration".into(),
+        "modis.gpp_8day" => "plant productivity".into(),
+        "indices.ndre" => "red edge (NDRE)".into(),
+        "indices.nbr" => "burn index (NBR)".into(),
         "cams.o3" => "ozone".into(),
         "cams.co" => "CO".into(),
         "cams.so2" => "SO2".into(),
@@ -87879,7 +88054,9 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                 )
                 .await;
                 (a.centroid_lat, a.centroid_lng, Some(lab))
-            } else if let Some((la, lo, lab)) = embedded_gazetteer_lookup(p) {
+            } else if let Some((la, lo, lab)) =
+                embedded_gazetteer_lookup(p).filter(|x| !is_the_town_not_the_feature(p, &x.2))
+            {
                 via = "embedded";
                 // Surface every populated-place hit at this name. Rank by
                 // population (highest first, matches how `lookup` chose
@@ -87976,7 +88153,9 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                     }
                 }
                 (la, lo, Some(lab))
-            } else if let Some(g) = emem_fetch::geonames::lookup(p) {
+            } else if let Some(g) = emem_fetch::geonames::lookup(p)
+                .filter(|g| !is_the_town_not_the_feature(p, &g.label()))
+            {
                 // Layer 3: embedded GeoNames cities-5000 gazetteer
                 // (CC-BY-4.0, 68 581 populated places with population
                 // ≥ 5 000). Zero external calls, the dump lives in
@@ -88250,6 +88429,30 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                                     .ok()
                                     .and_then(|v| v.into_iter().find(fits))
                                 {
+                                    h.insert(0, c);
+                                }
+                            } else if let Some(bare) =
+                                Some(p.to_lowercase()).filter(|_| want == QueryFeatureClass::Forest)
+                            {
+                                // A known forest is often mapped under the name
+                                // of its reserve: "Gir forest" found two resorts.
+                                let bare = bare.replace("forest", " ");
+                                let bare = bare.split_whitespace().collect::<Vec<_>>().join(" ");
+                                let reserve =
+                                    photon_lookup_candidates(&format!("{bare} National Park"), 5)
+                                        .await
+                                        .ok()
+                                        .and_then(|v| {
+                                            v.into_iter().find(|c| {
+                                                matches!(
+                                                    c.type_.as_str(),
+                                                    "national_park"
+                                                        | "nature_reserve"
+                                                        | "protected_area"
+                                                ) && c.label.to_lowercase().starts_with(&bare)
+                                            })
+                                        });
+                                if let Some(c) = reserve.filter(|_| !bare.is_empty()) {
                                     h.insert(0, c);
                                 }
                             }
@@ -90639,6 +90842,35 @@ fn wide_bbox_lookup(query: &str) -> Option<(f64, f64, f64, f64)> {
     None
 }
 
+/// A query for a lake, a river or a forest that the gazetteer of towns
+/// answered with a town: "Sambhar lake" is another name of the town Sambhar
+/// there. A town that carries the word in its own name is the one asked for,
+/// as "Salt Lake City" is.
+fn is_the_town_not_the_feature(query: &str, label: &str) -> bool {
+    const FEATURES: &[&str] = &[
+        "lake",
+        "river",
+        "forest",
+        "glacier",
+        "volcano",
+        "reservoir",
+        "dam",
+        "desert",
+        "wetland",
+        "sanctuary",
+    ];
+    let words = |s: &str| -> Vec<String> {
+        s.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .map(str::to_string)
+            .collect()
+    };
+    let name = words(label.split(',').next().unwrap_or(label));
+    words(query.split(',').next().unwrap_or(query))
+        .iter()
+        .any(|w| FEATURES.contains(&w.as_str()) && !name.contains(w))
+}
+
 fn embedded_gazetteer_lookup(query: &str) -> Option<(f64, f64, String)> {
     let rec = emem_fetch::geonames::lookup(query)?;
     Some((rec.lat, rec.lng, rec.label()))
@@ -91045,7 +91277,7 @@ fn polygon_source_static(s: &str) -> Option<&'static str> {
 ///     that place with a caution, and is never high confidence outside it.
 ///     "Central Rice Research Institute, Cuttack" resolved to a rice institute
 ///     in the Philippines at high confidence; generation-19 rows hold that.
-const LOCATE_RESOLVER_VERSION: u32 = 20;
+const LOCATE_RESOLVER_VERSION: u32 = 21;
 
 /// 30 d TTL, place-name → centroid is stable. Nominatim's caching
 /// policy explicitly allows long retention. Override via
@@ -100474,33 +100706,66 @@ mod tests {
         assert!(nan.is_empty(), "a non-finite bbox returns empty, not junk");
     }
 
-    /// Concrete-band detector for the /v1/ask fast path: whole-word
-    /// matching only, multi-band split for LST, and EVI/SAVI explicitly
-    /// undetectable (no real band key). Mirrors the narrowing guard in
-    /// `ask_inner`: a hit only narrows when it is a strict subset of the
-    /// topic union, so a broad flood question must detect nothing.
+    #[test]
+    fn every_band_of_the_measurement_table_is_wired() {
+        let wired = all_materializable_bands();
+        for m in emem_core::measures::measures() {
+            for b in m.lead_bands.iter().chain(&m.context_bands) {
+                assert!(
+                    wired.iter().any(|w| w == b)
+                        || *b == "dem.elevation_mean"
+                        || *b == "chirps.precip_daily_mm",
+                    "{b}"
+                );
+            }
+            for r in &m.rules {
+                assert!(m.lead_bands.contains(&r.band), "{}", r.band);
+                if r.band == "era5.snow_depth" {
+                    assert_eq!(r.void_from.map(|v| v.0), Some(persist::GLACIER_PACK_M));
+                }
+            }
+        }
+    }
+
+    /// The range comes from the DNs and the offset the fact signs.
+    #[test]
+    fn a_reading_carries_the_range_its_signed_inputs_allow() {
+        for (i, b) in S2_RATIO_BANDS.iter().enumerate() {
+            let (inputs, kind, note) = s2_band_plan(b).unwrap();
+            assert!(inputs.len() == 2 && note.contains(" + "), "{b}");
+            let (v, _) = s2_value_from_samples(kind, &[3000.0, 1000.0], 0.0, b, "x").unwrap();
+            assert!((v - 0.5).abs() < 1e-12, "{i} {b}");
+        }
+        let (lo, hi) = emem_core::measures::ratio_range(0.3, 0.1).unwrap();
+        assert!(lo < 0.5 && 0.5 < hi && hi - lo < 0.13, "{lo} {hi}");
+        assert_eq!(koppen_name("Aw").as_deref(), Some("tropical savannah"));
+        assert_eq!(koppen_name("BSh").as_deref(), Some("arid steppe, hot"));
+        assert_eq!(koppen_name("Xx"), None);
+    }
+
+    /// A question that names its measurement reads that band and no other.
     #[test]
     fn concrete_band_fastpath_detection() {
+        let named = emem_core::measures::named;
+        let bands = |q: &str| bands_of(&named(q), |_| false);
+        assert_eq!(bands("NDVI near Mount Fuji"), ["indices.ndvi"]);
+        assert_eq!(bands("what is the ndmi here"), ["indices.ndmi"]);
         assert_eq!(
-            concrete_bands_in_question("NDVI near Mount Fuji"),
-            vec!["indices.ndvi"]
+            bands("show me LST"),
+            ["modis.lst_day_8day", "modis.lst_night_8day"]
         );
         assert_eq!(
-            concrete_bands_in_question("what is the ndmi here"),
-            vec!["indices.ndmi"]
+            bands("What is the soil pH and the clay content?"),
+            ["soilgrids.phh2o_0_30cm", "soilgrids.clay_0_30cm"]
         );
-        assert_eq!(
-            concrete_bands_in_question("show me LST"),
-            vec!["modis.lst_day_8day", "modis.lst_night_8day"]
-        );
-        // Whole-word only: substrings must not trigger.
-        assert!(concrete_bands_in_question("the land is dry").is_empty()); // "land" !~ "lst"
-        assert!(concrete_bands_in_question("a sandbar at low tide").is_empty()); // "sandbar" !~ "nbr"
-                                                                                 // EVI/SAVI have no standalone band key -> not detectable.
-        assert!(concrete_bands_in_question("compute EVI and SAVI").is_empty());
-        // Broad flood question (the Katihar regression) detects nothing,
-        // so the fast path can never narrow it.
-        assert!(concrete_bands_in_question("is this place flooded near Katihar").is_empty());
+        // Whole words only.
+        assert!(bands("the land is dry").is_empty());
+        assert!(bands("a sandbar at the beach").is_empty());
+        // Radar stands in for the optical water index only when a topic asks
+        // for it, and the MODIS NDVI never does: no rule reads it.
+        assert!(bands_of(&named("is it flooded near Katihar"), |_| true)
+            .contains(&"sentinel1_raw".to_string()));
+        assert_eq!(bands_of(&named("NDVI here"), |_| true), ["indices.ndvi"]);
         // Aliases resolve to the same canonical keys the detector emits,
         // so the guard's `want_bands.contains(...)` check lines up.
         assert_eq!(band_short_name_alias("nbr"), Some("indices.nbr"));

@@ -1,0 +1,1053 @@
+{
+ "_doc": "What a plain question can ask to be measured: the phrases that name each measurement, the bands that answer it in order of preference, and the rule that turns a reading into a yes or no. A phrase is matched as whole words in order. The longest phrase wins, then the one named first. An entry does not take part when one of its excluded phrases is in the question. proofs/Emem/Measure.lean proves that no tie is possible and that the order of the table does not matter. `margin` is used only for a reading that carries no error range of its own. `wide_words` ask for more than a reading, such as a reason or a score: with one of them in the question, the bands beside the measurement are read too. `when_dated` names the measurement that answers when the question is about a date: a normal does not.",
+ "wide_words": [
+  "why",
+  "cause",
+  "causes",
+  "because",
+  "affect",
+  "affects",
+  "impact",
+  "impacts",
+  "livable",
+  "liveable",
+  "livability",
+  "walkable",
+  "walkability",
+  "healthy",
+  "health",
+  "stress",
+  "stressed",
+  "overall",
+  "everything",
+  "conditions",
+  "score"
+ ],
+ "measures": [
+  {
+   "key": "snow_cover",
+   "noun": "snow on the ground",
+   "phrases": [
+    "snow",
+    "snowy",
+    "snow covered",
+    "snowpack",
+    "snow cover",
+    "ndsi"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe"
+   ],
+   "lead_bands": [
+    "indices.ndsi",
+    "era5.snow_depth"
+   ],
+   "context_bands": [],
+   "rules": [
+    {
+     "band": "indices.ndsi",
+     "yes_from": 0.4,
+     "no_from": 0.0,
+     "higher_is_yes": true,
+     "margin": 0.05,
+     "yes": "snow on the ground",
+     "no": "no snow on the ground",
+     "between": "snow or cloud, which this index cannot tell apart",
+     "basis": "snow_likelihood_from_ndsi@1: NDSI at or above 0.4 reads as snow, below 0 as no snow, and between them as snow or cloud (Salomonson and Appel 2004)",
+     "void_from": null
+    },
+    {
+     "band": "era5.snow_depth",
+     "yes_from": 0.05,
+     "no_from": 0.01,
+     "higher_is_yes": true,
+     "margin": 0.005,
+     "yes": "snow on the ground in the ERA5-Land reanalysis",
+     "no": "no snow on the ground in the ERA5-Land reanalysis",
+     "between": "a layer under 5 cm in the ERA5-Land reanalysis, too thin to call",
+     "basis": "ERA5-Land snow depth (Munoz-Sabater et al. 2021): 5 cm or more reads as snow on the ground, under 1 cm as none",
+     "void_from": [
+      10.0,
+      "a pack of 10 m or more, which ERA5-Land holds on a glacier all year, so it says nothing about snow on the date asked"
+     ]
+    }
+   ],
+   "uncertainty": "One pixel on one scene. Cloud raises NDSI as snow does, so a reading between 0 and 0.4 is not decisive."
+  },
+  {
+   "key": "surface_water",
+   "noun": "open water",
+   "phrases": [
+    "high water",
+    "low water",
+    "high tide",
+    "low tide",
+    "tide",
+    "tidal",
+    "flooded",
+    "flooding",
+    "under water",
+    "underwater",
+    "inundated",
+    "inundation",
+    "water level",
+    "open water",
+    "surface water",
+    "waterlogged",
+    "water extent",
+    "mndwi",
+    "ndwi",
+    "is there water"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe"
+   ],
+   "lead_bands": [
+    "indices.mndwi",
+    "indices.ndwi",
+    "sentinel1_raw"
+   ],
+   "context_bands": [
+    "surface_water.occurrence"
+   ],
+   "rules": [
+    {
+     "band": "indices.mndwi",
+     "yes_from": 0.0,
+     "no_from": 0.0,
+     "higher_is_yes": true,
+     "margin": 0.05,
+     "yes": "open water",
+     "no": "no open water",
+     "between": "",
+     "basis": "MNDWI above 0 reads as open water (Xu 2006)",
+     "void_from": null
+    },
+    {
+     "band": "indices.ndwi",
+     "yes_from": 0.0,
+     "no_from": 0.0,
+     "higher_is_yes": true,
+     "margin": 0.05,
+     "yes": "open water",
+     "no": "no open water",
+     "between": "",
+     "basis": "NDWI above 0 reads as open water (McFeeters 1996)",
+     "void_from": null
+    },
+    {
+     "band": "sentinel1_raw",
+     "yes_from": -16.0,
+     "no_from": -16.0,
+     "higher_is_yes": false,
+     "margin": 1.0,
+     "yes": "open water",
+     "no": "no open water",
+     "between": "",
+     "basis": "flood_extent_sar_threshold@1: Sentinel-1 VV backscatter below -16 dB reads as open water (Twele et al. 2016)",
+     "void_from": null
+    }
+   ],
+   "uncertainty": "One pixel. A pixel that mixes water and land reads near the line, so a value close to it is weak evidence either way."
+  },
+  {
+   "key": "ground_elevation",
+   "noun": "ground elevation",
+   "phrases": [
+    "elevation",
+    "altitude",
+    "above sea level",
+    "below sea level",
+    "how high",
+    "height above",
+    "ground height",
+    "terrain height",
+    "dem"
+   ],
+   "excludes": [
+    "building",
+    "tower",
+    "tree",
+    "canopy",
+    "tide",
+    "water level"
+   ],
+   "lead_bands": [
+    "copdem30m.elevation_mean",
+    "dem.elevation_mean",
+    "gmrt.topobathy_mean"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "Copernicus DEM GLO-30 is a 30 m surface model, so buildings and trees raise it; its specification gives an absolute vertical accuracy better than 4 m for 90% of points."
+  },
+  {
+   "key": "vegetation",
+   "noun": "vegetation",
+   "phrases": [
+    "ndvi",
+    "vegetation",
+    "vegetated",
+    "greenness",
+    "how green",
+    "green cover",
+    "plant cover"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe"
+   ],
+   "lead_bands": [
+    "indices.ndvi",
+    "modis.ndvi_mean"
+   ],
+   "context_bands": [],
+   "rules": [
+    {
+     "band": "indices.ndvi",
+     "yes_from": 0.2,
+     "no_from": 0.1,
+     "higher_is_yes": true,
+     "margin": 0.03,
+     "yes": "live vegetation",
+     "no": "little or no live vegetation",
+     "between": "sparse cover that this index does not separate from bare ground",
+     "basis": "NDVI below about 0.1 is bare ground, built surface, water or snow, and above about 0.2 live vegetation",
+     "void_from": null
+    }
+   ],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze lower NDVI."
+  },
+  {
+   "key": "air_temperature",
+   "noun": "air temperature",
+   "phrases": [
+    "temperature",
+    "how hot",
+    "how cold",
+    "how warm"
+   ],
+   "excludes": [
+    "surface temperature",
+    "land surface",
+    "lst",
+    "risk"
+   ],
+   "lead_bands": [
+    "weather.temperature_2m"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "",
+   "weather": true
+  },
+  {
+   "key": "precipitation",
+   "noun": "precipitation",
+   "phrases": [
+    "rain",
+    "raining",
+    "rainy",
+    "rained",
+    "rainfall",
+    "precipitation"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe"
+   ],
+   "lead_bands": [
+    "weather.precipitation_mm",
+    "chirps.precip_daily_mm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "",
+   "weather": true,
+   "total": true
+  },
+  {
+   "key": "fine_particulates",
+   "noun": "PM2.5",
+   "phrases": [
+    "air quality",
+    "pm2.5",
+    "pm25",
+    "particulate",
+    "particulates",
+    "smog"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.pm25"
+   ],
+   "context_bands": [
+    "cams.pm10",
+    "cams.no2",
+    "cams.o3"
+   ],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "humidity",
+   "noun": "relative humidity",
+   "phrases": [
+    "humidity",
+    "relative humidity",
+    "how humid",
+    "humid"
+   ],
+   "excludes": [
+    "soil"
+   ],
+   "lead_bands": [
+    "weather.relative_humidity_2m"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "wind_speed",
+   "noun": "wind speed",
+   "phrases": [
+    "wind",
+    "winds",
+    "windy",
+    "wind speed",
+    "how windy",
+    "how fast is the wind",
+    "how strong is the wind"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe",
+    "turbine",
+    "turbines",
+    "farm",
+    "farms"
+   ],
+   "lead_bands": [
+    "weather.wind_speed_10m"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "wind_direction",
+   "noun": "wind direction, as the side it comes from",
+   "phrases": [
+    "wind direction",
+    "direction of the wind",
+    "direction is the wind",
+    "where is the wind coming from",
+    "wind coming from"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "weather.wind_direction_10m"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "cloud_cover",
+   "noun": "cloud cover",
+   "phrases": [
+    "cloud cover",
+    "cloudy",
+    "how cloudy",
+    "cloudiness",
+    "overcast"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "weather.cloud_cover"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "dew_point",
+   "noun": "dew point",
+   "phrases": [
+    "dew point",
+    "dewpoint"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "weather.dew_point_2m"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "air_pressure",
+   "noun": "air pressure at sea level",
+   "phrases": [
+    "air pressure",
+    "atmospheric pressure",
+    "barometric pressure",
+    "sea level pressure"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "weather.air_pressure_msl"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A weather model's value for the hour at about 10 km, not a station on the ground.",
+   "weather": true
+  },
+  {
+   "key": "coarse_particulates",
+   "noun": "PM10",
+   "phrases": [
+    "pm10",
+    "coarse particles",
+    "dust in the air"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.pm10"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "nitrogen_dioxide",
+   "noun": "nitrogen dioxide",
+   "phrases": [
+    "no2",
+    "nitrogen dioxide"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.no2"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "ozone",
+   "noun": "ozone near the ground",
+   "phrases": [
+    "ozone",
+    "o3",
+    "ozone level"
+   ],
+   "excludes": [
+    "layer",
+    "hole"
+   ],
+   "lead_bands": [
+    "cams.o3"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "sulphur_dioxide",
+   "noun": "sulphur dioxide",
+   "phrases": [
+    "so2",
+    "sulphur dioxide",
+    "sulfur dioxide"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.so2"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "carbon_monoxide",
+   "noun": "carbon monoxide",
+   "phrases": [
+    "carbon monoxide"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.co"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "aerosol_depth",
+   "noun": "aerosol optical depth",
+   "phrases": [
+    "aerosol optical depth",
+    "aod",
+    "aerosol",
+    "aerosols",
+    "haze"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "cams.aod_550"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+  },
+  {
+   "key": "soil_ph",
+   "noun": "soil pH",
+   "phrases": [
+    "soil ph",
+    "ph of the soil",
+    "ph of soil",
+    "soil acidity",
+    "how acidic is the soil",
+    "how alkaline is the soil",
+    "acidic soil",
+    "alkaline soil",
+    "soil acidic",
+    "soil alkaline"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.phh2o_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "soil_organic_carbon",
+   "noun": "soil organic carbon",
+   "phrases": [
+    "soil organic carbon",
+    "soil carbon",
+    "organic carbon",
+    "organic matter",
+    "carbon in the soil",
+    "soil organic matter"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.soc_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "soil_clay",
+   "noun": "clay in the soil",
+   "phrases": [
+    "clay",
+    "clay content",
+    "how much clay",
+    "clay in the soil",
+    "clayey"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.clay_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "soil_sand",
+   "noun": "sand in the soil",
+   "phrases": [
+    "sand content",
+    "how much sand",
+    "sand in the soil",
+    "sandy soil",
+    "soil sandy"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.sand_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "soil_nitrogen",
+   "noun": "nitrogen in the soil",
+   "phrases": [
+    "soil nitrogen",
+    "nitrogen in the soil",
+    "soil n content"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.nitrogen_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "soil_bulk_density",
+   "noun": "bulk density of the soil",
+   "phrases": [
+    "bulk density",
+    "soil density",
+    "how compact is the soil",
+    "compacted soil"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "soilgrids.bdod_0_30cm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled map at 250 m for the top 30 cm, not a soil test of the field."
+  },
+  {
+   "key": "land_cover",
+   "noun": "land cover",
+   "phrases": [
+    "land cover",
+    "landcover",
+    "land use",
+    "what covers the ground",
+    "kind of land",
+    "type of land"
+   ],
+   "excludes": [
+    "change",
+    "changed"
+   ],
+   "lead_bands": [
+    "esa_worldcover.lc_2021"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One 10 m pixel of a map for 2021. About three pixels in four of that map are right."
+  },
+  {
+   "key": "climate_class",
+   "noun": "climate class",
+   "phrases": [
+    "climate class",
+    "climate zone",
+    "climate type",
+    "kind of climate",
+    "koppen",
+    "köppen",
+    "what climate"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "koppen"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A map of climate classes at about 1 km."
+  },
+  {
+   "key": "land_surface_temperature",
+   "noun": "land surface temperature by day",
+   "phrases": [
+    "land surface temperature",
+    "surface temperature",
+    "ground temperature",
+    "lst",
+    "how hot is the ground",
+    "temperature of the ground"
+   ],
+   "excludes": [
+    "sea surface",
+    "night"
+   ],
+   "lead_bands": [
+    "modis.lst_day_8day"
+   ],
+   "context_bands": [
+    "modis.lst_night_8day"
+   ],
+   "rules": [],
+   "uncertainty": "The skin of the ground at about 1 km, the mean of the clear days in 8 days. The air is usually cooler by day."
+  },
+  {
+   "key": "night_surface_temperature",
+   "noun": "land surface temperature by night",
+   "phrases": [
+    "night surface temperature",
+    "land surface temperature at night",
+    "surface temperature at night",
+    "ground temperature at night"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "modis.lst_night_8day"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "The skin of the ground at about 1 km, the mean of the clear nights in 8 days."
+  },
+  {
+   "key": "sea_surface_temperature",
+   "noun": "sea surface temperature",
+   "phrases": [
+    "sea surface temperature",
+    "sst",
+    "sea temperature",
+    "ocean temperature",
+    "water temperature",
+    "how warm is the sea",
+    "how cold is the sea",
+    "temperature of the sea",
+    "temperature of the ocean"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "marine.sst"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A marine model's value for the hour. It holds the sea only, not lakes or rivers.",
+   "weather": true
+  },
+  {
+   "key": "wave_height",
+   "noun": "wave height",
+   "phrases": [
+    "wave height",
+    "how high are the waves",
+    "height of the waves",
+    "waves",
+    "how rough is the sea"
+   ],
+   "excludes": [
+    "heat",
+    "radio",
+    "sound",
+    "light"
+   ],
+   "lead_bands": [
+    "marine.wave_height"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A marine model's value for the hour. Near a shore the waves can differ.",
+   "weather": true
+  },
+  {
+   "key": "swell_height",
+   "noun": "swell height",
+   "phrases": [
+    "swell height",
+    "swell"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "marine.swell_height"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A marine model's value for the hour.",
+   "weather": true
+  },
+  {
+   "key": "snow_depth",
+   "noun": "snow depth",
+   "phrases": [
+    "snow depth",
+    "how deep is the snow",
+    "depth of the snow",
+    "depth of snow",
+    "how much snow"
+   ],
+   "excludes": [
+    "risk",
+    "prone",
+    "hazard",
+    "vulnerable",
+    "vulnerability",
+    "likely",
+    "chance",
+    "probability",
+    "insurance",
+    "suitable",
+    "safe"
+   ],
+   "lead_bands": [
+    "era5.snow_depth"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": ""
+  },
+  {
+   "key": "vegetation_moisture",
+   "noun": "moisture in the vegetation (NDMI)",
+   "phrases": [
+    "ndmi",
+    "vegetation moisture",
+    "moisture in the vegetation",
+    "plant moisture",
+    "leaf moisture",
+    "canopy moisture"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "indices.ndmi"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze change it."
+  },
+  {
+   "key": "enhanced_vegetation_index",
+   "noun": "enhanced vegetation index",
+   "phrases": [
+    "evi",
+    "enhanced vegetation index"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "indices.evi"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze change it."
+  },
+  {
+   "key": "red_edge_index",
+   "noun": "red-edge vegetation index",
+   "phrases": [
+    "ndre",
+    "red edge index"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "indices.ndre"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze change it."
+  },
+  {
+   "key": "burn_index",
+   "noun": "burn index (NBR)",
+   "phrases": [
+    "nbr",
+    "normalized burn ratio",
+    "normalised burn ratio",
+    "burn index"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "indices.nbr"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze change it."
+  },
+  {
+   "key": "built_up_index",
+   "noun": "built-up index",
+   "phrases": [
+    "ndbi",
+    "built up index"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "indices.ndbi"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One pixel on one scene. Thin cloud and haze change it."
+  },
+  {
+   "key": "evapotranspiration",
+   "noun": "evapotranspiration over 8 days",
+   "phrases": [
+    "evapotranspiration",
+    "water loss from crops"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "modis.et_8day"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "MODIS at 500 m, the sum of 8 days."
+  },
+  {
+   "key": "plant_productivity",
+   "noun": "gross primary productivity over 8 days",
+   "phrases": [
+    "gross primary productivity",
+    "gpp",
+    "plant productivity"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "modis.gpp_8day"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "MODIS at 500 m, the sum of 8 days."
+  },
+  {
+   "key": "buildings",
+   "noun": "buildings in the cell",
+   "phrases": [
+    "how many buildings",
+    "number of buildings",
+    "building count"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "overture.buildings.count"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "Counted from Overture Maps in one cell of about 10 m, not over the whole place."
+  },
+  {
+   "key": "tree_cover_2000",
+   "noun": "tree cover in the year 2000",
+   "phrases": [
+    "tree cover in 2000",
+    "canopy cover in 2000",
+    "forest cover in 2000"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "forest_change.treecover2000"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One 30 m pixel in the year 2000. Later loss or growth is not in it."
+  },
+  {
+   "key": "water_occurrence",
+   "noun": "time under water from 1984 to 2021",
+   "phrases": [
+    "water occurrence",
+    "how often is it under water",
+    "how often under water",
+    "how often is there water"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "surface_water.occurrence"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "One 30 m pixel of the JRC water record."
+  },
+  {
+   "key": "normal_rainfall",
+   "noun": "normal rain in a year",
+   "phrases": [
+    "annual rainfall",
+    "yearly rainfall",
+    "average rainfall",
+    "normal rainfall",
+    "mean annual rainfall",
+    "average annual rainfall",
+    "annual precipitation",
+    "average precipitation",
+    "average annual precipitation",
+    "rainfall per year",
+    "rain per year",
+    "rain does it get in a year"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "terraclimate.precip_normal_mm"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "The mean of 1981 to 2010 at about 4 km. Any one year can differ much.",
+   "when_dated": "precipitation"
+  },
+  {
+   "key": "normal_temperature",
+   "noun": "normal temperature of the year",
+   "phrases": [
+    "average temperature",
+    "annual temperature",
+    "mean temperature",
+    "average annual temperature",
+    "mean annual temperature",
+    "normal temperature",
+    "average yearly temperature"
+   ],
+   "excludes": [],
+   "lead_bands": [
+    "terraclimate.tmean_normal_c"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "The mean of 1981 to 2010 at about 4 km, day and night together.",
+   "when_dated": "air_temperature"
+  }
+ ]
+}

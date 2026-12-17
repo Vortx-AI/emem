@@ -677,90 +677,9 @@ pub(crate) fn answer_form(q: &str) -> AnswerForm {
 
 // ── Quantity ────────────────────────────────────────────────────────────
 
-/// A threshold that turns one reading into yes, no, or "cannot tell".
-#[derive(Debug)]
-pub(crate) struct Rule {
-    pub(crate) band: &'static str,
-    yes_from: f64,
-    no_from: f64,
-    higher_is_yes: bool,
-    /// Distance from the line inside which a reading is weak evidence.
-    margin: f64,
-    pub(crate) yes: &'static str,
-    pub(crate) no: &'static str,
-    pub(crate) between: &'static str,
-    pub(crate) basis: &'static str,
-    /// At or above this value the reading does not measure the quantity at
-    /// all, and the text says what it is instead: a glacier pack in a snow
-    /// model is not snow that fell or lay on the date asked.
-    void_from: Option<(f64, &'static str)>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Judgement {
-    Yes,
-    No,
-    Between,
-}
-
-impl Rule {
-    pub(crate) fn judge(&self, v: f64) -> Judgement {
-        if self.void_at(v).is_some() {
-            return Judgement::Between;
-        }
-        let (yes, no) = if self.higher_is_yes {
-            (v >= self.yes_from, v < self.no_from)
-        } else {
-            (v <= self.yes_from, v > self.no_from)
-        };
-        if yes {
-            Judgement::Yes
-        } else if no {
-            Judgement::No
-        } else {
-            Judgement::Between
-        }
-    }
-
-    fn void_at(&self, v: f64) -> Option<&'static str> {
-        self.void_from.filter(|(x, _)| v >= *x).map(|(_, t)| t)
-    }
-
-    fn near_line(&self, v: f64) -> bool {
-        (v - self.yes_from).abs() < self.margin || (v - self.no_from).abs() < self.margin
-    }
-}
-
-/// What a question asks to be measured, and which reading measures it.
-#[derive(Debug)]
-pub(crate) struct Quantity {
-    pub(crate) key: &'static str,
-    pub(crate) noun: &'static str,
-    terms: &'static [&'static str],
-    /// A question about risk, likelihood or suitability is not a question
-    /// about the reading: "is this flood-prone" is not "is it flooded".
-    excludes: &'static [&'static str],
-    /// In order of preference: the first one present answers.
-    pub(crate) lead_bands: &'static [&'static str],
-    /// Read beside the lead band because the answer depends on them.
-    pub(crate) context_bands: &'static [&'static str],
-    rules: &'static [Rule],
-    uncertainty: &'static str,
-}
-
-const RISK_WORDS: &[&str] = &[
-    "risk",
-    "prone",
-    "hazard",
-    "vulnerable",
-    "vulnerability",
-    "likely",
-    "chance",
-    "probability",
-    "insurance",
-    "suitable",
-    "safe",
-];
+pub(crate) use emem_core::measures::{asked as asked_quantity, Judgement};
+pub(crate) type Rule = emem_core::measures::Rule<'static>;
+pub(crate) type Quantity = emem_core::measures::Measure<'static>;
 
 /// What a lead band that is not an observation says about itself, in place of
 /// the quantity's caution, which is written for the observation.
@@ -774,204 +693,6 @@ fn lead_caution(band: &str) -> Option<&'static str> {
         ),
         _ => None,
     }
-}
-
-pub(crate) static QUANTITIES: &[Quantity] = &[
-    Quantity {
-        key: "snow_cover",
-        noun: "snow on the ground",
-        terms: &["snow", "snowy", "snow-covered", "snowpack", "snow cover", "ndsi"],
-        excludes: RISK_WORDS,
-        // The observation first. The reanalysis answers only when no optical
-        // pass is near the date asked, such as in the polar night.
-        lead_bands: &["indices.ndsi", "era5.snow_depth"],
-        context_bands: &[],
-        rules: &[
-            Rule {
-                band: "indices.ndsi",
-                yes_from: 0.4,
-                no_from: 0.0,
-                higher_is_yes: true,
-                margin: 0.05,
-                yes: "snow on the ground",
-                no: "no snow on the ground",
-                between: "snow or cloud, which this index cannot tell apart",
-                basis: "snow_likelihood_from_ndsi@1: NDSI at or above 0.4 reads as snow, below 0 as no snow, and between them as snow or cloud (Salomonson and Appel 2004)",
-                void_from: None,
-            },
-            Rule {
-                band: "era5.snow_depth",
-                yes_from: 0.05,
-                no_from: 0.01,
-                higher_is_yes: true,
-                margin: 0.005,
-                yes: "snow on the ground in the ERA5-Land reanalysis",
-                no: "no snow on the ground in the ERA5-Land reanalysis",
-                between: "a layer under 5 cm in the ERA5-Land reanalysis, too thin to call",
-                basis: "ERA5-Land snow depth (Munoz-Sabater et al. 2021): 5 cm or more reads as snow on the ground, under 1 cm as none",
-                void_from: Some((
-                    crate::persist::GLACIER_PACK_M,
-                    "a pack of 10 m or more, which ERA5-Land holds on a glacier all year, so it says nothing about snow on the date asked",
-                )),
-            },
-        ],
-        uncertainty: "One pixel on one scene. Cloud raises NDSI as snow does, so a reading between 0 and 0.4 is not decisive.",
-    },
-    Quantity {
-        key: "surface_water",
-        noun: "open water",
-        terms: &[
-            "high water",
-            "low water",
-            "high tide",
-            "low tide",
-            "tide",
-            "tidal",
-            "flooded",
-            "flooding",
-            "under water",
-            "underwater",
-            "inundated",
-            "inundation",
-            "water level",
-            "open water",
-            "surface water",
-            "waterlogged",
-            "water extent",
-            "mndwi",
-            "ndwi",
-            "is there water",
-        ],
-        excludes: RISK_WORDS,
-        lead_bands: &["indices.mndwi", "indices.ndwi", "sentinel1_raw"],
-        context_bands: &["surface_water.occurrence"],
-        rules: &[
-            Rule {
-                band: "indices.mndwi",
-                yes_from: 0.0,
-                no_from: 0.0,
-                higher_is_yes: true,
-                margin: 0.05,
-                yes: "open water",
-                no: "no open water",
-                between: "",
-                basis: "MNDWI above 0 reads as open water (Xu 2006)",
-                void_from: None,
-            },
-            Rule {
-                band: "indices.ndwi",
-                yes_from: 0.0,
-                no_from: 0.0,
-                higher_is_yes: true,
-                margin: 0.05,
-                yes: "open water",
-                no: "no open water",
-                between: "",
-                basis: "NDWI above 0 reads as open water (McFeeters 1996)",
-                void_from: None,
-            },
-            Rule {
-                band: "sentinel1_raw",
-                yes_from: -16.0,
-                no_from: -16.0,
-                higher_is_yes: false,
-                margin: 1.0,
-                yes: "open water",
-                no: "no open water",
-                between: "",
-                basis: "flood_extent_sar_threshold@1: Sentinel-1 VV backscatter below -16 dB reads as open water (Twele et al. 2016)",
-                void_from: None,
-            },
-        ],
-        uncertainty: "One pixel. A pixel that mixes water and land reads near the line, so a value close to it is weak evidence either way.",
-    },
-    Quantity {
-        key: "ground_elevation",
-        noun: "ground elevation",
-        terms: &[
-            "elevation",
-            "altitude",
-            "above sea level",
-            "below sea level",
-            "how high",
-            "height above",
-            "ground height",
-            "terrain height",
-            "dem",
-        ],
-        excludes: &["building", "tower", "tree", "canopy", "tide", "water level"],
-        lead_bands: &["copdem30m.elevation_mean", "dem.elevation_mean", "gmrt.topobathy_mean"],
-        context_bands: &[],
-        rules: &[],
-        uncertainty: "Copernicus DEM GLO-30 is a 30 m surface model, so buildings and trees raise it; its specification gives an absolute vertical accuracy better than 4 m for 90% of points.",
-    },
-    Quantity {
-        key: "vegetation",
-        noun: "vegetation",
-        terms: &[
-            "ndvi",
-            "vegetation",
-            "vegetated",
-            "greenness",
-            "how green",
-            "green cover",
-            "plant cover",
-        ],
-        excludes: RISK_WORDS,
-        lead_bands: &["indices.ndvi", "modis.ndvi_mean"],
-        context_bands: &[],
-        rules: &[Rule {
-            band: "indices.ndvi",
-            yes_from: 0.2,
-            no_from: 0.1,
-            higher_is_yes: true,
-            margin: 0.03,
-            yes: "live vegetation",
-            no: "little or no live vegetation",
-            between: "sparse cover that this index does not separate from bare ground",
-            basis: "NDVI below about 0.1 is bare ground, built surface, water or snow, and above about 0.2 live vegetation",
-            void_from: None,
-        }],
-        uncertainty: "One pixel on one scene. Thin cloud and haze lower NDVI.",
-    },
-    Quantity {
-        key: "air_temperature",
-        noun: "air temperature",
-        terms: &["temperature", "how hot", "how cold", "how warm"],
-        excludes: &["surface temperature", "land surface", "lst", "risk"],
-        lead_bands: &["weather.temperature_2m"],
-        context_bands: &[],
-        rules: &[],
-        uncertainty: "",
-    },
-    Quantity {
-        key: "precipitation",
-        noun: "precipitation",
-        terms: &["rain", "raining", "rainfall", "precipitation"],
-        excludes: RISK_WORDS,
-        lead_bands: &["weather.precipitation_mm", "chirps.precip_daily_mm"],
-        context_bands: &[],
-        rules: &[],
-        uncertainty: "",
-    },
-    Quantity {
-        key: "fine_particulates",
-        noun: "PM2.5",
-        terms: &["air quality", "pm2.5", "pm25", "particulate", "particulates", "smog"],
-        excludes: &[],
-        lead_bands: &["cams.pm25"],
-        context_bands: &[],
-        rules: &[],
-        uncertainty: "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
-    },
-];
-
-/// The quantity a question asks about, if one of the known ones.
-pub(crate) fn asked_quantity(q: &str) -> Option<&'static Quantity> {
-    let l = q.to_lowercase();
-    QUANTITIES.iter().find(|qt| {
-        qt.terms.iter().any(|t| has_term(&l, t)) && !qt.excludes.iter().any(|x| has_term(&l, x))
-    })
 }
 
 // ── Readings ────────────────────────────────────────────────────────────
@@ -992,6 +713,8 @@ pub(crate) fn static_layer_source(band: &str) -> Option<&'static str> {
         "ESA WorldCover 2021"
     } else if b.starts_with("soilgrids.") {
         "ISRIC SoilGrids 2.0, modelled soil properties"
+    } else if b.starts_with("terraclimate.") {
+        "the TerraClimate normals of 1981 to 2010"
     } else if b.starts_with("jrc_gfc2020.") {
         "JRC Global Forest Cover 2020"
     } else if b.starts_with("hansen.") || b.starts_with("forest_change.") {
@@ -1017,6 +740,10 @@ pub(crate) struct Reading {
     pub(crate) static_release: Option<String>,
     /// Cadence of the band, in seconds; 0 for a static layer.
     pub(crate) slot_s: i64,
+    /// Where the true value lies, from the signed inputs of the reading.
+    pub(crate) range: Option<(f64, f64)>,
+    /// The name of the class, for a band that holds one.
+    pub(crate) class: Option<String>,
 }
 
 impl Reading {
@@ -1044,7 +771,22 @@ impl Reading {
                 .and_then(|v| v.as_str())
                 .map(String::from),
             slot_s: o.get("slot_s").and_then(|v| v.as_i64()).unwrap_or(0),
+            range: o
+                .pointer("/range/low")
+                .and_then(JsonValue::as_f64)
+                .zip(o.pointer("/range/high").and_then(JsonValue::as_f64)),
+            class: o.get("class").and_then(|v| v.as_str()).map(String::from),
         })
+    }
+
+    fn holds(&self) -> bool {
+        self.value.is_some() || self.class.is_some()
+    }
+
+    /// The range of true values a rule has to agree on: the reading's own, or
+    /// the margin of the rule on both sides.
+    pub(crate) fn range_for(&self, r: &Rule, v: f64) -> (f64, f64) {
+        self.range.unwrap_or((v - r.margin, v + r.margin))
     }
 
     pub(crate) fn is_static(&self) -> bool {
@@ -1069,8 +811,16 @@ fn fmt_num(v: f64) -> String {
 
 fn reading_phrase(r: &Reading) -> String {
     let label = crate::band_display_label(&r.band);
+    if let Some(c) = &r.class {
+        return format!("{label} {c}");
+    }
     let v = r.value.map(fmt_num).unwrap_or_else(|| "no value".into());
     match r.unit.as_deref() {
+        Some("K") => format!(
+            "{label} {} °C ({v} K)",
+            r.value
+                .map_or_else(String::new, |k| format!("{:.1}", k - 273.15))
+        ),
         Some(u) if !u.is_empty() && u != "1" => format!("{label} {v} {u}"),
         _ => format!("{label} {v}"),
     }
@@ -1296,11 +1046,7 @@ pub(crate) fn direct_answer(inp: &AnswerInputs) -> Option<JsonValue> {
     let candidates: Vec<&Reading> = qty
         .lead_bands
         .iter()
-        .filter_map(|b| {
-            inp.readings
-                .iter()
-                .find(|r| r.band == *b && r.value.is_some())
-        })
+        .filter_map(|b| inp.readings.iter().find(|r| r.band == *b && r.holds()))
         .collect();
     let timing_of = |r: &Reading| -> Option<Timing> {
         let t = dated?;
@@ -1442,14 +1188,23 @@ pub(crate) fn direct_answer(inp: &AnswerInputs) -> Option<JsonValue> {
             fmt_num(v)
         ));
     }
-    let rule = qty.rules.iter().find(|r| r.band == lead.band);
+    let rule = qty.rule(&lead.band);
     if let Some(r) = rule {
-        if r.near_line(v) {
+        let (lo, hi) = lead.range_for(r, v);
+        if r.judge(v) != Judgement::Between && r.judge_range(lo, hi) == Judgement::Between {
             limits.push(format!(
-                "{} is close to the rule's line, so it is weak evidence either way.",
-                reading_phrase(lead)
+                "{} is close to the rule's line: with the error of the reading the true value is from {} to {}, so it is weak evidence either way.",
+                reading_phrase(lead),
+                fmt_num(lo),
+                fmt_num(hi)
             ));
         }
+    } else if let Some((lo, hi)) = lead.range {
+        limits.push(format!(
+            "The map gives a 90% range from {} to {} for this value.",
+            fmt_num(lo),
+            fmt_num(hi)
+        ));
     }
     match lead_caution(&lead.band) {
         Some(c) => limits.push(c.to_string()),
@@ -1517,6 +1272,12 @@ pub(crate) fn direct_answer(inp: &AnswerInputs) -> Option<JsonValue> {
     let mut out = base(verdict.as_deref(), sentence, limits);
     if let Some(m) = out.as_object_mut() {
         m.insert("value".into(), json!(lead.value));
+        if let Some((lo, hi)) = lead.range {
+            m.insert("range".into(), json!({"low": lo, "high": hi}));
+        }
+        if let Some(c) = &lead.class {
+            m.insert("class".into(), json!(c));
+        }
         m.insert("unit".into(), json!(lead.unit));
         m.insert("band".into(), json!(lead.band));
         m.insert("fact_cid".into(), json!(lead.fact_cid));
@@ -1558,6 +1319,34 @@ pub(crate) fn direct_answer(inp: &AnswerInputs) -> Option<JsonValue> {
         series_next_step(&mut out);
     }
     Some(out)
+}
+
+/// The answer to the first measurement asked for, with the others after it.
+pub(crate) fn with_others(mut first: JsonValue, others: Vec<JsonValue>) -> JsonValue {
+    if others.is_empty() {
+        return first;
+    }
+    let said = |d: &JsonValue| d["sentence"].as_str().unwrap_or_default().to_string();
+    let sentence = std::iter::once(said(&first))
+        .chain(others.iter().map(said))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut limits = first["limits"].as_array().cloned().unwrap_or_default();
+    for l in others
+        .iter()
+        .filter_map(|o| o["limits"].as_array())
+        .flatten()
+    {
+        if !limits.contains(l) {
+            limits.push(l.clone());
+        }
+    }
+    if let Some(m) = first.as_object_mut() {
+        m.insert("sentence".into(), json!(sentence));
+        m.insert("limits".into(), JsonValue::Array(limits));
+        m.insert("also".into(), JsonValue::Array(others));
+    }
+    first
 }
 
 fn is_tide_pair(a: &str, b: &str) -> bool {
@@ -2464,6 +2253,8 @@ mod tests {
             observed_basis: basis.into(),
             static_release: None,
             slot_s: if basis == "static_layer" { 0 } else { DAY },
+            range: None,
+            class: None,
         }
     }
 

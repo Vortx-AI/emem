@@ -258,6 +258,8 @@ mod tests {
             observed_basis: "slot".into(),
             static_release: None,
             slot_s: 3600,
+            range: None,
+            class: None,
         }
     }
 

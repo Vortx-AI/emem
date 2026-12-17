@@ -102,6 +102,7 @@ def table : List Entry := [
   ⟨["aboveground", "biomass"], "agb_ndvi_powerlaw@2"⟩,
   ⟨["forest", "biomass"], "agb_ndvi_powerlaw@2"⟩,
   ⟨["biomass", "density"], "agb_ndvi_powerlaw@2"⟩,
+  ⟨["biomass"], "agb_ndvi_powerlaw@2"⟩,
   ⟨["turbidity"], "water_turbidity_red_band@1"⟩,
   ⟨["turbid"], "water_turbidity_red_band@1"⟩,
   ⟨["how", "muddy", "is", "the", "water"], "water_turbidity_red_band@1"⟩,

@@ -2,7 +2,8 @@
 //!
 //! [`emem_core::crops`] holds the crop limits and the rule. This module reads
 //! the place: soil pH from the recall, and the daily temperature and rain of
-//! the last full year from their signed records.
+//! the last full years from their signed records. Each year is judged on its
+//! own and the middle one answers, so one odd year does not.
 
 use crate::ask_formula::number;
 use crate::{rain_series, soil_window, temperature_series, AppState};
@@ -16,6 +17,8 @@ pub(crate) const KEY: &str = "crop_suitability_ecocrop@1";
 pub(crate) const PH_BAND: &str = "soilgrids.phh2o_0_30cm";
 /// How long ask waits for a year of daily records.
 const READ_CAP: std::time::Duration = std::time::Duration::from_secs(25);
+/// How many full years are judged.
+const YEARS: i64 = 5;
 /// A year with fewer days than this is not used.
 const MIN_DAYS: usize = 360;
 /// From this score on EcoCrop's classes say "suitable". Below it is marginal.
@@ -28,19 +31,20 @@ const SOIL_HALF_DEG: f64 = 0.11;
 /// How long ask waits for one soil value.
 const SOIL_READ_CAP: std::time::Duration = std::time::Duration::from_secs(16);
 
-/// Soil pH at the place or on the nearest land that has a value.
+/// A soil value at the place or on the nearest land that has one.
 pub(crate) struct Soil {
-    ph: f64,
-    cid: Option<String>,
+    pub(crate) value: f64,
+    pub(crate) unit: Option<String>,
+    pub(crate) cid: Option<String>,
     /// Distance from the place, km. 0 at the place.
-    km: f64,
+    pub(crate) km: f64,
 }
 
 /// `Ok(None)` when the map has no value there, `Err` when it did not answer.
-async fn read_ph(s: &AppState, cell: String) -> Result<Option<(f64, Option<String>)>, ()> {
+async fn read_soil(s: &AppState, cell: String, band: &str) -> Result<Option<Soil>, ()> {
     let req = emem_primitives::recall::RecallReq {
         cell,
-        bands: Some(vec![PH_BAND.to_string()]),
+        bands: Some(vec![band.to_string()]),
         tslot: None,
         ..Default::default()
     };
@@ -49,7 +53,18 @@ async fn read_ph(s: &AppState, cell: String) -> Result<Option<(f64, Option<Strin
         .await
         .map_err(|_| ())?
         .map_err(|_| ())?;
-    let found = crate::newest_finite_scalar(&resp.facts, &resp.receipt.fact_cids, PH_BAND);
+    let unit = resp.facts.iter().find_map(|f| match f {
+        emem_fact::Fact::Primary(p) if p.band == band => p.unit.clone(),
+        _ => None,
+    });
+    let found = crate::newest_finite_scalar(&resp.facts, &resp.receipt.fact_cids, band).map(
+        |(value, cid)| Soil {
+            value,
+            unit,
+            cid,
+            km: 0.0,
+        },
+    );
     // A map with no value there signs an absence. No fact at all is no answer.
     match found.is_none() && resp.facts.is_empty() {
         true => Err(()),
@@ -59,7 +74,8 @@ async fn read_ph(s: &AppState, cell: String) -> Result<Option<(f64, Option<Strin
 
 /// The soil map is blank in towns, and people name towns. So the nearest land
 /// with a value answers, and the answer gives the distance.
-pub(crate) async fn soil(s: &AppState, cell: &str) -> Result<Soil, String> {
+/// Every layer of the map is blank in the same places, so pH finds the land.
+pub(crate) async fn soil(s: &AppState, cell: &str, band: &str) -> Result<Soil, String> {
     let late = || "the soil map did not answer in time, so ask again in a minute".to_string();
     let at = emem_codec::latlng_from_cell64(cell).map_err(|e| e.to_string())?;
     let (lat, lng) = (at.lat_deg, at.lng_deg);
@@ -74,19 +90,15 @@ pub(crate) async fn soil(s: &AppState, cell: &str) -> Result<Soil, String> {
     if let Some((la, lo, km)) = near.ok().and_then(|w| w.nearest(lat, lng)) {
         tries.push((emem_codec::geo::cell64_from_latlng(la, lo), km));
     }
-    let mut found = None;
     for (cell, km) in tries {
-        if let Some((ph, cid)) = read_ph(s, cell).await.map_err(|()| late())? {
-            found = Some((ph, cid, km));
-            break;
+        if let Some(found) = read_soil(s, cell, band).await.map_err(|()| late())? {
+            return Ok(Soil {
+                km: (km * 10.0).round() / 10.0,
+                ..found
+            });
         }
     }
-    let (ph, cid, km) = found.ok_or("the soil map has no value within 12 km")?;
-    Ok(Soil {
-        ph,
-        cid,
-        km: (km * 10.0).round() / 10.0,
-    })
+    Err("the soil map has no value within 12 km".into())
 }
 
 /// A signed daily record, reduced to what an answer cites.
@@ -95,7 +107,7 @@ struct Record {
     cid: String,
 }
 
-/// The last full year at the place. An error says why a record is missing.
+/// One full year at the place. An error says why a record is missing.
 pub(crate) struct Year {
     year: i64,
     /// Mean and lowest temperature of each day, °C.
@@ -124,12 +136,16 @@ fn daily(v: &JsonValue, field: &str) -> Result<(Vec<f64>, Record), String> {
     ))
 }
 
-pub(crate) async fn last_year(s: &AppState, cell: &str, now_unix: i64) -> Year {
-    let year = crate::iso8601_utc(now_unix.max(0) as u64)
+/// The last full years, oldest first.
+pub(crate) async fn last_years(s: &AppState, cell: &str, now_unix: i64) -> Vec<Year> {
+    let this = crate::iso8601_utc(now_unix.max(0) as u64)
         .get(..4)
         .and_then(|y| y.parse::<i64>().ok())
-        .unwrap_or(1970)
-        - 1;
+        .unwrap_or(1970);
+    futures_util::future::join_all((this - YEARS..this).map(|y| one_year(s, cell, y))).await
+}
+
+async fn one_year(s: &AppState, cell: &str, year: i64) -> Year {
     let (start, end) = (format!("{year}-01-01"), format!("{year}-12-31"));
     let temps = temperature_series::TemperatureSeriesReq {
         lat: None,
@@ -251,6 +267,51 @@ fn judge(crop: &'static Crop, ph: Option<f64>, year: &Year) -> Judged {
     }
 }
 
+impl Year {
+    fn complete(&self) -> bool {
+        self.temps.is_ok() && self.rain.is_ok()
+    }
+}
+
+/// A crop over the years: the middle year, and the score of every year.
+struct Typical<'a> {
+    year: &'a Year,
+    judged: Judged,
+    scores: Vec<(i64, u32)>,
+}
+
+/// The year in the middle when the years are put in order of their score, the
+/// lower one of two. A year with a missing record counts only when all do.
+fn typical<'a>(crop: &'static Crop, ph: Option<f64>, years: &'a [Year]) -> Option<Typical<'a>> {
+    let some = years.iter().any(Year::complete);
+    let mut all: Vec<(&Year, Judged)> = years
+        .iter()
+        .filter(|y| !some || y.complete())
+        .map(|y| (y, judge(crop, ph, y)))
+        .collect();
+    let scores = all
+        .iter()
+        .filter_map(|(y, j)| Some((y.year, j.score?)))
+        .collect();
+    all.sort_by_key(|(_, j)| (j.verdict != Verdict::No, j.score));
+    let middle = all.len().checked_sub(1)? / 2;
+    let (year, judged) = all.swap_remove(middle);
+    Some(Typical {
+        year,
+        judged,
+        scores,
+    })
+}
+
+/// "2021 to 2025", or the one year.
+fn span(years: &[i64]) -> String {
+    match (years.iter().min(), years.iter().max()) {
+        (Some(a), Some(b)) if a != b => format!("{a} to {b}"),
+        (Some(a), _) => a.to_string(),
+        _ => String::new(),
+    }
+}
+
 fn month(day: usize) -> &'static str {
     const NAMES: [&str; 12] = [
         "January",
@@ -291,15 +352,16 @@ pub(crate) struct Inputs<'a> {
     pub(crate) q: &'a str,
     pub(crate) form: &'a str,
     pub(crate) soil: &'a Result<Soil, String>,
-    pub(crate) year: &'a Year,
+    pub(crate) years: &'a [Year],
     pub(crate) place: &'a str,
     pub(crate) place_notes: &'a [String],
 }
 
 pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
     let soil = inp.soil.as_ref().ok();
-    let ph = soil.map(|s| s.ph);
-    let year = inp.year;
+    let ph = soil.map(|s| s.value);
+    let some = inp.years.iter().any(Year::complete);
+    let read: Vec<&Year> = inp.years.iter().filter(|y| !some || y.complete()).collect();
     let mut limits = inp.place_notes.to_vec();
     limits.extend(
         [
@@ -309,8 +371,8 @@ pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
         .map(String::from),
     );
     limits.push(format!(
-        "Soil pH is a map value for about 250 m, not a soil test. Temperature and rain are those of {}, one year.",
-        year.year
+        "Soil pH is a map value for about 250 m, not a soil test. Temperature and rain are those of {}. Each year is judged on its own, and the middle one is told.",
+        span(&read.iter().map(|y| y.year).collect::<Vec<_>>())
     ));
 
     if let Some(s) = soil.filter(|s| s.km > 0.0) {
@@ -326,14 +388,15 @@ pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
     if let Err(e) = inp.soil {
         missing.push(e.clone());
     }
-    if let Err(e) = &year.temps {
-        missing.push(format!(
-            "the {} temperature record is missing: {e}",
-            year.year
-        ));
-    }
-    if let Err(e) = &year.rain {
-        missing.push(format!("the {} rain record is missing: {e}", year.year));
+    for year in read.iter().filter(|y| !y.complete()).take(1) {
+        for (what, e) in [
+            ("temperature", year.temps.as_ref().err()),
+            ("rain", year.rain.as_ref().err()),
+        ] {
+            if let Some(e) = e {
+                missing.push(format!("the {} {what} record is missing: {e}", year.year));
+            }
+        }
     }
 
     let (verdict, sentence, detail) = match ask {
@@ -350,13 +413,16 @@ pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
         }
         CropQuestion::Which => which(ph, &missing, inp),
     };
-    let records: Vec<&Record> = [
-        year.temps.as_ref().ok().map(|t| &t.2),
-        year.rain.as_ref().ok().map(|r| &r.1),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
+    let records: Vec<&Record> = read
+        .iter()
+        .flat_map(|y| {
+            [
+                y.temps.as_ref().ok().map(|t| &t.2),
+                y.rain.as_ref().ok().map(|r| &r.1),
+            ]
+        })
+        .flatten()
+        .collect();
     json!({
         "schema": "emem.ask_direct.v1",
         "form": inp.form,
@@ -373,12 +439,15 @@ pub(crate) fn direct_answer(ask: &CropQuestion, inp: &Inputs) -> JsonValue {
     })
 }
 
-fn detail(j: &Judged) -> JsonValue {
+fn detail(t: &Typical) -> JsonValue {
+    let j = &t.judged;
     json!({
         "crop": j.crop.name(),
         "ecocrop_code": j.crop.ecocrop_code,
         "verdict": j.verdict,
         "score": j.score,
+        "year": t.year.year,
+        "score_by_year": t.scores.iter().map(|(y, s)| json!({"year": y, "score": s})).collect::<Vec<_>>(),
         "soil_ph": j.grades[0],
         "season_temperature": j.grades[1],
         "rain": j.grades[2],
@@ -397,15 +466,22 @@ fn one(
     missing: &[String],
     inp: &Inputs,
 ) -> (&'static str, String, JsonValue) {
-    let j = judge(crop, ph, inp.year);
-    let (name, place, year) = (crop.name(), inp.place, inp.year.year);
+    let Some(t) = typical(crop, ph, inp.years) else {
+        return (
+            "cannot_tell",
+            format!("Cannot tell: no year of weather was read at {}.", inp.place),
+            json!([]),
+        );
+    };
+    let (j, whole) = (&t.judged, t.year);
+    let (name, place, year) = (crop.name(), inp.place, whole.year);
     let soil = inp.soil.as_ref().ok().map(|s| {
         let near = if s.km > 0.0 {
             format!(" on land {} km away", s.km)
         } else {
             String::new()
         };
-        against(&format!("soil pH {}{near}", number(s.ph)), &crop.soil_ph)
+        against(&format!("soil pH {}{near}", number(s.value)), &crop.soil_ph)
     });
     let heat = j.season.as_ref().map(|(from, s)| {
         if let Some(kill) = crop.kill_c.filter(|_| s.killed(crop.kill_c)) {
@@ -436,7 +512,7 @@ fn one(
             &crop.temp_c,
         )
     });
-    let rain = inp.year.rain.as_ref().ok().map(|r| {
+    let rain = whole.rain.as_ref().ok().map(|r| {
         against(
             &format!("{} mm of rain in {year}", number(r.0)),
             &crop.rain_mm,
@@ -517,7 +593,7 @@ fn one(
             ),
         ),
         Verdict::CannotTell if missing.is_empty() => {
-            let dry = inp.year.rain.as_ref().is_ok_and(|r| r.0 < crop.rain_mm.0);
+            let dry = whole.rain.as_ref().is_ok_and(|r| r.0 < crop.rain_mm.0);
             let need = if dry {
                 "It depends on irrigation"
             } else {
@@ -541,7 +617,22 @@ fn one(
             ),
         ),
     };
-    (verdict, sentence, json!([detail(&j)]))
+    let scores = t.scores.iter().map(|s| s.1);
+    let years = match (scores.clone().min(), scores.max()) {
+        (Some(lo), Some(hi)) if t.scores.len() > 1 => {
+            let n = t.scores.len();
+            let when = span(&t.scores.iter().map(|s| s.0).collect::<Vec<_>>());
+            if lo == hi {
+                format!(" The score is {lo} in each of the {n} years {when}.")
+            } else {
+                format!(
+                    " {year} is the middle one of the {n} years {when}, which score {lo} to {hi}."
+                )
+            }
+        }
+        _ => String::new(),
+    };
+    (verdict, sentence + &years, json!([detail(&t)]))
 }
 
 fn which(ph: Option<f64>, missing: &[String], inp: &Inputs) -> (&'static str, String, JsonValue) {
@@ -556,25 +647,34 @@ fn which(ph: Option<f64>, missing: &[String], inp: &Inputs) -> (&'static str, St
             json!([]),
         );
     }
-    let mut all: Vec<Judged> = crops().iter().map(|c| judge(c, ph, inp.year)).collect();
-    all.sort_by_key(|j| std::cmp::Reverse(j.score));
-    let good = |j: &&Judged| j.score.is_some_and(|s| s >= GOOD);
+    let mut all: Vec<Typical> = crops()
+        .iter()
+        .filter_map(|c| typical(c, ph, inp.years))
+        .collect();
+    all.sort_by_key(|t| std::cmp::Reverse(t.judged.score));
+    let good = |t: &&Typical| t.judged.score.is_some_and(|s| s >= GOOD);
     let top: Vec<String> = all
         .iter()
         .filter(good)
         .take(SHOWN)
-        .map(|j| format!("{} ({})", j.crop.name(), j.score.unwrap_or_default()))
+        .map(|t| {
+            let j = &t.judged;
+            format!("{} ({})", j.crop.name(), j.score.unwrap_or_default())
+        })
         .collect();
     let dry: Vec<String> = all
         .iter()
-        .filter(|j| j.verdict == Verdict::CannotTell)
-        .map(|j| j.crop.name())
+        .filter(|t| t.judged.verdict == Verdict::CannotTell)
+        .map(|t| t.judged.crop.name())
         .collect();
     let poor = all
         .iter()
-        .filter(|j| j.verdict == Verdict::Can && !good(j))
+        .filter(|t| t.judged.verdict == Verdict::Can && !good(t))
         .count();
-    let no = all.iter().filter(|j| j.verdict == Verdict::No).count();
+    let no = all
+        .iter()
+        .filter(|t| t.judged.verdict == Verdict::No)
+        .count();
     let lead = if top.is_empty() {
         format!(
             "None of the {} crops checked scores {GOOD} of 100 or more at {place}.",
@@ -595,15 +695,27 @@ fn which(ph: Option<f64>, missing: &[String], inp: &Inputs) -> (&'static str, St
     } else {
         format!(" Only with irrigation or drainage: {}.", dry.join(", "))
     };
+    let wet: Vec<(i64, f64)> = inp
+        .years
+        .iter()
+        .filter(|y| y.complete())
+        .filter_map(|y| Some((y.year, y.rain.as_ref().ok()?.0)))
+        .collect();
+    let mut rain: Vec<f64> = wet.iter().map(|w| w.1).collect();
+    rain.sort_by(f64::total_cmp);
     let sentence = format!(
-        "{lead}{more}{water} {poor} others could grow but score under {GOOD}, and {no} could not. From soil pH {}, and the daily temperature and {} mm of rain of {}.",
+        "{lead}{more}{water} {poor} others could grow but score under {GOOD}, and {no} could not. From soil pH {}, and the daily temperature and rain of {}, the middle year for each crop. A year had {} mm of rain.",
         number(ph.unwrap_or_default()),
-        number(inp.year.rain.as_ref().map_or(0.0, |r| r.0)),
-        inp.year.year
+        span(&wet.iter().map(|w| w.0).collect::<Vec<_>>()),
+        match (rain.first(), rain.last()) {
+            (Some(a), Some(b)) if a != b => format!("{} to {}", number(*a), number(*b)),
+            (Some(a), _) => number(*a),
+            _ => "an unknown number of".into(),
+        }
     );
     let shown: Vec<JsonValue> = all
         .iter()
-        .filter(|j| j.verdict != Verdict::No)
+        .filter(|t| t.judged.verdict != Verdict::No)
         .map(detail)
         .collect();
     ("listed", sentence, json!(shown))
@@ -640,8 +752,9 @@ mod tests {
         let (ask, _) = asked(q).unwrap();
         let soil = ph
             .ok_or("the soil map has no value here".to_string())
-            .map(|ph| Soil {
-                ph,
+            .map(|value| Soil {
+                value,
+                unit: None,
                 cid: Some("soil".into()),
                 km: 0.0,
             });
@@ -651,7 +764,7 @@ mod tests {
                 q,
                 form: "yes_no",
                 soil: &soil,
-                year: y,
+                years: std::slice::from_ref(y),
                 place: "Ludhiana",
                 place_notes: &[],
             },
@@ -728,6 +841,38 @@ mod tests {
             say("What can I grow here?", None, &y)["verdict"],
             "cannot_tell"
         );
+    }
+
+    /// One year with a killing frost does not decide, and one whose record did
+    /// not arrive is left out.
+    #[test]
+    fn the_middle_year_answers() {
+        let good = |y| Year {
+            year: y,
+            ..year(15.0, 30.0, 1200.0)
+        };
+        let frost = Year {
+            year: 2022,
+            ..year(3.0, 30.0, 1200.0)
+        };
+        let late = Year {
+            year: 2021,
+            rain: Err("late".into()),
+            ..year(3.0, 30.0, 800.0)
+        };
+        let mango = emem_core::crops::asked("Can I grow mangoes here?")
+            .unwrap()
+            .0;
+        let CropQuestion::One(crop) = mango else {
+            panic!("one crop")
+        };
+        let years = [late, frost, good(2023), good(2024)];
+        let t = typical(crop, Some(6.5), &years).unwrap();
+        assert_eq!((t.year.year, t.scores.len()), (2023, 3));
+        assert_ne!(t.judged.verdict, Verdict::No);
+        let t = typical(crop, Some(6.5), &years[..1]).unwrap();
+        assert_eq!(t.judged.score, None);
+        assert!(typical(crop, Some(6.5), &[]).is_none());
     }
 
     #[test]

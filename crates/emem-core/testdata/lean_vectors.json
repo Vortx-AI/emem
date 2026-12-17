@@ -450,6 +450,10 @@
    "key": "agb_ndvi_powerlaw@2"
   },
   {
+   "q": "What is the biomass in Pune?",
+   "key": "agb_ndvi_powerlaw@2"
+  },
+  {
    "q": "What is the turbidity in Pune?",
    "key": "water_turbidity_red_band@1"
   },
@@ -2426,6 +2430,1378 @@
     "gmrt.topobathy_mean": -7331.5535
    },
    "value": "14663107/2000"
+  }
+ ],
+ "measure": [
+  {
+   "q": "What is the NDVI at Mount Fuji?",
+   "key": "vegetation"
+  },
+  {
+   "q": "Is the Thames at high or low water?",
+   "key": "surface_water"
+  },
+  {
+   "q": "Is it flood-prone here?",
+   "key": null
+  },
+  {
+   "q": "Is there a risk of snow?",
+   "key": null
+  },
+  {
+   "q": "How high is the building?",
+   "key": null
+  },
+  {
+   "q": "What is the sea surface temperature off Goa?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "How hot is the ground in Delhi?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the wind speed and direction in Oslo?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "Is the ozone layer thin here?",
+   "key": null
+  },
+  {
+   "q": "heat waves in Delhi",
+   "key": null
+  },
+  {
+   "q": "What is emem?",
+   "key": null
+  },
+  {
+   "q": "",
+   "key": null
+  },
+  {
+   "q": "PM2.5 in Delhi",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "snow-covered ground",
+   "key": "snow_cover"
+  },
+  {
+   "q": "the land is dry",
+   "key": null
+  },
+  {
+   "q": "temperature then humidity",
+   "key": "air_temperature"
+  },
+  {
+   "q": "humidity then temperature",
+   "key": "humidity"
+  },
+  {
+   "q": "What is the snow in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the snowy in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the snow covered in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the snowpack in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the snow cover in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the ndsi in Pune?",
+   "key": "snow_cover"
+  },
+  {
+   "q": "What is the high water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the low water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the high tide in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the low tide in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the tide in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the tidal in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the flooded in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the flooding in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the under water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the underwater in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the inundated in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the inundation in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the water level in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the open water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the surface water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the waterlogged in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the water extent in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the mndwi in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the ndwi in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the is there water in Pune?",
+   "key": "surface_water"
+  },
+  {
+   "q": "What is the elevation in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the altitude in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the above sea level in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the below sea level in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the how high in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the height above in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the ground height in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the terrain height in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the dem in Pune?",
+   "key": "ground_elevation"
+  },
+  {
+   "q": "What is the ndvi in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the vegetation in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the vegetated in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the greenness in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the how green in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the green cover in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the plant cover in Pune?",
+   "key": "vegetation"
+  },
+  {
+   "q": "What is the temperature in Pune?",
+   "key": "air_temperature"
+  },
+  {
+   "q": "What is the how hot in Pune?",
+   "key": "air_temperature"
+  },
+  {
+   "q": "What is the how cold in Pune?",
+   "key": "air_temperature"
+  },
+  {
+   "q": "What is the how warm in Pune?",
+   "key": "air_temperature"
+  },
+  {
+   "q": "What is the rain in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the raining in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the rainy in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the rained in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the rainfall in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the precipitation in Pune?",
+   "key": "precipitation"
+  },
+  {
+   "q": "What is the air quality in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the pm2.5 in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the pm25 in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the particulate in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the particulates in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the smog in Pune?",
+   "key": "fine_particulates"
+  },
+  {
+   "q": "What is the humidity in Pune?",
+   "key": "humidity"
+  },
+  {
+   "q": "What is the relative humidity in Pune?",
+   "key": "humidity"
+  },
+  {
+   "q": "What is the how humid in Pune?",
+   "key": "humidity"
+  },
+  {
+   "q": "What is the humid in Pune?",
+   "key": "humidity"
+  },
+  {
+   "q": "What is the wind in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the winds in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the windy in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the wind speed in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the how windy in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the how fast is the wind in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the how strong is the wind in Pune?",
+   "key": "wind_speed"
+  },
+  {
+   "q": "What is the wind direction in Pune?",
+   "key": "wind_direction"
+  },
+  {
+   "q": "What is the direction of the wind in Pune?",
+   "key": "wind_direction"
+  },
+  {
+   "q": "What is the direction is the wind in Pune?",
+   "key": "wind_direction"
+  },
+  {
+   "q": "What is the where is the wind coming from in Pune?",
+   "key": "wind_direction"
+  },
+  {
+   "q": "What is the wind coming from in Pune?",
+   "key": "wind_direction"
+  },
+  {
+   "q": "What is the cloud cover in Pune?",
+   "key": "cloud_cover"
+  },
+  {
+   "q": "What is the cloudy in Pune?",
+   "key": "cloud_cover"
+  },
+  {
+   "q": "What is the how cloudy in Pune?",
+   "key": "cloud_cover"
+  },
+  {
+   "q": "What is the cloudiness in Pune?",
+   "key": "cloud_cover"
+  },
+  {
+   "q": "What is the overcast in Pune?",
+   "key": "cloud_cover"
+  },
+  {
+   "q": "What is the dew point in Pune?",
+   "key": "dew_point"
+  },
+  {
+   "q": "What is the dewpoint in Pune?",
+   "key": "dew_point"
+  },
+  {
+   "q": "What is the air pressure in Pune?",
+   "key": "air_pressure"
+  },
+  {
+   "q": "What is the atmospheric pressure in Pune?",
+   "key": "air_pressure"
+  },
+  {
+   "q": "What is the barometric pressure in Pune?",
+   "key": "air_pressure"
+  },
+  {
+   "q": "What is the sea level pressure in Pune?",
+   "key": "air_pressure"
+  },
+  {
+   "q": "What is the pm10 in Pune?",
+   "key": "coarse_particulates"
+  },
+  {
+   "q": "What is the coarse particles in Pune?",
+   "key": "coarse_particulates"
+  },
+  {
+   "q": "What is the dust in the air in Pune?",
+   "key": "coarse_particulates"
+  },
+  {
+   "q": "What is the no2 in Pune?",
+   "key": "nitrogen_dioxide"
+  },
+  {
+   "q": "What is the nitrogen dioxide in Pune?",
+   "key": "nitrogen_dioxide"
+  },
+  {
+   "q": "What is the ozone in Pune?",
+   "key": "ozone"
+  },
+  {
+   "q": "What is the o3 in Pune?",
+   "key": "ozone"
+  },
+  {
+   "q": "What is the ozone level in Pune?",
+   "key": "ozone"
+  },
+  {
+   "q": "What is the so2 in Pune?",
+   "key": "sulphur_dioxide"
+  },
+  {
+   "q": "What is the sulphur dioxide in Pune?",
+   "key": "sulphur_dioxide"
+  },
+  {
+   "q": "What is the sulfur dioxide in Pune?",
+   "key": "sulphur_dioxide"
+  },
+  {
+   "q": "What is the carbon monoxide in Pune?",
+   "key": "carbon_monoxide"
+  },
+  {
+   "q": "What is the aerosol optical depth in Pune?",
+   "key": "aerosol_depth"
+  },
+  {
+   "q": "What is the aod in Pune?",
+   "key": "aerosol_depth"
+  },
+  {
+   "q": "What is the aerosol in Pune?",
+   "key": "aerosol_depth"
+  },
+  {
+   "q": "What is the aerosols in Pune?",
+   "key": "aerosol_depth"
+  },
+  {
+   "q": "What is the haze in Pune?",
+   "key": "aerosol_depth"
+  },
+  {
+   "q": "What is the soil ph in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the ph of the soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the ph of soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the soil acidity in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the how acidic is the soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the how alkaline is the soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the acidic soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the alkaline soil in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the soil acidic in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the soil alkaline in Pune?",
+   "key": "soil_ph"
+  },
+  {
+   "q": "What is the soil organic carbon in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the soil carbon in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the organic carbon in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the organic matter in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the carbon in the soil in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the soil organic matter in Pune?",
+   "key": "soil_organic_carbon"
+  },
+  {
+   "q": "What is the clay in Pune?",
+   "key": "soil_clay"
+  },
+  {
+   "q": "What is the clay content in Pune?",
+   "key": "soil_clay"
+  },
+  {
+   "q": "What is the how much clay in Pune?",
+   "key": "soil_clay"
+  },
+  {
+   "q": "What is the clay in the soil in Pune?",
+   "key": "soil_clay"
+  },
+  {
+   "q": "What is the clayey in Pune?",
+   "key": "soil_clay"
+  },
+  {
+   "q": "What is the sand content in Pune?",
+   "key": "soil_sand"
+  },
+  {
+   "q": "What is the how much sand in Pune?",
+   "key": "soil_sand"
+  },
+  {
+   "q": "What is the sand in the soil in Pune?",
+   "key": "soil_sand"
+  },
+  {
+   "q": "What is the sandy soil in Pune?",
+   "key": "soil_sand"
+  },
+  {
+   "q": "What is the soil sandy in Pune?",
+   "key": "soil_sand"
+  },
+  {
+   "q": "What is the soil nitrogen in Pune?",
+   "key": "soil_nitrogen"
+  },
+  {
+   "q": "What is the nitrogen in the soil in Pune?",
+   "key": "soil_nitrogen"
+  },
+  {
+   "q": "What is the soil n content in Pune?",
+   "key": "soil_nitrogen"
+  },
+  {
+   "q": "What is the bulk density in Pune?",
+   "key": "soil_bulk_density"
+  },
+  {
+   "q": "What is the soil density in Pune?",
+   "key": "soil_bulk_density"
+  },
+  {
+   "q": "What is the how compact is the soil in Pune?",
+   "key": "soil_bulk_density"
+  },
+  {
+   "q": "What is the compacted soil in Pune?",
+   "key": "soil_bulk_density"
+  },
+  {
+   "q": "What is the land cover in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the landcover in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the land use in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the what covers the ground in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the kind of land in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the type of land in Pune?",
+   "key": "land_cover"
+  },
+  {
+   "q": "What is the climate class in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the climate zone in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the climate type in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the kind of climate in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the koppen in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the k\u00f6ppen in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the what climate in Pune?",
+   "key": "climate_class"
+  },
+  {
+   "q": "What is the land surface temperature in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the surface temperature in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the ground temperature in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the lst in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the how hot is the ground in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the temperature of the ground in Pune?",
+   "key": "land_surface_temperature"
+  },
+  {
+   "q": "What is the night surface temperature in Pune?",
+   "key": "night_surface_temperature"
+  },
+  {
+   "q": "What is the land surface temperature at night in Pune?",
+   "key": "night_surface_temperature"
+  },
+  {
+   "q": "What is the surface temperature at night in Pune?",
+   "key": "night_surface_temperature"
+  },
+  {
+   "q": "What is the ground temperature at night in Pune?",
+   "key": "night_surface_temperature"
+  },
+  {
+   "q": "What is the sea surface temperature in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the sst in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the sea temperature in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the ocean temperature in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the water temperature in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the how warm is the sea in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the how cold is the sea in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the temperature of the sea in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the temperature of the ocean in Pune?",
+   "key": "sea_surface_temperature"
+  },
+  {
+   "q": "What is the wave height in Pune?",
+   "key": "wave_height"
+  },
+  {
+   "q": "What is the how high are the waves in Pune?",
+   "key": "wave_height"
+  },
+  {
+   "q": "What is the height of the waves in Pune?",
+   "key": "wave_height"
+  },
+  {
+   "q": "What is the waves in Pune?",
+   "key": "wave_height"
+  },
+  {
+   "q": "What is the how rough is the sea in Pune?",
+   "key": "wave_height"
+  },
+  {
+   "q": "What is the swell height in Pune?",
+   "key": "swell_height"
+  },
+  {
+   "q": "What is the swell in Pune?",
+   "key": "swell_height"
+  },
+  {
+   "q": "What is the snow depth in Pune?",
+   "key": "snow_depth"
+  },
+  {
+   "q": "What is the how deep is the snow in Pune?",
+   "key": "snow_depth"
+  },
+  {
+   "q": "What is the depth of the snow in Pune?",
+   "key": "snow_depth"
+  },
+  {
+   "q": "What is the depth of snow in Pune?",
+   "key": "snow_depth"
+  },
+  {
+   "q": "What is the how much snow in Pune?",
+   "key": "snow_depth"
+  },
+  {
+   "q": "What is the ndmi in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the vegetation moisture in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the moisture in the vegetation in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the plant moisture in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the leaf moisture in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the canopy moisture in Pune?",
+   "key": "vegetation_moisture"
+  },
+  {
+   "q": "What is the evi in Pune?",
+   "key": "enhanced_vegetation_index"
+  },
+  {
+   "q": "What is the enhanced vegetation index in Pune?",
+   "key": "enhanced_vegetation_index"
+  },
+  {
+   "q": "What is the ndre in Pune?",
+   "key": "red_edge_index"
+  },
+  {
+   "q": "What is the red edge index in Pune?",
+   "key": "red_edge_index"
+  },
+  {
+   "q": "What is the nbr in Pune?",
+   "key": "burn_index"
+  },
+  {
+   "q": "What is the normalized burn ratio in Pune?",
+   "key": "burn_index"
+  },
+  {
+   "q": "What is the normalised burn ratio in Pune?",
+   "key": "burn_index"
+  },
+  {
+   "q": "What is the burn index in Pune?",
+   "key": "burn_index"
+  },
+  {
+   "q": "What is the ndbi in Pune?",
+   "key": "built_up_index"
+  },
+  {
+   "q": "What is the built up index in Pune?",
+   "key": "built_up_index"
+  },
+  {
+   "q": "What is the evapotranspiration in Pune?",
+   "key": "evapotranspiration"
+  },
+  {
+   "q": "What is the water loss from crops in Pune?",
+   "key": "evapotranspiration"
+  },
+  {
+   "q": "What is the gross primary productivity in Pune?",
+   "key": "plant_productivity"
+  },
+  {
+   "q": "What is the gpp in Pune?",
+   "key": "plant_productivity"
+  },
+  {
+   "q": "What is the plant productivity in Pune?",
+   "key": "plant_productivity"
+  },
+  {
+   "q": "What is the how many buildings in Pune?",
+   "key": "buildings"
+  },
+  {
+   "q": "What is the number of buildings in Pune?",
+   "key": "buildings"
+  },
+  {
+   "q": "What is the building count in Pune?",
+   "key": "buildings"
+  },
+  {
+   "q": "What is the tree cover in 2000 in Pune?",
+   "key": "tree_cover_2000"
+  },
+  {
+   "q": "What is the canopy cover in 2000 in Pune?",
+   "key": "tree_cover_2000"
+  },
+  {
+   "q": "What is the forest cover in 2000 in Pune?",
+   "key": "tree_cover_2000"
+  },
+  {
+   "q": "What is the water occurrence in Pune?",
+   "key": "water_occurrence"
+  },
+  {
+   "q": "What is the how often is it under water in Pune?",
+   "key": "water_occurrence"
+  },
+  {
+   "q": "What is the how often under water in Pune?",
+   "key": "water_occurrence"
+  },
+  {
+   "q": "What is the how often is there water in Pune?",
+   "key": "water_occurrence"
+  },
+  {
+   "q": "What is the annual rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the yearly rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the average rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the normal rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the mean annual rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the average annual rainfall in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the annual precipitation in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the average precipitation in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the average annual precipitation in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the rainfall per year in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the rain per year in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the rain does it get in a year in Pune?",
+   "key": "normal_rainfall"
+  },
+  {
+   "q": "What is the average temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the annual temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the mean temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the average annual temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the mean annual temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the normal temperature in Pune?",
+   "key": "normal_temperature"
+  },
+  {
+   "q": "What is the average yearly temperature in Pune?",
+   "key": "normal_temperature"
+  }
+ ],
+ "ratio": [
+  {
+   "a": 0.4228,
+   "b": 0.1584,
+   "lo": "11267/28399",
+   "hi": "15173/29721"
+  },
+  {
+   "a": 0.2364,
+   "b": 0.3127,
+   "lo": "-22751/110583",
+   "hi": "-7769/109057"
+  },
+  {
+   "a": 0.4771,
+   "b": 0.1998,
+   "lo": "46691/132607",
+   "hi": "64229/138153"
+  },
+  {
+   "a": 0.2759,
+   "b": 0.4861,
+   "lo": "-25830/77251",
+   "hi": "-16210/75149"
+  },
+  {
+   "a": 0.2519,
+   "b": 0.0322,
+   "lo": "39099/54623",
+   "hi": "48781/59017"
+  },
+  {
+   "a": 0.311,
+   "b": 0.3971,
+   "lo": "-26301/142481",
+   "hi": "-8139/140759"
+  },
+  {
+   "a": 0.2061,
+   "b": 0.4389,
+   "lo": "-27505/65664",
+   "hi": "-19055/63336"
+  },
+  {
+   "a": 0.377,
+   "b": 0.166,
+   "lo": "3477/10649",
+   "hi": "4963/11071"
+  },
+  {
+   "a": 0.1444,
+   "b": 0.2675,
+   "lo": "-30739/83611",
+   "hi": "-18501/81149"
+  },
+  {
+   "a": 0.2543,
+   "b": 0.0978,
+   "lo": "25779/68855",
+   "hi": "36821/71985"
+  },
+  {
+   "a": 0.2711,
+   "b": 0.3711,
+   "lo": "-14211/64720",
+   "hi": "-5789/63720"
+  },
+  {
+   "a": 0.1622,
+   "b": 0.457,
+   "lo": "-16788/31697",
+   "hi": "-12692/30223"
+  },
+  {
+   "a": 0.2485,
+   "b": 0.5531,
+   "lo": "-35468/81683",
+   "hi": "-25452/78637"
+  },
+  {
+   "a": 0.3819,
+   "b": 0.2921,
+   "lo": "4610/66951",
+   "hi": "13350/67849"
+  },
+  {
+   "a": 0.4239,
+   "b": 0.0426,
+   "lo": "69595/89487",
+   "hi": "82925/97113"
+  },
+  {
+   "a": 0.0592,
+   "b": 0.5634,
+   "lo": "-54533/64781",
+   "hi": "-46307/59739"
+  },
+  {
+   "a": 0.2389,
+   "b": 0.1126,
+   "lo": "19745/69037",
+   "hi": "30775/71563"
+  },
+  {
+   "a": 0.1008,
+   "b": 0.3601,
+   "lo": "-58469/94773",
+   "hi": "-45251/89587"
+  },
+  {
+   "a": 0.214,
+   "b": 0.1122,
+   "lo": "7549/32111",
+   "hi": "12811/33129"
+  },
+  {
+   "a": 0.3936,
+   "b": 0.1987,
+   "lo": "31057/116511",
+   "hi": "46903/120409"
+  },
+  {
+   "a": 0.4433,
+   "b": 0.1438,
+   "lo": "52029/114425",
+   "hi": "67771/120415"
+  },
+  {
+   "a": 0.1506,
+   "b": 0.2295,
+   "lo": "-21581/76809",
+   "hi": "-9979/75231"
+  },
+  {
+   "a": 0.3958,
+   "b": 0.1679,
+   "lo": "37943/110461",
+   "hi": "53217/115019"
+  },
+  {
+   "a": 0.4312,
+   "b": 0.228,
+   "lo": "2003/8113",
+   "hi": "3077/8367"
+  },
+  {
+   "a": 0.3484,
+   "b": 0.355,
+   "lo": "-5177/70373",
+   "hi": "3857/70307"
+  },
+  {
+   "a": 0.4283,
+   "b": 0.2814,
+   "lo": "20283/140471",
+   "hi": "38477/143409"
+  },
+  {
+   "a": 0.3142,
+   "b": 0.1866,
+   "lo": "4628/24721",
+   "hi": "76/237"
+  },
+  {
+   "a": 0.1351,
+   "b": 0.0719,
+   "lo": "4285/20384",
+   "hi": "8355/21016"
+  },
+  {
+   "a": 0.5074,
+   "b": 0.5157,
+   "lo": "-13891/204703",
+   "hi": "10571/204537"
+  },
+  {
+   "a": 0.0176,
+   "b": 0.0135,
+   "lo": "-1491/6179",
+   "hi": "3131/6261"
+  },
+  {
+   "a": 0.2459,
+   "b": 0.1514,
+   "lo": "12927/78515",
+   "hi": "24873/80405"
+  },
+  {
+   "a": 0.1715,
+   "b": 0.1363,
+   "lo": "981/30604",
+   "hi": "6059/30956"
+  },
+  {
+   "a": 0.5042,
+   "b": 0.5767,
+   "lo": "-27309/216905",
+   "hi": "-1691/215455"
+  },
+  {
+   "a": 0.4569,
+   "b": 0.4285,
+   "lo": "-2587/88398",
+   "hi": "8267/88682"
+  },
+  {
+   "a": 0.2904,
+   "b": 0.4487,
+   "lo": "-41051/149403",
+   "hi": "-1713/11249"
+  },
+  {
+   "a": 0.0748,
+   "b": 0.0096,
+   "lo": "2549/4057",
+   "hi": "3971/4383"
+  },
+  {
+   "a": 0.5306,
+   "b": 0.1208,
+   "lo": "36723/63091",
+   "hi": "45237/67189"
+  },
+  {
+   "a": 0.2305,
+   "b": 0.1949,
+   "lo": "433/42362",
+   "hi": "6687/42718"
+  },
+  {
+   "a": 0.347,
+   "b": 0.2054,
+   "lo": "5199/27266",
+   "hi": "8961/27974"
+  },
+  {
+   "a": 0.3915,
+   "b": 0.0096,
+   "lo": "5413/5877",
+   "hi": "82391/84039"
+  },
+  {
+   "a": 0.5951,
+   "b": 0.0482,
+   "lo": "100947/123191",
+   "hi": "117813/134129"
+  },
+  {
+   "a": 0.2735,
+   "b": 0.3761,
+   "lo": "-14508/65473",
+   "hi": "-6012/64447"
+  },
+  {
+   "a": 0.4394,
+   "b": 0.2959,
+   "lo": "19347/145625",
+   "hi": "38053/148495"
+  },
+  {
+   "a": 0.0188,
+   "b": 0.2619,
+   "lo": "-53427/58571",
+   "hi": "-43813/53709"
+  },
+  {
+   "a": 0.4986,
+   "b": 0.4653,
+   "lo": "-4979/192447",
+   "hi": "18299/193113"
+  },
+  {
+   "a": 0.4744,
+   "b": 0.3419,
+   "lo": "16337/161935",
+   "hi": "36663/164585"
+  },
+  {
+   "a": 0.3595,
+   "b": 0.116,
+   "lo": "8389/18533",
+   "hi": "11091/19507"
+  },
+  {
+   "a": 0.5393,
+   "b": 0.2276,
+   "lo": "52671/150263",
+   "hi": "72009/156497"
+  },
+  {
+   "a": 0.3779,
+   "b": 0.1587,
+   "lo": "18237/52564",
+   "hi": "25603/54756"
+  },
+  {
+   "a": 0.4495,
+   "b": 0.219,
+   "lo": "7483/26279",
+   "hi": "10957/27201"
+  },
+  {
+   "a": 0.1085,
+   "b": 0.5132,
+   "lo": "-89157/128387",
+   "hi": "-72723/120293"
+  },
+  {
+   "a": 0.4114,
+   "b": 0.192,
+   "lo": "17923/59243",
+   "hi": "25957/61437"
+  },
+  {
+   "a": 0.0592,
+   "b": 0.0039,
+   "lo": "8429/12067",
+   "hi": "1/1"
+  },
+  {
+   "a": 0.5673,
+   "b": 0.0307,
+   "lo": "49670/57117",
+   "hi": "57650/62483"
+  },
+  {
+   "a": 0.3862,
+   "b": 0.2878,
+   "lo": "2735/33454",
+   "hi": "7105/33946"
+  },
+  {
+   "a": 0.2448,
+   "b": 0.2148,
+   "lo": "-149/22905",
+   "hi": "3149/23055"
+  },
+  {
+   "a": 0.3011,
+   "b": 0.402,
+   "lo": "-29211/141629",
+   "hi": "-11149/139611"
+  },
+  {
+   "a": 0.5956,
+   "b": 0.2496,
+   "lo": "14687/41395",
+   "hi": "19913/43125"
+  },
+  {
+   "a": 0.2057,
+   "b": 0.0319,
+   "lo": "15192/22891",
+   "hi": "19568/24629"
+  },
+  {
+   "a": 0.515,
+   "b": 0.0549,
+   "lo": "84321/109379",
+   "hi": "99719/118581"
+  },
+  {
+   "a": 0.0001,
+   "b": 0.0001,
+   "lo": "-1/1",
+   "hi": "1/1"
+  },
+  {
+   "a": 0.02,
+   "b": 0.01,
+   "lo": "-3/59",
+   "hi": "43/61"
+  },
+  {
+   "a": 0,
+   "b": 0.3,
+   "lo": "-1/1",
+   "hi": "-55/57"
+  },
+  {
+   "a": 0.3,
+   "b": 0,
+   "lo": "55/57",
+   "hi": "1/1"
   }
  ],
  "crop": [

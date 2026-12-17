@@ -243,7 +243,8 @@
     "above ground biomass",
     "aboveground biomass",
     "forest biomass",
-    "biomass density"
+    "biomass density",
+    "biomass"
    ],
    "unit": "Mg/ha",
    "caution": "The power law was fitted to moist tropical forest. Elsewhere the value has no support."

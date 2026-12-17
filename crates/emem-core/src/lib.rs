@@ -34,6 +34,7 @@ pub mod error;
 pub mod functions;
 pub mod key;
 pub mod manifest;
+pub mod measures;
 pub mod outbound;
 pub mod polygon;
 pub mod privacy;
