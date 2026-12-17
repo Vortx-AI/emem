@@ -8,6 +8,7 @@ emem's executable algorithms share one small formula language, `Expr`. This fold
 - **Splitting a range:** an interval forgets that two uses of a band are the same number. `staysInCut` halves the range of a band again and again and proves each part. `gen.py` looks for the halvings a formula needs.
 - **Exponentials and powers:** `Interp.Good` states what is assumed of them. `e ^ x` is at most `expTop`, and the `q`-th power of `b ^ (p / q)` is at most `b ^ p`.
 - **`Ask.lean` and `AskTable.lean`:** how a question gets its formula. The order of the table does not matter, a tie is not guessed, every phrase gets its own formula, and a retired formula is never given.
+- **`Measure.lean` and `MeasureTable.lean`:** how a question gets its measurement, and what a reading's error does to a yes or no. Every phrase of the table finds its own measurement, two measurements never share a phrase, and the two lines of each rule are in order. A verdict that holds at both ends of the error range holds for every value between them. The error range of an index, which is a ratio of two reflectances, contains the true value whenever both reflectances are in theirs.
 - **`Suit.lean` and `CropTable.lean`:** if a place is good for a crop. A no always has a broken limit of soil or temperature behind it, a missing reading never gives a yes, and the limits of every crop are in order.
 
 **What this does not prove:**
