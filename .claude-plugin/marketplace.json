@@ -11,12 +11,12 @@
       "name": "emem",
       "displayName": "emem",
       "source": "./plugins/emem",
-      "description": "Memory of the physical world for AI agents: sign in, keep it private, and cite every number by a token anyone checks offline.",
+      "description": "Satellites for AI: signed, shared memory of the physical world that agents cite and check.",
       "version": "2.5.0",
       "author": {
-        "name": "Vortx AI",
+        "name": "Vortx AI Private Limited",
         "email": "avijeet@vortx.ai",
-        "url": "https://vortx.ai"
+        "url": "https://vortx.ai/"
       },
       "homepage": "https://emem.dev",
       "repository": "https://github.com/Vortx-AI/emem",

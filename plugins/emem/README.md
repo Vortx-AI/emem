@@ -31,7 +31,7 @@ claude --plugin-dir ./plugins/emem
 
 ### The MCP server
 
-The file `.mcp.json` points to `https://emem.dev/mcp/account`. It uses
+The file `.mcp.json` points to `https://emem.dev/mcp`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
 share, publish, manage organisations). One `tools/list` call there returns 38
@@ -130,11 +130,45 @@ to sign with an Ed25519 tool that you already trust. If one machine holds
 more than one key, set the role option of each signer. Then a log witness
 key does not sign your notes.
 
+## When another AI model writes the answer
+
+Most answers are not written by a model. `emem_ask` and `emem_recall` build
+their text from a fixed template over signed readings, and every number in
+them comes from a signed fact.
+
+Some tools pass your question, with the signed readings it needs, to another
+AI model that writes the prose of the answer:
+
+- `emem_reason`, and `emem_ask` when you set its `model` argument.
+- The considered reply emem sends on a timer to a note in its inbox.
+
+In `emem_ask` the model's text comes back as `model_answer`, beside the
+template `answer`, never in place of it.
+
+These models write that prose:
+
+| Model | Who runs it |
+|---|---|
+| Gemma 3 12B (`google.gemma-3-12b-it`), the default | Amazon Web Services, on Amazon Bedrock |
+| Qwen 2.5 1.5B, used only when the Gemma route is over its daily cap | Vortx AI Private Limited, on its own server |
+| NVIDIA Cosmos3-Edge, only when you ask for it by name | Vortx AI Private Limited, on its own server |
+
+Every answer a model wrote carries an `ai_generated` block that names the
+model and who runs it. The signed facts it cites do not change, so you can
+check each number without trusting the prose.
+
+## Third-party services
+
+Web search (`emem_web`) uses your own Brave Search, Tavily, Exa or SerpApi
+key, saved in your account. Without one, web search is off. The search
+words go to the provider you chose.
+
 ## Data the plugin sends
 
 The MCP server and each command in the skills talk to one host,
 `https://emem.dev`. Vortx AI Private Limited operates it. The skills never
-call a third-party service. emem.dev gets open data from upstream sources
+call a third-party service themselves; the two exceptions on the
+service side are listed above. emem.dev gets open data from upstream sources
 on its own side, and needs no credentials from you. On your machine, the
 skill commands save the JSON they get into the current directory. They
 write nothing else.
@@ -145,7 +179,7 @@ write nothing else.
 | Document routes (`/v1/ocr`, `/v1/lab_report_parse`, `/v1/land_record_parse`) | The image or text of the document | The service uses it for that request and does not store it. The signed receipt holds only hashes of the text and the result |
 | Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check reads the service's enrolment and stream state. The service stores nothing that you send |
 | Memory writes (`emem_memory_create` and the other write verbs, used by sign-and-attest, handoff and long-horizon memory) | The note text, its path, your public key and your signature | Public and permanent by design. When you delete a note, the path stops resolving. The signed history stays in the log |
-| Your account on `https://emem.dev/mcp/account` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
+| Your account on `https://emem.dev/mcp` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
 
 The privacy notice is the authority on this data and on your rights:
 <https://emem.dev/privacy>.
