@@ -325,7 +325,8 @@
     "cams.o3"
    ],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "humidity",
@@ -470,7 +471,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "nitrogen_dioxide",
@@ -485,7 +487,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "ozone",
@@ -504,7 +507,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "sulphur_dioxide",
@@ -520,7 +524,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "carbon_monoxide",
@@ -534,7 +539,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "aerosol_depth",
@@ -552,7 +558,8 @@
    ],
    "context_bands": [],
    "rules": [],
-   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor."
+   "uncertainty": "CAMS is a model analysis on a coarse grid, not a street-level monitor.",
+   "weather": true
   },
   {
    "key": "soil_ph",
