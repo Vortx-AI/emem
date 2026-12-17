@@ -82086,9 +82086,14 @@ fn extract_place_candidates(q: &str) -> Vec<String> {
     //
     //    Longest first, because a more specific span is the better guess and
     //    the caller tries them in order.
-    let mut runs: Vec<Vec<&str>> = Vec::new();
-    let mut cur: Vec<&str> = Vec::new();
-    for tok in q.split_whitespace() {
+    //
+    //    A comma stays in the span, because it is what tells Paris, Texas from
+    //    Paris. A qualifier cut short by "of" goes: "Seoul, Republic" names
+    //    nothing, and Seoul does.
+    let mut runs: Vec<(bool, Vec<String>)> = Vec::new();
+    let mut cur: Vec<String> = Vec::new();
+    let mut opens = true;
+    for (at, tok) in q.split_whitespace().enumerate() {
         let clean = tok.trim_matches(|c: char| !c.is_alphanumeric());
         let is_cap = clean
             .chars()
@@ -82096,18 +82101,25 @@ fn extract_place_candidates(q: &str) -> Vec<String> {
             .map(|c| c.is_uppercase())
             .unwrap_or(false);
         if is_cap {
-            cur.push(clean);
-        } else {
-            if !cur.is_empty() {
-                runs.push(std::mem::take(&mut cur));
+            if cur.is_empty() {
+                opens = at == 0;
             }
+            let comma = if tok.ends_with(',') { "," } else { "" };
+            cur.push(format!("{clean}{comma}"));
+        } else if !cur.is_empty() {
+            if clean == "of" {
+                if let Some(c) = cur.iter().rposition(|w| w.ends_with(',')) {
+                    cur.truncate(c + 1);
+                }
+            }
+            runs.push((opens, std::mem::take(&mut cur)));
         }
     }
     if !cur.is_empty() {
-        runs.push(cur);
+        runs.push((opens, cur));
     }
-    runs.sort_by_key(|r| std::cmp::Reverse(r.len()));
-    for mut best in runs {
+    runs.sort_by_key(|(_, r)| std::cmp::Reverse(r.len()));
+    for (opens, mut best) in runs {
         // Drop a leading "How/Show/What/Where/Tell/Find/Give/Get/Is/Are/
         // Can/Does/Do/Why" if the run starts the question, these are
         // question-stem verbs, not place name parts.
@@ -82125,11 +82137,12 @@ fn extract_place_candidates(q: &str) -> Vec<String> {
             .unwrap_or(false);
         // A one-word run that IS a question stem is a stem and nothing else,
         // so it is dropped rather than offered to the geocoder.
-        if starts_with_stem {
+        // Elsewhere it is part of the name: Can Tho, Will County.
+        if starts_with_stem && (opens || best.len() == 1) {
             best.remove(0);
         }
         if !best.is_empty() {
-            push_unique(best.join(" "), &mut out);
+            push_unique(best.join(" ").trim_end_matches(',').to_string(), &mut out);
         }
     }
 
@@ -115957,6 +115970,26 @@ mod place_extraction_tests {
     /// The order `search` and `/v1/ask` geocode in. Each of these reached the
     /// geocoder whole and failed with no_geocoder_match, while the place alone
     /// resolves; the place has to be tried first, and the sentence last.
+    #[test]
+    fn the_verb_that_opens_a_question_is_not_in_the_place_name() {
+        let first = |q: &str| super::question_place_candidates(q).0.into_iter().next();
+        let seoul = first("Is Seoul, Republic of Korea humid?").unwrap_or_default();
+        assert_eq!(seoul, "Seoul");
+        assert_eq!(
+            first("Is Paris, Texas hot?").as_deref(),
+            Some("Paris, Texas")
+        );
+        assert_eq!(first("Is Nagpur hot?").as_deref(), Some("Nagpur"));
+        assert_eq!(
+            first("What is the NDVI in Can Tho?").as_deref(),
+            Some("Can Tho")
+        );
+        assert_eq!(
+            first("What is the NDVI in Will County?").as_deref(),
+            Some("Will County")
+        );
+    }
+
     #[test]
     fn a_question_puts_its_place_first_and_the_sentence_last() {
         let cases = [
