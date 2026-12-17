@@ -1,0 +1,1679 @@
+{
+ "_doc": "Crop limits for the question \"is this place good for wheat?\". Each limit is [absolute low, best low, best high, absolute high]. proofs/Emem/Suit.lean states the rule that uses them.",
+ "source": "FAO EcoCrop database (Food and Agriculture Organization of the United Nations), values as published, through the copy at github.com/OpenCLIM/ecocrop EcoCrop_DB.csv",
+ "source_sha256": "4187e8846336e185c4583165211c5981855e95adfbefd897bd2bd481de48d106",
+ "season_rule": "The growing season is the mean of the shortest and longest crop cycle. Each month of it is compared with the limits, and the worst month decides, as in the EcoCrop model of Ramirez-Villegas, Jarvis and Laderach 2013 (Agric. For. Meteorol. 170:67-78). kill_c is EcoCrop's killing temperature at rest (KTMPR), null where EcoCrop gives none. A crop that stands all year must also live through the coldest night of the year.",
+ "intents": [
+  "good for",
+  "suitable for",
+  "suited for",
+  "suited to",
+  "suitable to grow",
+  "right for",
+  "fit for",
+  "ideal for"
+ ],
+ "starts": [
+  "can",
+  "could",
+  "will",
+  "would",
+  "does",
+  "do",
+  "should"
+ ],
+ "verbs": [
+  "grow",
+  "grown",
+  "plant",
+  "cultivate"
+ ],
+ "which": [
+  "which crop",
+  "which crops",
+  "what crop",
+  "what crops",
+  "what can i grow",
+  "what can we grow",
+  "what should i grow",
+  "what should i plant",
+  "what can i plant",
+  "what grows"
+ ],
+ "excludes": [
+  "price",
+  "prices",
+  "market",
+  "harvest",
+  "harvesting",
+  "spray",
+  "spraying",
+  "export",
+  "exports",
+  "today",
+  "tomorrow",
+  "season"
+ ],
+ "crops": [
+  {
+   "crop": "wheat",
+   "ecocrop_code": 2114,
+   "scientific_name": "Triticum aestivum",
+   "phrases": [
+    "wheat",
+    "gehu"
+   ],
+   "soil_ph": [
+    5.5,
+    6,
+    7,
+    8.5
+   ],
+   "temp_c": [
+    5,
+    15,
+    23,
+    27
+   ],
+   "rain_mm": [
+    300,
+    750,
+    900,
+    1600
+   ],
+   "cycle_days": [
+    90,
+    250
+   ],
+   "kill_c": -20,
+   "stands_all_year": false
+  },
+  {
+   "crop": "rice",
+   "ecocrop_code": 1574,
+   "scientific_name": "Oryza sativa",
+   "phrases": [
+    "rice",
+    "paddy"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    7,
+    9
+   ],
+   "temp_c": [
+    10,
+    20,
+    30,
+    36
+   ],
+   "rain_mm": [
+    1000,
+    1500,
+    2000,
+    4000
+   ],
+   "cycle_days": [
+    80,
+    180
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "maize",
+   "ecocrop_code": 2175,
+   "scientific_name": "Zea mays",
+   "phrases": [
+    "maize",
+    "corn",
+    "makka"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    7,
+    8.5
+   ],
+   "temp_c": [
+    10,
+    18,
+    33,
+    47
+   ],
+   "rain_mm": [
+    400,
+    600,
+    1200,
+    1800
+   ],
+   "cycle_days": [
+    65,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "barley",
+   "ecocrop_code": 1232,
+   "scientific_name": "Hordeum vulgare",
+   "phrases": [
+    "barley"
+   ],
+   "soil_ph": [
+    6,
+    6.5,
+    7.5,
+    8
+   ],
+   "temp_c": [
+    2,
+    15,
+    20,
+    40
+   ],
+   "rain_mm": [
+    200,
+    500,
+    1000,
+    2000
+   ],
+   "cycle_days": [
+    90,
+    240
+   ],
+   "kill_c": -4,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sorghum",
+   "ecocrop_code": 48747,
+   "scientific_name": "Sorghum bicolor",
+   "phrases": [
+    "sorghum",
+    "jowar"
+   ],
+   "soil_ph": [
+    5,
+    5.5,
+    7.5,
+    8
+   ],
+   "temp_c": [
+    8,
+    22,
+    35,
+    40
+   ],
+   "rain_mm": [
+    300,
+    400,
+    600,
+    700
+   ],
+   "cycle_days": [
+    90,
+    300
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "pearl_millet",
+   "ecocrop_code": 8418,
+   "scientific_name": "Pennisetum glaucum",
+   "phrases": [
+    "pearl millet",
+    "bajra"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    6.5,
+    8.3
+   ],
+   "temp_c": [
+    12,
+    25,
+    35,
+    40
+   ],
+   "rain_mm": [
+    200,
+    400,
+    900,
+    1700
+   ],
+   "cycle_days": [
+    60,
+    120
+   ],
+   "kill_c": 2,
+   "stands_all_year": false
+  },
+  {
+   "crop": "finger_millet",
+   "ecocrop_code": 5657,
+   "scientific_name": "Eleusine coracana ssp. coracana",
+   "phrases": [
+    "finger millet",
+    "ragi"
+   ],
+   "soil_ph": [
+    5.5,
+    6,
+    7,
+    8.2
+   ],
+   "temp_c": [
+    8,
+    18,
+    30,
+    35
+   ],
+   "rain_mm": [
+    300,
+    500,
+    1100,
+    4300
+   ],
+   "cycle_days": [
+    75,
+    180
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "oats",
+   "ecocrop_code": 481,
+   "scientific_name": "Avena sativa",
+   "phrases": [
+    "oats",
+    "oat"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    6,
+    7.5
+   ],
+   "temp_c": [
+    5,
+    16,
+    20,
+    30
+   ],
+   "rain_mm": [
+    250,
+    600,
+    1000,
+    1500
+   ],
+   "cycle_days": [
+    110,
+    270
+   ],
+   "kill_c": -15,
+   "stands_all_year": false
+  },
+  {
+   "crop": "rye",
+   "ecocrop_code": 1929,
+   "scientific_name": "Secale cereale",
+   "phrases": [
+    "rye"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    6,
+    8.2
+   ],
+   "temp_c": [
+    3,
+    15,
+    20,
+    31
+   ],
+   "rain_mm": [
+    400,
+    600,
+    1000,
+    2000
+   ],
+   "cycle_days": [
+    110,
+    270
+   ],
+   "kill_c": -18,
+   "stands_all_year": false
+  },
+  {
+   "crop": "potato",
+   "ecocrop_code": 1971,
+   "scientific_name": "Solanum tuberosum",
+   "phrases": [
+    "potato",
+    "potatoes"
+   ],
+   "soil_ph": [
+    4.2,
+    5,
+    6.2,
+    8.5
+   ],
+   "temp_c": [
+    7,
+    15,
+    25,
+    30
+   ],
+   "rain_mm": [
+    250,
+    500,
+    800,
+    2000
+   ],
+   "cycle_days": [
+    90,
+    160
+   ],
+   "kill_c": -1,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sweet_potato",
+   "ecocrop_code": 1265,
+   "scientific_name": "Ipomoea batatas",
+   "phrases": [
+    "sweet potato",
+    "sweet potatoes"
+   ],
+   "soil_ph": [
+    4,
+    5,
+    7,
+    8.7
+   ],
+   "temp_c": [
+    10,
+    18,
+    28,
+    38
+   ],
+   "rain_mm": [
+    350,
+    750,
+    2000,
+    5000
+   ],
+   "cycle_days": [
+    80,
+    170
+   ],
+   "kill_c": 1,
+   "stands_all_year": false
+  },
+  {
+   "crop": "cassava",
+   "ecocrop_code": 1420,
+   "scientific_name": "Manihot esculenta",
+   "phrases": [
+    "cassava",
+    "tapioca"
+   ],
+   "soil_ph": [
+    4,
+    5.5,
+    8,
+    9
+   ],
+   "temp_c": [
+    10,
+    20,
+    29,
+    35
+   ],
+   "rain_mm": [
+    500,
+    1000,
+    1500,
+    5000
+   ],
+   "cycle_days": [
+    180,
+    365
+   ],
+   "kill_c": 7,
+   "stands_all_year": false
+  },
+  {
+   "crop": "soybean",
+   "ecocrop_code": 1150,
+   "scientific_name": "Glycine max",
+   "phrases": [
+    "soybean",
+    "soybeans",
+    "soya",
+    "soy"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    6.5,
+    8.4
+   ],
+   "temp_c": [
+    10,
+    20,
+    33,
+    38
+   ],
+   "rain_mm": [
+    450,
+    600,
+    1500,
+    1800
+   ],
+   "cycle_days": [
+    75,
+    180
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "groundnut",
+   "ecocrop_code": 2199,
+   "scientific_name": "Arachis hypogaea",
+   "phrases": [
+    "groundnut",
+    "groundnuts",
+    "peanut",
+    "peanuts"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    6.5,
+    8.5
+   ],
+   "temp_c": [
+    10,
+    22,
+    32,
+    45
+   ],
+   "rain_mm": [
+    400,
+    600,
+    1500,
+    4000
+   ],
+   "cycle_days": [
+    90,
+    150
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "chickpea",
+   "ecocrop_code": 2479,
+   "scientific_name": "Cicer arietinum",
+   "phrases": [
+    "chickpea",
+    "chickpeas",
+    "gram",
+    "chana"
+   ],
+   "soil_ph": [
+    4.7,
+    6,
+    8.5,
+    9.5
+   ],
+   "temp_c": [
+    7,
+    15,
+    29,
+    35
+   ],
+   "rain_mm": [
+    300,
+    600,
+    1000,
+    1800
+   ],
+   "cycle_days": [
+    90,
+    180
+   ],
+   "kill_c": -9,
+   "stands_all_year": false
+  },
+  {
+   "crop": "pigeon_pea",
+   "ecocrop_code": 576,
+   "scientific_name": "Cajanus cajan",
+   "phrases": [
+    "pigeon pea",
+    "pigeon peas",
+    "arhar",
+    "tur"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    7,
+    8.4
+   ],
+   "temp_c": [
+    10,
+    18,
+    38,
+    45
+   ],
+   "rain_mm": [
+    400,
+    600,
+    1500,
+    4000
+   ],
+   "cycle_days": [
+    90,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "lentil",
+   "ecocrop_code": 7209,
+   "scientific_name": "Lens culinaris",
+   "phrases": [
+    "lentil",
+    "lentils",
+    "masoor"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    7.5,
+    8.2
+   ],
+   "temp_c": [
+    5,
+    15,
+    29,
+    32
+   ],
+   "rain_mm": [
+    250,
+    600,
+    1000,
+    2500
+   ],
+   "cycle_days": [
+    70,
+    240
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "mung_bean",
+   "ecocrop_code": 2150,
+   "scientific_name": "Vigna radiata",
+   "phrases": [
+    "mung bean",
+    "mung beans",
+    "moong",
+    "green gram"
+   ],
+   "soil_ph": [
+    4.3,
+    5.5,
+    6.2,
+    8.3
+   ],
+   "temp_c": [
+    8,
+    21,
+    36,
+    40
+   ],
+   "rain_mm": [
+    500,
+    650,
+    900,
+    1250
+   ],
+   "cycle_days": [
+    50,
+    120
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "black_gram",
+   "ecocrop_code": 2149,
+   "scientific_name": "Vigna mungo",
+   "phrases": [
+    "black gram",
+    "urad"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    6.5,
+    7.5
+   ],
+   "temp_c": [
+    8,
+    22,
+    35,
+    40
+   ],
+   "rain_mm": [
+    530,
+    650,
+    900,
+    2430
+   ],
+   "cycle_days": [
+    60,
+    130
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "pea",
+   "ecocrop_code": 1721,
+   "scientific_name": "Pisum sativum",
+   "phrases": [
+    "pea",
+    "peas"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    7,
+    8.3
+   ],
+   "temp_c": [
+    4,
+    10,
+    24,
+    30
+   ],
+   "rain_mm": [
+    350,
+    800,
+    1200,
+    2500
+   ],
+   "cycle_days": [
+    60,
+    140
+   ],
+   "kill_c": -2,
+   "stands_all_year": false
+  },
+  {
+   "crop": "mustard",
+   "ecocrop_code": 548,
+   "scientific_name": "Brassica juncea",
+   "phrases": [
+    "mustard",
+    "indian mustard"
+   ],
+   "soil_ph": [
+    5,
+    5.5,
+    6.5,
+    8
+   ],
+   "temp_c": [
+    7,
+    15,
+    28,
+    40
+   ],
+   "rain_mm": [
+    500,
+    700,
+    2400,
+    4200
+   ],
+   "cycle_days": [
+    50,
+    100
+   ],
+   "kill_c": -5,
+   "stands_all_year": false
+  },
+  {
+   "crop": "rapeseed",
+   "ecocrop_code": 549,
+   "scientific_name": "Brassica napus",
+   "phrases": [
+    "rapeseed",
+    "canola"
+   ],
+   "soil_ph": [
+    5.5,
+    6.5,
+    7.6,
+    8
+   ],
+   "temp_c": [
+    5,
+    15,
+    25,
+    41
+   ],
+   "rain_mm": [
+    400,
+    500,
+    1000,
+    2800
+   ],
+   "cycle_days": [
+    85,
+    340
+   ],
+   "kill_c": -15,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sunflower",
+   "ecocrop_code": 1191,
+   "scientific_name": "Helianthus annuus",
+   "phrases": [
+    "sunflower",
+    "sunflowers"
+   ],
+   "soil_ph": [
+    5.5,
+    6,
+    7.5,
+    8
+   ],
+   "temp_c": [
+    5,
+    17,
+    34,
+    45
+   ],
+   "rain_mm": [
+    300,
+    600,
+    1000,
+    1600
+   ],
+   "cycle_days": [
+    70,
+    200
+   ],
+   "kill_c": -10,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sesame",
+   "ecocrop_code": 1937,
+   "scientific_name": "Sesamum indicum",
+   "phrases": [
+    "sesame",
+    "til"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    7.5,
+    8
+   ],
+   "temp_c": [
+    10,
+    20,
+    30,
+    40
+   ],
+   "rain_mm": [
+    300,
+    500,
+    1000,
+    1500
+   ],
+   "cycle_days": [
+    40,
+    180
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "cotton",
+   "ecocrop_code": 1160,
+   "scientific_name": "Gossypium hirsutum",
+   "phrases": [
+    "cotton"
+   ],
+   "soil_ph": [
+    5,
+    6,
+    7.5,
+    9.5
+   ],
+   "temp_c": [
+    15,
+    22,
+    36,
+    42
+   ],
+   "rain_mm": [
+    450,
+    750,
+    1200,
+    1500
+   ],
+   "cycle_days": [
+    150,
+    200
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sugarcane",
+   "ecocrop_code": 1884,
+   "scientific_name": "Saccharum officinarum",
+   "phrases": [
+    "sugarcane",
+    "sugar cane"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    8,
+    9
+   ],
+   "temp_c": [
+    15,
+    24,
+    37,
+    41
+   ],
+   "rain_mm": [
+    1000,
+    1500,
+    2000,
+    5000
+   ],
+   "cycle_days": [
+    210,
+    365
+   ],
+   "kill_c": -2,
+   "stands_all_year": false
+  },
+  {
+   "crop": "sugar_beet",
+   "ecocrop_code": 48742,
+   "scientific_name": "Beta vulgaris var. saccharifera",
+   "phrases": [
+    "sugar beet",
+    "sugar beets"
+   ],
+   "soil_ph": [
+    5.5,
+    6,
+    6.8,
+    8.5
+   ],
+   "temp_c": [
+    7,
+    15,
+    25,
+    30
+   ],
+   "rain_mm": [
+    250,
+    400,
+    700,
+    1000
+   ],
+   "cycle_days": [
+    60,
+    140
+   ],
+   "kill_c": -3,
+   "stands_all_year": false
+  },
+  {
+   "crop": "tobacco",
+   "ecocrop_code": 1534,
+   "scientific_name": "Nicotiana tabacum",
+   "phrases": [
+    "tobacco"
+   ],
+   "soil_ph": [
+    4.5,
+    5,
+    6.5,
+    7.5
+   ],
+   "temp_c": [
+    7,
+    15,
+    30,
+    35
+   ],
+   "rain_mm": [
+    350,
+    500,
+    750,
+    3000
+   ],
+   "cycle_days": [
+    70,
+    150
+   ],
+   "kill_c": -3,
+   "stands_all_year": false
+  },
+  {
+   "crop": "onion",
+   "ecocrop_code": 364,
+   "scientific_name": "Allium cepa",
+   "phrases": [
+    "onion",
+    "onions"
+   ],
+   "soil_ph": [
+    4.3,
+    6,
+    7,
+    8.3
+   ],
+   "temp_c": [
+    4,
+    12,
+    25,
+    30
+   ],
+   "rain_mm": [
+    300,
+    350,
+    600,
+    2800
+   ],
+   "cycle_days": [
+    85,
+    175
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "garlic",
+   "ecocrop_code": 367,
+   "scientific_name": "Allium sativum",
+   "phrases": [
+    "garlic"
+   ],
+   "soil_ph": [
+    5,
+    6,
+    6.6,
+    8.5
+   ],
+   "temp_c": [
+    7,
+    18,
+    30,
+    35
+   ],
+   "rain_mm": [
+    500,
+    750,
+    1600,
+    2700
+   ],
+   "cycle_days": [
+    90,
+    120
+   ],
+   "kill_c": -5,
+   "stands_all_year": false
+  },
+  {
+   "crop": "tomato",
+   "ecocrop_code": 1379,
+   "scientific_name": "Lycopersicon esculentum",
+   "phrases": [
+    "tomato",
+    "tomatoes"
+   ],
+   "soil_ph": [
+    5,
+    5.5,
+    6.8,
+    7.5
+   ],
+   "temp_c": [
+    7,
+    20,
+    27,
+    35
+   ],
+   "rain_mm": [
+    400,
+    600,
+    1300,
+    1800
+   ],
+   "cycle_days": [
+    70,
+    150
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "chilli",
+   "ecocrop_code": 618,
+   "scientific_name": "Capsicum annuum",
+   "phrases": [
+    "chilli",
+    "chillies",
+    "chili",
+    "bell pepper"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    6.8,
+    7
+   ],
+   "temp_c": [
+    8,
+    17,
+    30,
+    35
+   ],
+   "rain_mm": [
+    500,
+    600,
+    1250,
+    1700
+   ],
+   "cycle_days": [
+    60,
+    180
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "cabbage",
+   "ecocrop_code": 554,
+   "scientific_name": "Brassica oleracea var. capitata",
+   "phrases": [
+    "cabbage"
+   ],
+   "soil_ph": [
+    5,
+    6,
+    7.5,
+    8.3
+   ],
+   "temp_c": [
+    7,
+    15,
+    24,
+    32
+   ],
+   "rain_mm": [
+    300,
+    500,
+    1000,
+    2500
+   ],
+   "cycle_days": [
+    60,
+    200
+   ],
+   "kill_c": -10,
+   "stands_all_year": false
+  },
+  {
+   "crop": "turmeric",
+   "ecocrop_code": 828,
+   "scientific_name": "Curcuma longa",
+   "phrases": [
+    "turmeric"
+   ],
+   "soil_ph": [
+    5.5,
+    6,
+    7,
+    7.5
+   ],
+   "temp_c": [
+    18,
+    20,
+    28,
+    32
+   ],
+   "rain_mm": [
+    800,
+    1000,
+    2000,
+    3000
+   ],
+   "cycle_days": [
+    270,
+    300
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "ginger",
+   "ecocrop_code": 2177,
+   "scientific_name": "Zingiber officinale",
+   "phrases": [
+    "ginger"
+   ],
+   "soil_ph": [
+    4.3,
+    6,
+    7,
+    7.5
+   ],
+   "temp_c": [
+    13,
+    19,
+    29,
+    35
+   ],
+   "rain_mm": [
+    700,
+    1400,
+    3000,
+    4000
+   ],
+   "cycle_days": [
+    270,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": false
+  },
+  {
+   "crop": "mango",
+   "ecocrop_code": 1416,
+   "scientific_name": "Mangifera indica",
+   "phrases": [
+    "mango",
+    "mangoes"
+   ],
+   "soil_ph": [
+    4.3,
+    5.5,
+    7.5,
+    8.5
+   ],
+   "temp_c": [
+    8,
+    24,
+    30,
+    48
+   ],
+   "rain_mm": [
+    300,
+    600,
+    1500,
+    2600
+   ],
+   "cycle_days": [
+    150,
+    365
+   ],
+   "kill_c": -1,
+   "stands_all_year": true
+  },
+  {
+   "crop": "banana",
+   "ecocrop_code": 7848,
+   "scientific_name": "Musa acuminata",
+   "phrases": [
+    "banana",
+    "bananas"
+   ],
+   "soil_ph": [
+    4,
+    5.5,
+    7.5,
+    8.4
+   ],
+   "temp_c": [
+    12,
+    23,
+    33,
+    42
+   ],
+   "rain_mm": [
+    650,
+    1200,
+    3600,
+    5000
+   ],
+   "cycle_days": [
+    180,
+    365
+   ],
+   "kill_c": 1,
+   "stands_all_year": true
+  },
+  {
+   "crop": "orange",
+   "ecocrop_code": 720,
+   "scientific_name": "Citrus sinensis",
+   "phrases": [
+    "orange",
+    "oranges"
+   ],
+   "soil_ph": [
+    4,
+    5,
+    6,
+    8.3
+   ],
+   "temp_c": [
+    13,
+    20,
+    30,
+    38
+   ],
+   "rain_mm": [
+    450,
+    1200,
+    2000,
+    2700
+   ],
+   "cycle_days": [
+    180,
+    365
+   ],
+   "kill_c": -10,
+   "stands_all_year": true
+  },
+  {
+   "crop": "papaya",
+   "ecocrop_code": 630,
+   "scientific_name": "Carica papaya",
+   "phrases": [
+    "papaya"
+   ],
+   "soil_ph": [
+    4.5,
+    5.5,
+    7,
+    8
+   ],
+   "temp_c": [
+    12,
+    21,
+    30,
+    44
+   ],
+   "rain_mm": [
+    1000,
+    1500,
+    2500,
+    3000
+   ],
+   "cycle_days": [
+    330,
+    365
+   ],
+   "kill_c": -1,
+   "stands_all_year": true
+  },
+  {
+   "crop": "pineapple",
+   "ecocrop_code": 402,
+   "scientific_name": "Ananas comosus",
+   "phrases": [
+    "pineapple",
+    "pineapples"
+   ],
+   "soil_ph": [
+    3.5,
+    4.5,
+    8,
+    9
+   ],
+   "temp_c": [
+    10,
+    21,
+    30,
+    36
+   ],
+   "rain_mm": [
+    550,
+    800,
+    2500,
+    3500
+   ],
+   "cycle_days": [
+    330,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": true
+  },
+  {
+   "crop": "guava",
+   "ecocrop_code": 1804,
+   "scientific_name": "Psidium guajava",
+   "phrases": [
+    "guava"
+   ],
+   "soil_ph": [
+    4,
+    5.5,
+    7.5,
+    8.5
+   ],
+   "temp_c": [
+    10,
+    20,
+    33,
+    45
+   ],
+   "rain_mm": [
+    400,
+    1000,
+    3000,
+    5000
+   ],
+   "cycle_days": [
+    150,
+    365
+   ],
+   "kill_c": -5,
+   "stands_all_year": true
+  },
+  {
+   "crop": "coffee",
+   "ecocrop_code": 749,
+   "scientific_name": "Coffea arabica",
+   "phrases": [
+    "coffee",
+    "arabica",
+    "arabica coffee"
+   ],
+   "soil_ph": [
+    4.3,
+    5.5,
+    7,
+    8.4
+   ],
+   "temp_c": [
+    10,
+    14,
+    28,
+    34
+   ],
+   "rain_mm": [
+    750,
+    1400,
+    2300,
+    4200
+   ],
+   "cycle_days": [
+    210,
+    330
+   ],
+   "kill_c": null,
+   "stands_all_year": true
+  },
+  {
+   "crop": "robusta_coffee",
+   "ecocrop_code": 750,
+   "scientific_name": "Coffea canephora",
+   "phrases": [
+    "robusta",
+    "robusta coffee"
+   ],
+   "soil_ph": [
+    4,
+    5,
+    6.3,
+    8
+   ],
+   "temp_c": [
+    12,
+    20,
+    30,
+    36
+   ],
+   "rain_mm": [
+    900,
+    1700,
+    3000,
+    4000
+   ],
+   "cycle_days": [
+    270,
+    300
+   ],
+   "kill_c": 5,
+   "stands_all_year": true
+  },
+  {
+   "crop": "tea",
+   "ecocrop_code": 599,
+   "scientific_name": "Camellia sinensis",
+   "phrases": [
+    "tea"
+   ],
+   "soil_ph": [
+    4,
+    4.5,
+    5.5,
+    6
+   ],
+   "temp_c": [
+    8,
+    20,
+    30,
+    35
+   ],
+   "rain_mm": [
+    1000,
+    1400,
+    2000,
+    5000
+   ],
+   "cycle_days": [
+    240,
+    365
+   ],
+   "kill_c": -5,
+   "stands_all_year": true
+  },
+  {
+   "crop": "cocoa",
+   "ecocrop_code": 2074,
+   "scientific_name": "Theobroma cacao",
+   "phrases": [
+    "cocoa",
+    "cacao"
+   ],
+   "soil_ph": [
+    4,
+    5,
+    6.5,
+    8
+   ],
+   "temp_c": [
+    10,
+    21,
+    32,
+    38
+   ],
+   "rain_mm": [
+    900,
+    1200,
+    3000,
+    7600
+   ],
+   "cycle_days": [
+    180,
+    365
+   ],
+   "kill_c": 5,
+   "stands_all_year": true
+  },
+  {
+   "crop": "coconut",
+   "ecocrop_code": 744,
+   "scientific_name": "Cocos nucifera",
+   "phrases": [
+    "coconut",
+    "coconuts"
+   ],
+   "soil_ph": [
+    4.3,
+    5,
+    8,
+    8.7
+   ],
+   "temp_c": [
+    14,
+    22,
+    34,
+    38
+   ],
+   "rain_mm": [
+    650,
+    1200,
+    2400,
+    4000
+   ],
+   "cycle_days": [
+    270,
+    365
+   ],
+   "kill_c": -1,
+   "stands_all_year": true
+  },
+  {
+   "crop": "oil_palm",
+   "ecocrop_code": 972,
+   "scientific_name": "Elaeis guineensis",
+   "phrases": [
+    "oil palm",
+    "palm oil"
+   ],
+   "soil_ph": [
+    3.2,
+    4.5,
+    6,
+    8
+   ],
+   "temp_c": [
+    12,
+    20,
+    35,
+    38
+   ],
+   "rain_mm": [
+    1000,
+    1500,
+    3000,
+    8000
+   ],
+   "cycle_days": [
+    300,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": true
+  },
+  {
+   "crop": "rubber",
+   "ecocrop_code": 1212,
+   "scientific_name": "Hevea brasiliensis",
+   "phrases": [
+    "rubber"
+   ],
+   "soil_ph": [
+    3.5,
+    4.5,
+    6,
+    8
+   ],
+   "temp_c": [
+    10,
+    24,
+    33,
+    45
+   ],
+   "rain_mm": [
+    1200,
+    2000,
+    4000,
+    6000
+   ],
+   "cycle_days": [
+    365,
+    365
+   ],
+   "kill_c": null,
+   "stands_all_year": true
+  },
+  {
+   "crop": "cashew",
+   "ecocrop_code": 401,
+   "scientific_name": "Anacardium occidentale",
+   "phrases": [
+    "cashew",
+    "cashews"
+   ],
+   "soil_ph": [
+    3.8,
+    4.5,
+    6.5,
+    8.7
+   ],
+   "temp_c": [
+    5,
+    15,
+    35,
+    46
+   ],
+   "rain_mm": [
+    400,
+    750,
+    1600,
+    4000
+   ],
+   "cycle_days": [
+    190,
+    260
+   ],
+   "kill_c": null,
+   "stands_all_year": true
+  }
+ ]
+}

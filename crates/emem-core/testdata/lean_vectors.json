@@ -86,18 +86,6 @@
    "key": "heat_index@2"
   },
   {
-   "q": "What is the apparent temperature in Pune?",
-   "key": "heat_index@2"
-  },
-  {
-   "q": "What is the feels like temperature in Pune?",
-   "key": "heat_index@2"
-  },
-  {
-   "q": "What is the real feel in Pune?",
-   "key": "heat_index@2"
-  },
-  {
    "q": "What is the how hot does it feel in Pune?",
    "key": "heat_index@2"
   },
@@ -732,6 +720,66 @@
   {
    "q": "What is the forest carbon loss in Pune?",
    "key": "forest_carbon_loss_co2_flux@1"
+  },
+  {
+   "q": "What is the apparent temperature in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the feels like temperature in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the feels like in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the real feel in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the feel like outside in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the does it feel like in Pune?",
+   "key": "apparent_temperature_steadman@1"
+  },
+  {
+   "q": "What is the how deep is the water in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the how deep is the sea in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the how deep is the ocean in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the water depth in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the sea depth in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the ocean depth in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the depth of the sea in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the depth of the ocean in Pune?",
+   "key": "sea_depth_gmrt@1"
+  },
+  {
+   "q": "What is the depth of the water in Pune?",
+   "key": "sea_depth_gmrt@1"
   }
  ],
  "eval": [
@@ -2357,6 +2405,9052 @@
     "sentinel1_raw": -2.2724
    },
    "value": "1253/5000"
+  },
+  {
+   "key": "sea_depth_gmrt@1",
+   "inputs": {
+    "gmrt.topobathy_mean": -2557.6652
+   },
+   "value": "6394163/2500"
+  },
+  {
+   "key": "sea_depth_gmrt@1",
+   "inputs": {
+    "gmrt.topobathy_mean": -4321.3164
+   },
+   "value": "10803291/2500"
+  },
+  {
+   "key": "sea_depth_gmrt@1",
+   "inputs": {
+    "gmrt.topobathy_mean": -7331.5535
+   },
+   "value": "14663107/2000"
+  }
+ ],
+ "crop": [
+  {
+   "q": "Is this soil good for wheat at Ludhiana?",
+   "crop": "wheat"
+  },
+  {
+   "q": "Can I grow sweet potatoes in Gaya?",
+   "crop": "sweet_potato"
+  },
+  {
+   "q": "Can rice grow near Patna?",
+   "crop": "rice"
+  },
+  {
+   "q": "Is it good for wheat or rice here?",
+   "crop": null
+  },
+  {
+   "q": "What is the price of wheat good for export?",
+   "crop": null
+  },
+  {
+   "q": "How much wheat is growing in Punjab?",
+   "crop": null
+  },
+  {
+   "q": "Is wheat harvest good for farmers?",
+   "crop": null
+  },
+  {
+   "q": "Can I visit the tea garden in Munnar?",
+   "crop": null
+  },
+  {
+   "q": "Is Darjeeling suitable for tea?",
+   "crop": "tea"
+  },
+  {
+   "q": "Will black gram grow in Akola?",
+   "crop": "black_gram"
+  },
+  {
+   "q": "Is green gram suited to Jodhpur?",
+   "crop": "mung_bean"
+  },
+  {
+   "q": "What is the wheat yield in Kansas?",
+   "crop": null
+  },
+  {
+   "q": "Should I plant cotton in Wardha?",
+   "crop": "cotton"
+  },
+  {
+   "q": "Is this land good for wheat in Pune?",
+   "crop": "wheat"
+  },
+  {
+   "q": "Is this land good for gehu in Pune?",
+   "crop": "wheat"
+  },
+  {
+   "q": "Is this land good for rice in Pune?",
+   "crop": "rice"
+  },
+  {
+   "q": "Is this land good for paddy in Pune?",
+   "crop": "rice"
+  },
+  {
+   "q": "Is this land good for maize in Pune?",
+   "crop": "maize"
+  },
+  {
+   "q": "Is this land good for corn in Pune?",
+   "crop": "maize"
+  },
+  {
+   "q": "Is this land good for makka in Pune?",
+   "crop": "maize"
+  },
+  {
+   "q": "Is this land good for barley in Pune?",
+   "crop": "barley"
+  },
+  {
+   "q": "Is this land good for sorghum in Pune?",
+   "crop": "sorghum"
+  },
+  {
+   "q": "Is this land good for jowar in Pune?",
+   "crop": "sorghum"
+  },
+  {
+   "q": "Is this land good for pearl millet in Pune?",
+   "crop": "pearl_millet"
+  },
+  {
+   "q": "Is this land good for bajra in Pune?",
+   "crop": "pearl_millet"
+  },
+  {
+   "q": "Is this land good for finger millet in Pune?",
+   "crop": "finger_millet"
+  },
+  {
+   "q": "Is this land good for ragi in Pune?",
+   "crop": "finger_millet"
+  },
+  {
+   "q": "Is this land good for oats in Pune?",
+   "crop": "oats"
+  },
+  {
+   "q": "Is this land good for oat in Pune?",
+   "crop": "oats"
+  },
+  {
+   "q": "Is this land good for rye in Pune?",
+   "crop": "rye"
+  },
+  {
+   "q": "Is this land good for potato in Pune?",
+   "crop": "potato"
+  },
+  {
+   "q": "Is this land good for potatoes in Pune?",
+   "crop": "potato"
+  },
+  {
+   "q": "Is this land good for sweet potato in Pune?",
+   "crop": "sweet_potato"
+  },
+  {
+   "q": "Is this land good for sweet potatoes in Pune?",
+   "crop": "sweet_potato"
+  },
+  {
+   "q": "Is this land good for cassava in Pune?",
+   "crop": "cassava"
+  },
+  {
+   "q": "Is this land good for tapioca in Pune?",
+   "crop": "cassava"
+  },
+  {
+   "q": "Is this land good for soybean in Pune?",
+   "crop": "soybean"
+  },
+  {
+   "q": "Is this land good for soybeans in Pune?",
+   "crop": "soybean"
+  },
+  {
+   "q": "Is this land good for soya in Pune?",
+   "crop": "soybean"
+  },
+  {
+   "q": "Is this land good for soy in Pune?",
+   "crop": "soybean"
+  },
+  {
+   "q": "Is this land good for groundnut in Pune?",
+   "crop": "groundnut"
+  },
+  {
+   "q": "Is this land good for groundnuts in Pune?",
+   "crop": "groundnut"
+  },
+  {
+   "q": "Is this land good for peanut in Pune?",
+   "crop": "groundnut"
+  },
+  {
+   "q": "Is this land good for peanuts in Pune?",
+   "crop": "groundnut"
+  },
+  {
+   "q": "Is this land good for chickpea in Pune?",
+   "crop": "chickpea"
+  },
+  {
+   "q": "Is this land good for chickpeas in Pune?",
+   "crop": "chickpea"
+  },
+  {
+   "q": "Is this land good for gram in Pune?",
+   "crop": "chickpea"
+  },
+  {
+   "q": "Is this land good for chana in Pune?",
+   "crop": "chickpea"
+  },
+  {
+   "q": "Is this land good for pigeon pea in Pune?",
+   "crop": "pigeon_pea"
+  },
+  {
+   "q": "Is this land good for pigeon peas in Pune?",
+   "crop": "pigeon_pea"
+  },
+  {
+   "q": "Is this land good for arhar in Pune?",
+   "crop": "pigeon_pea"
+  },
+  {
+   "q": "Is this land good for tur in Pune?",
+   "crop": "pigeon_pea"
+  },
+  {
+   "q": "Is this land good for lentil in Pune?",
+   "crop": "lentil"
+  },
+  {
+   "q": "Is this land good for lentils in Pune?",
+   "crop": "lentil"
+  },
+  {
+   "q": "Is this land good for masoor in Pune?",
+   "crop": "lentil"
+  },
+  {
+   "q": "Is this land good for mung bean in Pune?",
+   "crop": "mung_bean"
+  },
+  {
+   "q": "Is this land good for mung beans in Pune?",
+   "crop": "mung_bean"
+  },
+  {
+   "q": "Is this land good for moong in Pune?",
+   "crop": "mung_bean"
+  },
+  {
+   "q": "Is this land good for green gram in Pune?",
+   "crop": "mung_bean"
+  },
+  {
+   "q": "Is this land good for black gram in Pune?",
+   "crop": "black_gram"
+  },
+  {
+   "q": "Is this land good for urad in Pune?",
+   "crop": "black_gram"
+  },
+  {
+   "q": "Is this land good for pea in Pune?",
+   "crop": "pea"
+  },
+  {
+   "q": "Is this land good for peas in Pune?",
+   "crop": "pea"
+  },
+  {
+   "q": "Is this land good for mustard in Pune?",
+   "crop": "mustard"
+  },
+  {
+   "q": "Is this land good for indian mustard in Pune?",
+   "crop": "mustard"
+  },
+  {
+   "q": "Is this land good for rapeseed in Pune?",
+   "crop": "rapeseed"
+  },
+  {
+   "q": "Is this land good for canola in Pune?",
+   "crop": "rapeseed"
+  },
+  {
+   "q": "Is this land good for sunflower in Pune?",
+   "crop": "sunflower"
+  },
+  {
+   "q": "Is this land good for sunflowers in Pune?",
+   "crop": "sunflower"
+  },
+  {
+   "q": "Is this land good for sesame in Pune?",
+   "crop": "sesame"
+  },
+  {
+   "q": "Is this land good for til in Pune?",
+   "crop": "sesame"
+  },
+  {
+   "q": "Is this land good for cotton in Pune?",
+   "crop": "cotton"
+  },
+  {
+   "q": "Is this land good for sugarcane in Pune?",
+   "crop": "sugarcane"
+  },
+  {
+   "q": "Is this land good for sugar cane in Pune?",
+   "crop": "sugarcane"
+  },
+  {
+   "q": "Is this land good for sugar beet in Pune?",
+   "crop": "sugar_beet"
+  },
+  {
+   "q": "Is this land good for sugar beets in Pune?",
+   "crop": "sugar_beet"
+  },
+  {
+   "q": "Is this land good for tobacco in Pune?",
+   "crop": "tobacco"
+  },
+  {
+   "q": "Is this land good for onion in Pune?",
+   "crop": "onion"
+  },
+  {
+   "q": "Is this land good for onions in Pune?",
+   "crop": "onion"
+  },
+  {
+   "q": "Is this land good for garlic in Pune?",
+   "crop": "garlic"
+  },
+  {
+   "q": "Is this land good for tomato in Pune?",
+   "crop": "tomato"
+  },
+  {
+   "q": "Is this land good for tomatoes in Pune?",
+   "crop": "tomato"
+  },
+  {
+   "q": "Is this land good for chilli in Pune?",
+   "crop": "chilli"
+  },
+  {
+   "q": "Is this land good for chillies in Pune?",
+   "crop": "chilli"
+  },
+  {
+   "q": "Is this land good for chili in Pune?",
+   "crop": "chilli"
+  },
+  {
+   "q": "Is this land good for bell pepper in Pune?",
+   "crop": "chilli"
+  },
+  {
+   "q": "Is this land good for cabbage in Pune?",
+   "crop": "cabbage"
+  },
+  {
+   "q": "Is this land good for turmeric in Pune?",
+   "crop": "turmeric"
+  },
+  {
+   "q": "Is this land good for ginger in Pune?",
+   "crop": "ginger"
+  },
+  {
+   "q": "Is this land good for mango in Pune?",
+   "crop": "mango"
+  },
+  {
+   "q": "Is this land good for mangoes in Pune?",
+   "crop": "mango"
+  },
+  {
+   "q": "Is this land good for banana in Pune?",
+   "crop": "banana"
+  },
+  {
+   "q": "Is this land good for bananas in Pune?",
+   "crop": "banana"
+  },
+  {
+   "q": "Is this land good for orange in Pune?",
+   "crop": "orange"
+  },
+  {
+   "q": "Is this land good for oranges in Pune?",
+   "crop": "orange"
+  },
+  {
+   "q": "Is this land good for papaya in Pune?",
+   "crop": "papaya"
+  },
+  {
+   "q": "Is this land good for pineapple in Pune?",
+   "crop": "pineapple"
+  },
+  {
+   "q": "Is this land good for pineapples in Pune?",
+   "crop": "pineapple"
+  },
+  {
+   "q": "Is this land good for guava in Pune?",
+   "crop": "guava"
+  },
+  {
+   "q": "Is this land good for coffee in Pune?",
+   "crop": "coffee"
+  },
+  {
+   "q": "Is this land good for arabica in Pune?",
+   "crop": "coffee"
+  },
+  {
+   "q": "Is this land good for arabica coffee in Pune?",
+   "crop": "coffee"
+  },
+  {
+   "q": "Is this land good for robusta in Pune?",
+   "crop": "robusta_coffee"
+  },
+  {
+   "q": "Is this land good for robusta coffee in Pune?",
+   "crop": "robusta_coffee"
+  },
+  {
+   "q": "Is this land good for tea in Pune?",
+   "crop": "tea"
+  },
+  {
+   "q": "Is this land good for cocoa in Pune?",
+   "crop": "cocoa"
+  },
+  {
+   "q": "Is this land good for cacao in Pune?",
+   "crop": "cocoa"
+  },
+  {
+   "q": "Is this land good for coconut in Pune?",
+   "crop": "coconut"
+  },
+  {
+   "q": "Is this land good for coconuts in Pune?",
+   "crop": "coconut"
+  },
+  {
+   "q": "Is this land good for oil palm in Pune?",
+   "crop": "oil_palm"
+  },
+  {
+   "q": "Is this land good for palm oil in Pune?",
+   "crop": "oil_palm"
+  },
+  {
+   "q": "Is this land good for rubber in Pune?",
+   "crop": "rubber"
+  },
+  {
+   "q": "Is this land good for cashew in Pune?",
+   "crop": "cashew"
+  },
+  {
+   "q": "Is this land good for cashews in Pune?",
+   "crop": "cashew"
+  }
+ ],
+ "suit": [
+  {
+   "crop": "wheat",
+   "ph": 4.7,
+   "stretches": [],
+   "rain": 1735,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "wheat",
+   "ph": 8.2,
+   "stretches": [
+    [
+     [
+      16.8
+     ],
+     -12.9
+    ],
+    [
+     [
+      5.0,
+      23.0,
+      7.2
+     ],
+     -14.4
+    ]
+   ],
+   "rain": 1549,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/5",
+    "51/700"
+   ]
+  },
+  {
+   "crop": "wheat",
+   "ph": 7.7,
+   "stretches": [
+    [
+     [
+      27.1,
+      20.2
+     ],
+     -12.4
+    ],
+    [
+     [
+      14.0,
+      3.1
+     ],
+     -18.3
+    ],
+    [
+     [
+      25.9
+     ],
+     -19.4
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "8/15",
+    "-"
+   ]
+  },
+  {
+   "crop": "wheat",
+   "ph": 9.2,
+   "stretches": [
+    [
+     [
+      23.6,
+      8.6,
+      16.4
+     ],
+     -21.6
+    ],
+    [
+     [
+      20.8,
+      7.8
+     ],
+     -15.6
+    ],
+    [
+     [
+      25.4,
+      10.3
+     ],
+     -11.7
+    ]
+   ],
+   "rain": 1661,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "wheat",
+   "ph": 5.2,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "out",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "wheat",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      16.2,
+      15.0
+     ],
+     -20.7
+    ],
+    [
+     [
+      12.9,
+      8.8
+     ],
+     -16.9
+    ],
+    [
+     [
+      19.0,
+      19.0,
+      19.0,
+      19.0
+     ],
+     15
+    ]
+   ],
+   "rain": 825.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 7.7,
+   "stretches": [
+    [
+     [
+      11.6
+     ],
+     3.1
+    ],
+    [
+     [
+      33.0
+     ],
+     7.0
+    ]
+   ],
+   "rain": 1641,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "13/20",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 8.9,
+   "stretches": [],
+   "rain": 952,
+   "grades": [
+    "can",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/20",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 4.6,
+   "stretches": [
+    [
+     [
+      27.0,
+      8.7
+     ],
+     1.1
+    ],
+    [
+     [
+      24.9,
+      11.1,
+      34.2
+     ],
+     -0.5
+    ],
+    [
+     [
+      19.0
+     ],
+     -1.0
+    ]
+   ],
+   "rain": 1545,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/10",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 7.5,
+   "stretches": [
+    [
+     [
+      11.5,
+      28.8,
+      36.2
+     ],
+     5.2
+    ],
+    [
+     [
+      17.3,
+      19.5,
+      32.5
+     ],
+     7.0
+    ],
+    [
+     [
+      25.7,
+      35.6
+     ],
+     0.1
+    ]
+   ],
+   "rain": 2502,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/4",
+    "749/1000"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 4.3,
+   "stretches": [],
+   "rain": 2901,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1099/2000"
+   ]
+  },
+  {
+   "crop": "rice",
+   "ph": 6.25,
+   "stretches": [
+    [
+     [
+      36.6,
+      8.1
+     ],
+     0.6
+    ],
+    [
+     [
+      37.5,
+      28.8
+     ],
+     6.6
+    ],
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      25.6,
+      34.4
+     ],
+     1.0
+    ]
+   ],
+   "rain": 2048,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "2/5",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": null,
+   "stretches": [],
+   "rain": 1913,
+   "grades": [
+    "unknown",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": 5.1,
+   "stretches": [
+    [
+     [
+      23.3,
+      28.0,
+      12.5
+     ],
+     -0.6
+    ],
+    [
+     [
+      8.9,
+      12.0,
+      24.0
+     ],
+     3.1
+    ],
+    [
+     [
+      19.2,
+      12.2,
+      9.3
+     ],
+     4.1
+    ]
+   ],
+   "rain": 2142,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": 3.9,
+   "stretches": [
+    [
+     [
+      8.7,
+      44.5,
+      18.8
+     ],
+     3.2
+    ],
+    [
+     [
+      27.0,
+      27.7,
+      19.1
+     ],
+     -0.6
+    ]
+   ],
+   "rain": 693,
+   "grades": [
+    "out",
+    "best",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": 8.5,
+   "stretches": [],
+   "rain": 1693,
+   "grades": [
+    "can",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "0/1",
+    "107/600"
+   ]
+  },
+  {
+   "crop": "maize",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      25.5,
+      25.5,
+      25.5,
+      25.5
+     ],
+     15
+    ]
+   ],
+   "rain": 900.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": 8.7,
+   "stretches": [
+    [
+     [
+      1.7,
+      39.7,
+      19.2
+     ],
+     -0.8
+    ]
+   ],
+   "rain": 1435,
+   "grades": [
+    "out",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "113/200"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": 5.4,
+   "stretches": [
+    [
+     [
+      18.8
+     ],
+     3.6
+    ],
+    [
+     [
+      14.0,
+      22.4
+     ],
+     -2.3
+    ]
+   ],
+   "rain": 856,
+   "grades": [
+    "out",
+    "best",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": 8.7,
+   "stretches": [
+    [
+     [
+      34.4
+     ],
+     -5.6
+    ],
+    [
+     [
+      29.5
+     ],
+     2.2
+    ],
+    [
+     [
+      27.8,
+      11.9
+     ],
+     -1.5
+    ]
+   ],
+   "rain": 2232,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": 5.4,
+   "stretches": [],
+   "rain": 1591,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "409/1000"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      28.6
+     ],
+     -4.3
+    ],
+    [
+     [
+      10.1,
+      0.8
+     ],
+     -5.4
+    ]
+   ],
+   "rain": 1071,
+   "grades": [
+    "unknown",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "-",
+    "929/1000"
+   ]
+  },
+  {
+   "crop": "barley",
+   "ph": 7.0,
+   "stretches": [
+    [
+     [
+      17.5,
+      17.5,
+      17.5,
+      17.5
+     ],
+     15
+    ]
+   ],
+   "rain": 750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 8.3,
+   "stretches": [
+    [
+     [
+      25.5
+     ],
+     4.0
+    ]
+   ],
+   "rain": 734,
+   "grades": [
+    "out",
+    "best",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 8.8,
+   "stretches": [
+    [
+     [
+      16.1,
+      8.9,
+      30.0
+     ],
+     8.7
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "out",
+    "can",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 5.9,
+   "stretches": [],
+   "rain": 748,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 7.7,
+   "stretches": [
+    [
+     [
+      34.4,
+      30.3
+     ],
+     -1.6
+    ]
+   ],
+   "rain": 455,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 7.1,
+   "stretches": [
+    [
+     [
+      38.3,
+      31.9
+     ],
+     0.1
+    ]
+   ],
+   "rain": 257,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sorghum",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      14.6,
+      9.9
+     ],
+     -0.8
+    ],
+    [
+     [
+      28.5,
+      28.5,
+      28.5,
+      28.5
+     ],
+     15
+    ]
+   ],
+   "rain": 500.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": 4.1,
+   "stretches": [],
+   "rain": 121,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": 5.9,
+   "stretches": [
+    [
+     [
+      35.2,
+      15.4,
+      14.2
+     ],
+     8.5
+    ],
+    [
+     [
+      38.1,
+      24.2
+     ],
+     10.0
+    ]
+   ],
+   "rain": 1346,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "177/400"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      11.5,
+      34.6,
+      39.9
+     ],
+     5.4
+    ]
+   ],
+   "rain": 1177,
+   "grades": [
+    "unknown",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "-",
+    "523/800"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": 5.2,
+   "stretches": [
+    [
+     [
+      19.5
+     ],
+     10.9
+    ]
+   ],
+   "rain": 250,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/4"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      21.6,
+      37.3,
+      26.5
+     ],
+     9.5
+    ]
+   ],
+   "rain": 2037,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "pearl_millet",
+   "ph": 5.75,
+   "stretches": [
+    [
+     [
+      30.0,
+      30.0,
+      30.0,
+      30.0
+     ],
+     15
+    ]
+   ],
+   "rain": 650.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      33.7,
+      34.6
+     ],
+     0.6
+    ],
+    [
+     [
+      28.7,
+      26.4
+     ],
+     8.8
+    ],
+    [
+     [
+      21.2,
+      8.1
+     ],
+     8.7
+    ]
+   ],
+   "rain": 5097,
+   "grades": [
+    "best",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 8.2,
+   "stretches": [
+    [
+     [
+      23.9
+     ],
+     7.7
+    ]
+   ],
+   "rain": 2290,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "0/1",
+    "201/320"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 6.4,
+   "stretches": [],
+   "rain": 1363,
+   "grades": [
+    "best",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "2937/3200"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 6.8,
+   "stretches": [
+    [
+     [
+      30.3,
+      18.2,
+      9.9
+     ],
+     1.1
+    ]
+   ],
+   "rain": 2926,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "687/1600"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      7.8,
+      24.4
+     ],
+     1.4
+    ],
+    [
+     [
+      14.9,
+      8.2,
+      35.7
+     ],
+     7.4
+    ]
+   ],
+   "rain": 3751,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/2",
+    "549/3200"
+   ]
+  },
+  {
+   "crop": "finger_millet",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      33.9
+     ],
+     3.8
+    ],
+    [
+     [
+      10.1
+     ],
+     5.0
+    ],
+    [
+     [
+      24.0,
+      24.0,
+      24.0,
+      24.0
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 5.0,
+   "stretches": [
+    [
+     [
+      16.2,
+      24.8
+     ],
+     -16.2
+    ],
+    [
+     [
+      12.9,
+      26.9
+     ],
+     -16.8
+    ],
+    [
+     [
+      30.0
+     ],
+     -13.9
+    ]
+   ],
+   "rain": 1099,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "401/500"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 6.9,
+   "stretches": [
+    [
+     [
+      5.2,
+      3.9
+     ],
+     -16.1
+    ],
+    [
+     [
+      25.2,
+      6.0
+     ],
+     -9.3
+    ],
+    [
+     [
+      26.1,
+      7.5
+     ],
+     -11.3
+    ]
+   ],
+   "rain": 461,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "2/5",
+    "211/350"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 5.4,
+   "stretches": [
+    [
+     [
+      25.3,
+      26.1
+     ],
+     -16.3
+    ],
+    [
+     [
+      14.3,
+      31.0,
+      4.7
+     ],
+     -6.1
+    ]
+   ],
+   "rain": 504,
+   "grades": [
+    "best",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "127/175"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 7.4,
+   "stretches": [
+    [
+     [
+      13.2,
+      20.0,
+      9.7
+     ],
+     -6.6
+    ],
+    [
+     [
+      13.2
+     ],
+     -13.0
+    ]
+   ],
+   "rain": 138,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/15",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 6.2,
+   "stretches": [
+    [
+     [
+      14.2,
+      16.2,
+      22.7
+     ],
+     -7.4
+    ]
+   ],
+   "rain": 224,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "13/15",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "oats",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      18.0,
+      18.0,
+      18.0,
+      18.0
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": 7.8,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "can",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "2/11",
+    "-"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": 7.0,
+   "stretches": [
+    [
+     [
+      31.2,
+      31.7
+     ],
+     -18.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "out",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "6/11",
+    "-"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": 4.6,
+   "stretches": [],
+   "rain": 912,
+   "grades": [
+    "can",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/10",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": 4.6,
+   "stretches": [
+    [
+     [
+      20.7,
+      16.4
+     ],
+     -15.3
+    ],
+    [
+     [
+      12.5,
+      28.1,
+      29.1
+     ],
+     -11.4
+    ],
+    [
+     [
+      27.0,
+      30.7,
+      8.8
+     ],
+     -17.1
+    ]
+   ],
+   "rain": 1305,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/10",
+    "139/200"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      19.7,
+      16.9
+     ],
+     -10.4
+    ],
+    [
+     [
+      7.1,
+      11.0,
+      15.2
+     ],
+     -13.5
+    ],
+    [
+     [
+      10.6,
+      18.2,
+      3.9
+     ],
+     -15.4
+    ]
+   ],
+   "rain": 2026,
+   "grades": [
+    "unknown",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rye",
+   "ph": 5.75,
+   "stretches": [
+    [
+     [
+      13.6,
+      14.6,
+      25.5
+     ],
+     -12.5
+    ],
+    [
+     [
+      12.2
+     ],
+     -10.9
+    ],
+    [
+     [
+      17.5,
+      17.5,
+      17.5,
+      17.5
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      9.5
+     ],
+     -0.2
+    ],
+    [
+     [
+      18.6,
+      26.9
+     ],
+     4.7
+    ],
+    [
+     [
+      10.2,
+      20.7
+     ],
+     -0.2
+    ]
+   ],
+   "rain": 163,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "7/8",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      19.6,
+      5.5,
+      19.3
+     ],
+     1.8
+    ],
+    [
+     [
+      12.9,
+      17.4,
+      9.4
+     ],
+     6.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "best",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": 8.0,
+   "stretches": [
+    [
+     [
+      21.2
+     ],
+     0.0
+    ],
+    [
+     [
+      15.9,
+      6.2
+     ],
+     5.4
+    ]
+   ],
+   "rain": 1034,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "5/23",
+    "161/200"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": null,
+   "stretches": [],
+   "rain": 877,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1123/1200"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": 3.5,
+   "stretches": [],
+   "rain": 768,
+   "grades": [
+    "out",
+    "unknown",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "potato",
+   "ph": 5.6,
+   "stretches": [
+    [
+     [
+      20.0,
+      20.0,
+      20.0,
+      20.0
+     ],
+     15
+    ]
+   ],
+   "rain": 650.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": 8.6,
+   "stretches": [],
+   "rain": 5233,
+   "grades": [
+    "can",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/17",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": 7.9,
+   "stretches": [
+    [
+     [
+      29.9
+     ],
+     5.4
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "8/17",
+    "-"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      20.7
+     ],
+     5.8
+    ]
+   ],
+   "rain": 4826,
+   "grades": [
+    "unknown",
+    "best",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "29/500"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": 8.4,
+   "stretches": [
+    [
+     [
+      21.3,
+      32.8,
+      36.1
+     ],
+     -0.2
+    ]
+   ],
+   "rain": 3255,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "3/17",
+    "349/600"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": 8.3,
+   "stretches": [
+    [
+     [
+      34.2,
+      38.1,
+      24.4
+     ],
+     4.8
+    ],
+    [
+     [
+      16.3,
+      27.2
+     ],
+     0.5
+    ],
+    [
+     [
+      13.0
+     ],
+     8.7
+    ]
+   ],
+   "rain": 1719,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "4/17",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sweet_potato",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      38.8
+     ],
+     2.3
+    ],
+    [
+     [
+      31.1
+     ],
+     4.1
+    ],
+    [
+     [
+      12.9,
+      22.1,
+      34.6
+     ],
+     -1.0
+    ],
+    [
+     [
+      23.0,
+      23.0,
+      23.0,
+      23.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1375.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 8.0,
+   "stretches": [
+    [
+     [
+      26.8,
+      10.2
+     ],
+     15.4
+    ]
+   ],
+   "rain": 5334,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 4.3,
+   "stretches": [
+    [
+     [
+      29.1
+     ],
+     10.9
+    ],
+    [
+     [
+      29.2
+     ],
+     15.9
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/5",
+    "-"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 3.9,
+   "stretches": [
+    [
+     [
+      26.2,
+      31.9
+     ],
+     9.5
+    ],
+    [
+     [
+      33.1,
+      15.8
+     ],
+     6.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "out",
+    "can",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 8.5,
+   "stretches": [
+    [
+     [
+      32.4
+     ],
+     13.9
+    ],
+    [
+     [
+      30.7,
+      8.3,
+      14.5
+     ],
+     6.4
+    ]
+   ],
+   "rain": 4114,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/2",
+    "443/1750"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 9.9,
+   "stretches": [
+    [
+     [
+      20.1
+     ],
+     6.1
+    ],
+    [
+     [
+      24.9,
+      13.1
+     ],
+     8.3
+    ],
+    [
+     [
+      11.3,
+      9.1
+     ],
+     6.6
+    ]
+   ],
+   "rain": 2314,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1343/1750"
+   ]
+  },
+  {
+   "crop": "cassava",
+   "ph": 6.75,
+   "stretches": [
+    [
+     [
+      24.5,
+      24.5,
+      24.5,
+      24.5
+     ],
+     15
+    ]
+   ],
+   "rain": 1250.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      8.8,
+      32.1,
+      22.7
+     ],
+     4.7
+    ],
+    [
+     [
+      16.5,
+      37.3,
+      33.6
+     ],
+     4.2
+    ]
+   ],
+   "rain": 1447,
+   "grades": [
+    "unknown",
+    "can",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": 4.2,
+   "stretches": [
+    [
+     [
+      19.8,
+      19.4
+     ],
+     1.6
+    ],
+    [
+     [
+      8.8,
+      34.5,
+      28.1
+     ],
+     3.2
+    ]
+   ],
+   "rain": 1744,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "14/75"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": 6.4,
+   "stretches": [
+    [
+     [
+      16.4,
+      30.6
+     ],
+     1.1
+    ],
+    [
+     [
+      20.2,
+      31.3,
+      35.7
+     ],
+     0.1
+    ]
+   ],
+   "rain": 1982,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": 7.8,
+   "stretches": [],
+   "rain": 1506,
+   "grades": [
+    "can",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "6/19",
+    "49/50"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      29.7,
+      35.3
+     ],
+     7.5
+    ]
+   ],
+   "rain": 472,
+   "grades": [
+    "unknown",
+    "can",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "11/75"
+   ]
+  },
+  {
+   "crop": "soybean",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      12.1
+     ],
+     4.0
+    ],
+    [
+     [
+      36.8
+     ],
+     -0.2
+    ],
+    [
+     [
+      39.1
+     ],
+     7.7
+    ],
+    [
+     [
+      26.5,
+      26.5,
+      26.5,
+      26.5
+     ],
+     15
+    ]
+   ],
+   "rain": 1050.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      29.4
+     ],
+     0.3
+    ]
+   ],
+   "rain": 4017,
+   "grades": [
+    "best",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 8.7,
+   "stretches": [
+    [
+     [
+      42.2,
+      18.4
+     ],
+     8.7
+    ],
+    [
+     [
+      11.4,
+      43.5
+     ],
+     7.9
+    ],
+    [
+     [
+      34.9,
+      34.5,
+      45.6
+     ],
+     2.4
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "out",
+    "can",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      33.0,
+      30.0,
+      8.4
+     ],
+     0.8
+    ],
+    [
+     [
+      33.5,
+      22.8
+     ],
+     4.5
+    ]
+   ],
+   "rain": 1123,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "9/20",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 7.0,
+   "stretches": [
+    [
+     [
+      24.4,
+      14.9,
+      34.8
+     ],
+     2.8
+    ],
+    [
+     [
+      44.7,
+      16.1,
+      29.6
+     ],
+     5.2
+    ],
+    [
+     [
+      36.1,
+      15.0,
+      29.4
+     ],
+     4.6
+    ]
+   ],
+   "rain": 4402,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "3/4",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 5.8,
+   "stretches": [
+    [
+     [
+      12.4,
+      15.9
+     ],
+     8.2
+    ]
+   ],
+   "rain": 4696,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "groundnut",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      39.3,
+      24.9,
+      22.5
+     ],
+     5.9
+    ],
+    [
+     [
+      20.9
+     ],
+     8.9
+    ],
+    [
+     [
+      38.8,
+      40.8,
+      25.0
+     ],
+     0.8
+    ],
+    [
+     [
+      27.0,
+      27.0,
+      27.0,
+      27.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1050.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": 7.0,
+   "stretches": [
+    [
+     [
+      27.4,
+      8.4,
+      17.0
+     ],
+     -1.3
+    ],
+    [
+     [
+      7.6,
+      22.7
+     ],
+     -7.5
+    ],
+    [
+     [
+      13.0,
+      29.6,
+      25.8
+     ],
+     -5.2
+    ]
+   ],
+   "rain": 686,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": 8.0,
+   "stretches": [
+    [
+     [
+      5.1,
+      26.3
+     ],
+     -8.2
+    ]
+   ],
+   "rain": 587,
+   "grades": [
+    "best",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "287/300"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": 9.6,
+   "stretches": [
+    [
+     [
+      8.7
+     ],
+     -7.4
+    ],
+    [
+     [
+      10.9,
+      30.9
+     ],
+     -2.6
+    ],
+    [
+     [
+      33.1,
+      12.0,
+      31.0
+     ],
+     -8.8
+    ]
+   ],
+   "rain": 1045,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "151/160"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": null,
+   "stretches": [],
+   "rain": 694,
+   "grades": [
+    "unknown",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": 9.3,
+   "stretches": [
+    [
+     [
+      25.9
+     ],
+     -0.8
+    ],
+    [
+     [
+      21.5
+     ],
+     -5.5
+    ],
+    [
+     [
+      20.6,
+      24.0,
+      13.5
+     ],
+     -3.3
+    ]
+   ],
+   "rain": 710,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chickpea",
+   "ph": 7.25,
+   "stretches": [
+    [
+     [
+      9.7
+     ],
+     -7.8
+    ],
+    [
+     [
+      5.2,
+      19.4,
+      33.8
+     ],
+     -2.6
+    ],
+    [
+     [
+      29.7
+     ],
+     -9.5
+    ],
+    [
+     [
+      22.0,
+      22.0,
+      22.0,
+      22.0
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 4.0,
+   "stretches": [
+    [
+     [
+      37.3,
+      11.4,
+      35.0
+     ],
+     1.0
+    ],
+    [
+     [
+      16.0,
+      39.6,
+      35.3
+     ],
+     6.0
+    ],
+    [
+     [
+      11.9,
+      28.0,
+      9.8
+     ],
+     0.8
+    ]
+   ],
+   "rain": 4532,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 5.7,
+   "stretches": [
+    [
+     [
+      24.2
+     ],
+     5.9
+    ]
+   ],
+   "rain": 1892,
+   "grades": [
+    "best",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "527/625"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 3.9,
+   "stretches": [],
+   "rain": 556,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "39/50"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 7.2,
+   "stretches": [],
+   "rain": 3925,
+   "grades": [
+    "can",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "6/7",
+    "3/100"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 7.2,
+   "stretches": [
+    [
+     [
+      38.9
+     ],
+     8.0
+    ],
+    [
+     [
+      23.2,
+      43.9
+     ],
+     5.7
+    ],
+    [
+     [
+      21.6,
+      10.1,
+      45.6
+     ],
+     -0.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "6/7",
+    "-"
+   ]
+  },
+  {
+   "crop": "pigeon_pea",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      28.0,
+      28.0,
+      28.0,
+      28.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1050.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      28.7
+     ],
+     -1.4
+    ],
+    [
+     [
+      23.3,
+      9.7
+     ],
+     8.2
+    ]
+   ],
+   "rain": 392,
+   "grades": [
+    "unknown",
+    "best",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "71/175"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": 7.3,
+   "stretches": [
+    [
+     [
+      33.3,
+      24.6
+     ],
+     0.7
+    ],
+    [
+     [
+      11.7,
+      12.1
+     ],
+     5.0
+    ]
+   ],
+   "rain": 2376,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "31/375"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": null,
+   "stretches": [],
+   "rain": 308,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "29/175"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": 6.6,
+   "stretches": [
+    [
+     [
+      22.6
+     ],
+     6.8
+    ],
+    [
+     [
+      15.4,
+      25.6,
+      8.0
+     ],
+     -0.2
+    ],
+    [
+     [
+      33.1,
+      22.7
+     ],
+     5.0
+    ]
+   ],
+   "rain": 1463,
+   "grades": [
+    "best",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1037/1500"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": 9.0,
+   "stretches": [],
+   "rain": 713,
+   "grades": [
+    "out",
+    "unknown",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "lentil",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      32.0,
+      26.0,
+      33.6
+     ],
+     1.3
+    ],
+    [
+     [
+      14.0
+     ],
+     -0.4
+    ],
+    [
+     [
+      19.2
+     ],
+     7.8
+    ],
+    [
+     [
+      22.0,
+      22.0,
+      22.0,
+      22.0
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": null,
+   "stretches": [],
+   "rain": 1116,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "67/175"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      7.4,
+      6.3,
+      7.0
+     ],
+     1.2
+    ],
+    [
+     [
+      28.7,
+      9.5
+     ],
+     8.9
+    ],
+    [
+     [
+      37.3,
+      35.9,
+      21.4
+     ],
+     1.2
+    ]
+   ],
+   "rain": 1246,
+   "grades": [
+    "unknown",
+    "can",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "2/175"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": 8.9,
+   "stretches": [
+    [
+     [
+      33.5,
+      9.8,
+      37.1
+     ],
+     -0.6
+    ]
+   ],
+   "rain": 674,
+   "grades": [
+    "out",
+    "can",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      21.2,
+      16.7
+     ],
+     5.2
+    ],
+    [
+     [
+      20.4,
+      18.8
+     ],
+     4.8
+    ]
+   ],
+   "rain": 878,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/3",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": 7.7,
+   "stretches": [
+    [
+     [
+      32.4
+     ],
+     6.1
+    ]
+   ],
+   "rain": 1106,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "2/7",
+    "72/175"
+   ]
+  },
+  {
+   "crop": "mung_bean",
+   "ph": 5.85,
+   "stretches": [
+    [
+     [
+      41.6
+     ],
+     1.3
+    ],
+    [
+     [
+      20.6,
+      13.3,
+      19.7
+     ],
+     3.0
+    ],
+    [
+     [
+      18.9,
+      15.1
+     ],
+     6.7
+    ],
+    [
+     [
+      28.5,
+      28.5,
+      28.5,
+      28.5
+     ],
+     15
+    ]
+   ],
+   "rain": 775.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 6.6,
+   "stretches": [
+    [
+     [
+      18.8,
+      19.5
+     ],
+     -0.3
+    ],
+    [
+     [
+      41.3,
+      16.1,
+      32.1
+     ],
+     4.4
+    ]
+   ],
+   "rain": 304,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "9/10",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      30.8,
+      40.8,
+      18.9
+     ],
+     0.6
+    ],
+    [
+     [
+      21.8,
+      28.5,
+      13.2
+     ],
+     4.6
+    ]
+   ],
+   "rain": 2715,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 3.6,
+   "stretches": [],
+   "rain": 788,
+   "grades": [
+    "out",
+    "unknown",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 7.5,
+   "stretches": [
+    [
+     [
+      21.5
+     ],
+     -1.9
+    ],
+    [
+     [
+      30.6
+     ],
+     5.9
+    ]
+   ],
+   "rain": 345,
+   "grades": [
+    "can",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      40.0,
+      29.4,
+      26.5
+     ],
+     5.6
+    ],
+    [
+     [
+      13.6,
+      18.1,
+      31.9
+     ],
+     -1.4
+    ],
+    [
+     [
+      33.3,
+      12.3,
+      13.1
+     ],
+     1.3
+    ]
+   ],
+   "rain": 1234,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "598/765"
+   ]
+  },
+  {
+   "crop": "black_gram",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      28.5,
+      28.5,
+      28.5,
+      28.5
+     ],
+     15
+    ]
+   ],
+   "rain": 775.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 6.4,
+   "stretches": [
+    [
+     [
+      30.1,
+      11.9
+     ],
+     -2.9
+    ]
+   ],
+   "rain": 2849,
+   "grades": [
+    "best",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 7.3,
+   "stretches": [
+    [
+     [
+      6.5
+     ],
+     3.9
+    ]
+   ],
+   "rain": 2274,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "10/13",
+    "113/650"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 9.2,
+   "stretches": [],
+   "rain": 1399,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1101/1300"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 7.4,
+   "stretches": [
+    [
+     [
+      2.1,
+      31.8,
+      29.9
+     ],
+     0.5
+    ],
+    [
+     [
+      7.4,
+      13.8
+     ],
+     -3.3
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "out",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "9/13",
+    "-"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 8.8,
+   "stretches": [
+    [
+     [
+      12.3,
+      21.2,
+      20.8
+     ],
+     3.1
+    ],
+    [
+     [
+      9.2
+     ],
+     2.5
+    ],
+    [
+     [
+      11.4,
+      20.4
+     ],
+     2.7
+    ]
+   ],
+   "rain": 1207,
+   "grades": [
+    "out",
+    "best",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1293/1300"
+   ]
+  },
+  {
+   "crop": "pea",
+   "ph": 6.25,
+   "stretches": [
+    [
+     [
+      4.3
+     ],
+     2.1
+    ],
+    [
+     [
+      17.0,
+      17.0,
+      17.0,
+      17.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1000.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 8.3,
+   "stretches": [],
+   "rain": 4135,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "13/360"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      16.0,
+      10.0,
+      22.7
+     ],
+     -5.8
+    ],
+    [
+     [
+      30.1
+     ],
+     1.0
+    ]
+   ],
+   "rain": 972,
+   "grades": [
+    "out",
+    "can",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 5.4,
+   "stretches": [
+    [
+     [
+      20.2
+     ],
+     2.8
+    ]
+   ],
+   "rain": 3377,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "4/5",
+    "823/1800"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      6.1
+     ],
+     -3.4
+    ],
+    [
+     [
+      20.5,
+      27.9
+     ],
+     -3.6
+    ],
+    [
+     [
+      15.0,
+      10.4,
+      17.1
+     ],
+     -6.1
+    ]
+   ],
+   "rain": 1402,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 4.0,
+   "stretches": [
+    [
+     [
+      21.1,
+      33.6
+     ],
+     -6.9
+    ]
+   ],
+   "rain": 2993,
+   "grades": [
+    "out",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1207/1800"
+   ]
+  },
+  {
+   "crop": "mustard",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      21.5,
+      21.5,
+      21.5,
+      21.5
+     ],
+     15
+    ]
+   ],
+   "rain": 1550.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": 8.8,
+   "stretches": [
+    [
+     [
+      23.5,
+      4.2,
+      28.1
+     ],
+     -10.2
+    ],
+    [
+     [
+      9.7,
+      10.5,
+      39.8
+     ],
+     -13.5
+    ],
+    [
+     [
+      32.9
+     ],
+     -15.8
+    ]
+   ],
+   "rain": 2897,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": 6.6,
+   "stretches": [],
+   "rain": 2907,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": 5.3,
+   "stretches": [
+    [
+     [
+      12.5,
+      8.2,
+      36.6
+     ],
+     -7.2
+    ],
+    [
+     [
+      40.8,
+      6.6,
+      40.2
+     ],
+     -16.4
+    ],
+    [
+     [
+      17.2,
+      14.7
+     ],
+     -6.1
+    ]
+   ],
+   "rain": 241,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": 5.0,
+   "stretches": [
+    [
+     [
+      29.2,
+      20.7,
+      3.4
+     ],
+     -9.0
+    ]
+   ],
+   "rain": 401,
+   "grades": [
+    "out",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/100"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": null,
+   "stretches": [],
+   "rain": 2575,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/8"
+   ]
+  },
+  {
+   "crop": "rapeseed",
+   "ph": 7.05,
+   "stretches": [
+    [
+     [
+      9.5,
+      6.2,
+      41.0
+     ],
+     -9.0
+    ],
+    [
+     [
+      21.4,
+      27.6
+     ],
+     -14.7
+    ],
+    [
+     [
+      20.0,
+      20.0,
+      20.0,
+      20.0
+     ],
+     15
+    ]
+   ],
+   "rain": 750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      45.1,
+      23.2,
+      10.6
+     ],
+     -6.8
+    ]
+   ],
+   "rain": 784,
+   "grades": [
+    "unknown",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      29.4,
+      15.7
+     ],
+     -7.1
+    ],
+    [
+     [
+      19.5,
+      27.0
+     ],
+     -5.2
+    ],
+    [
+     [
+      8.9,
+      20.2
+     ],
+     -11.1
+    ]
+   ],
+   "rain": 1708,
+   "grades": [
+    "best",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      12.9
+     ],
+     -11.5
+    ]
+   ],
+   "rain": 1896,
+   "grades": [
+    "unknown",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      39.4,
+      32.6,
+      45.3
+     ],
+     -3.5
+    ],
+    [
+     [
+      21.1
+     ],
+     -8.4
+    ]
+   ],
+   "rain": 1596,
+   "grades": [
+    "out",
+    "best",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/150"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": 7.0,
+   "stretches": [
+    [
+     [
+      6.7,
+      7.9,
+      22.3
+     ],
+     -3.3
+    ],
+    [
+     [
+      23.4,
+      15.5
+     ],
+     -6.6
+    ],
+    [
+     [
+      11.5,
+      4.5
+     ],
+     -10.8
+    ]
+   ],
+   "rain": 1696,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sunflower",
+   "ph": 6.75,
+   "stretches": [
+    [
+     [
+      25.5,
+      25.5,
+      25.5,
+      25.5
+     ],
+     15
+    ]
+   ],
+   "rain": 800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 5.8,
+   "stretches": [
+    [
+     [
+      26.6,
+      28.9
+     ],
+     7.9
+    ],
+    [
+     [
+      32.5,
+      39.0,
+      35.9
+     ],
+     4.1
+    ]
+   ],
+   "rain": 1203,
+   "grades": [
+    "best",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "297/500"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 5.2,
+   "stretches": [
+    [
+     [
+      28.6,
+      21.0
+     ],
+     5.0
+    ],
+    [
+     [
+      38.8
+     ],
+     5.8
+    ]
+   ],
+   "rain": 799,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "7/10",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 4.6,
+   "stretches": [
+    [
+     [
+      23.3,
+      11.2
+     ],
+     7.7
+    ],
+    [
+     [
+      15.8,
+      9.6
+     ],
+     4.4
+    ],
+    [
+     [
+      35.8
+     ],
+     -1.1
+    ]
+   ],
+   "rain": 452,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/10",
+    "19/25"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 5.6,
+   "stretches": [],
+   "rain": 425,
+   "grades": [
+    "best",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "5/8"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 5.7,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "best",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "sesame",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      13.4,
+      17.3,
+      33.6
+     ],
+     5.2
+    ],
+    [
+     [
+      19.0
+     ],
+     4.9
+    ],
+    [
+     [
+      23.2,
+      16.8
+     ],
+     1.7
+    ],
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      35.1,
+      16.3
+     ],
+     5.7
+    ],
+    [
+     [
+      20.0
+     ],
+     8.2
+    ],
+    [
+     [
+      28.1,
+      25.1,
+      41.1
+     ],
+     3.4
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/2",
+    "-"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 5.7,
+   "stretches": [
+    [
+     [
+      28.9
+     ],
+     6.4
+    ],
+    [
+     [
+      41.2,
+      24.5
+     ],
+     5.5
+    ]
+   ],
+   "rain": 1087,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "7/10",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 6.1,
+   "stretches": [],
+   "rain": 1738,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      25.9,
+      22.1,
+      14.2
+     ],
+     6.3
+    ]
+   ],
+   "rain": 1688,
+   "grades": [
+    "can",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "19/20",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 6.2,
+   "stretches": [
+    [
+     [
+      32.3,
+      15.7,
+      15.7
+     ],
+     0.7
+    ]
+   ],
+   "rain": 234,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cotton",
+   "ph": 6.75,
+   "stretches": [
+    [
+     [
+      29.0,
+      29.0,
+      29.0,
+      29.0
+     ],
+     15
+    ]
+   ],
+   "rain": 975.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 3.7,
+   "stretches": [
+    [
+     [
+      25.3
+     ],
+     2.8
+    ],
+    [
+     [
+      39.2,
+      38.3
+     ],
+     0.8
+    ],
+    [
+     [
+      15.9
+     ],
+     -2.7
+    ]
+   ],
+   "rain": 2757,
+   "grades": [
+    "out",
+    "best",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "2243/3000"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 6.4,
+   "stretches": [
+    [
+     [
+      39.7,
+      35.0
+     ],
+     2.7
+    ],
+    [
+     [
+      42.6
+     ],
+     0.9
+    ]
+   ],
+   "rain": 2549,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "817/1000"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 7.5,
+   "stretches": [],
+   "rain": 1762,
+   "grades": [
+    "best",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 5.8,
+   "stretches": [],
+   "rain": 953,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 5.3,
+   "stretches": [
+    [
+     [
+      14.1,
+      14.0,
+      19.4
+     ],
+     0.1
+    ],
+    [
+     [
+      20.2,
+      38.6,
+      34.7
+     ],
+     5.4
+    ]
+   ],
+   "rain": 957,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sugarcane",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      18.6
+     ],
+     -3.2
+    ],
+    [
+     [
+      22.2,
+      38.5
+     ],
+     1.6
+    ],
+    [
+     [
+      21.7,
+      23.9
+     ],
+     0.7
+    ],
+    [
+     [
+      30.5,
+      30.5,
+      30.5,
+      30.5
+     ],
+     15
+    ]
+   ],
+   "rain": 1750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 9.1,
+   "stretches": [
+    [
+     [
+      26.3,
+      21.3
+     ],
+     -3.9
+    ],
+    [
+     [
+      30.2,
+      24.1
+     ],
+     -1.8
+    ],
+    [
+     [
+      19.6,
+      30.9
+     ],
+     3.1
+    ]
+   ],
+   "rain": 1133,
+   "grades": [
+    "out",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 5.4,
+   "stretches": [],
+   "rain": 777,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "223/300"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 9.3,
+   "stretches": [],
+   "rain": 610,
+   "grades": [
+    "out",
+    "unknown",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 7.1,
+   "stretches": [
+    [
+     [
+      30.0,
+      21.6,
+      7.7
+     ],
+     -0.1
+    ],
+    [
+     [
+      17.6,
+      14.1
+     ],
+     -4.8
+    ]
+   ],
+   "rain": 613,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "14/17",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 9.4,
+   "stretches": [
+    [
+     [
+      13.7,
+      17.6
+     ],
+     2.3
+    ],
+    [
+     [
+      11.1,
+      14.7,
+      31.4
+     ],
+     0.8
+    ]
+   ],
+   "rain": 637,
+   "grades": [
+    "out",
+    "can",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "sugar_beet",
+   "ph": 6.4,
+   "stretches": [
+    [
+     [
+      24.8,
+      14.5,
+      31.4
+     ],
+     -4.0
+    ],
+    [
+     [
+      20.0,
+      20.0,
+      20.0,
+      20.0
+     ],
+     15
+    ]
+   ],
+   "rain": 550.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 8.5,
+   "stretches": [],
+   "rain": 1247,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1753/2250"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      23.2,
+      23.4,
+      15.9
+     ],
+     -3.8
+    ],
+    [
+     [
+      25.2
+     ],
+     5.6
+    ],
+    [
+     [
+      20.7,
+      28.7
+     ],
+     -3.6
+    ]
+   ],
+   "rain": 2303,
+   "grades": [
+    "best",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "697/2250"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 8.1,
+   "stretches": [
+    [
+     [
+      25.3,
+      19.5,
+      35.4
+     ],
+     -4.5
+    ],
+    [
+     [
+      6.6,
+      8.1
+     ],
+     5.2
+    ],
+    [
+     [
+      20.8,
+      32.5
+     ],
+     -0.3
+    ]
+   ],
+   "rain": 2493,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "169/750"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 4.2,
+   "stretches": [],
+   "rain": 3041,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 6.7,
+   "stretches": [],
+   "rain": 1797,
+   "grades": [
+    "can",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "4/5",
+    "401/750"
+   ]
+  },
+  {
+   "crop": "tobacco",
+   "ph": 5.75,
+   "stretches": [
+    [
+     [
+      29.1
+     ],
+     1.2
+    ],
+    [
+     [
+      20.9
+     ],
+     -0.6
+    ],
+    [
+     [
+      27.3
+     ],
+     -1.8
+    ],
+    [
+     [
+      22.5,
+      22.5,
+      22.5,
+      22.5
+     ],
+     15
+    ]
+   ],
+   "rain": 625.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 5.7,
+   "stretches": [
+    [
+     [
+      19.7,
+      24.3
+     ],
+     -1.5
+    ],
+    [
+     [
+      9.8,
+      27.7
+     ],
+     4.1
+    ],
+    [
+     [
+      29.3,
+      29.4,
+      21.2
+     ],
+     4.9
+    ]
+   ],
+   "rain": 564,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "14/17",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 7.4,
+   "stretches": [
+    [
+     [
+      30.5,
+      11.7,
+      8.9
+     ],
+     8.6
+    ],
+    [
+     [
+      10.3
+     ],
+     -1.3
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "9/13",
+    "-"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 3.9,
+   "stretches": [],
+   "rain": 1986,
+   "grades": [
+    "out",
+    "unknown",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "37/100"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 7.2,
+   "stretches": [
+    [
+     [
+      18.9,
+      4.1
+     ],
+     2.6
+    ]
+   ],
+   "rain": 1678,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "11/13",
+    "51/100"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 7.3,
+   "stretches": [
+    [
+     [
+      8.0,
+      9.6
+     ],
+     -1.8
+    ],
+    [
+     [
+      30.7
+     ],
+     3.3
+    ]
+   ],
+   "rain": 2453,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "10/13",
+    "347/2200"
+   ]
+  },
+  {
+   "crop": "onion",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      18.5,
+      18.5,
+      18.5,
+      18.5
+     ],
+     15
+    ]
+   ],
+   "rain": 475.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 8.7,
+   "stretches": [
+    [
+     [
+      20.5,
+      30.6,
+      26.6
+     ],
+     -6.2
+    ],
+    [
+     [
+      19.9,
+      5.5,
+      22.8
+     ],
+     4.0
+    ]
+   ],
+   "rain": 1118,
+   "grades": [
+    "out",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 8.9,
+   "stretches": [
+    [
+     [
+      13.4
+     ],
+     -0.8
+    ],
+    [
+     [
+      32.6,
+      36.1,
+      13.5
+     ],
+     1.8
+    ],
+    [
+     [
+      6.2,
+      12.7,
+      5.1
+     ],
+     2.9
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "out",
+    "can",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 4.1,
+   "stretches": [
+    [
+     [
+      34.8
+     ],
+     -6.9
+    ],
+    [
+     [
+      6.5,
+      19.5
+     ],
+     -5.4
+    ],
+    [
+     [
+      26.6
+     ],
+     0.6
+    ]
+   ],
+   "rain": 2506,
+   "grades": [
+    "out",
+    "best",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "97/550"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      35.9,
+      17.3,
+      8.8
+     ],
+     -5.9
+    ],
+    [
+     [
+      6.9,
+      15.9
+     ],
+     -1.1
+    ]
+   ],
+   "rain": 297,
+   "grades": [
+    "can",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "9/19",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 9.4,
+   "stretches": [
+    [
+     [
+      22.1,
+      20.9
+     ],
+     -1.6
+    ]
+   ],
+   "rain": 3083,
+   "grades": [
+    "out",
+    "best",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "garlic",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      31.2,
+      13.5,
+      16.0
+     ],
+     -3.3
+    ],
+    [
+     [
+      5.3
+     ],
+     0.3
+    ],
+    [
+     [
+      15.2,
+      29.7,
+      26.9
+     ],
+     1.9
+    ],
+    [
+     [
+      24.0,
+      24.0,
+      24.0,
+      24.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1175.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      36.5,
+      12.2
+     ],
+     0.4
+    ]
+   ],
+   "rain": 1657,
+   "grades": [
+    "out",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "143/500"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      16.1,
+      10.9
+     ],
+     8.5
+    ]
+   ],
+   "rain": 347,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      7.7,
+      8.8,
+      27.8
+     ],
+     2.6
+    ],
+    [
+     [
+      30.5,
+      5.7,
+      34.5
+     ],
+     4.1
+    ],
+    [
+     [
+      17.3,
+      13.2
+     ],
+     7.7
+    ]
+   ],
+   "rain": 1724,
+   "grades": [
+    "unknown",
+    "can",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "19/125"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": 6.8,
+   "stretches": [
+    [
+     [
+      23.4,
+      25.9,
+      13.6
+     ],
+     4.7
+    ],
+    [
+     [
+      18.6
+     ],
+     6.5
+    ],
+    [
+     [
+      27.3,
+      6.7
+     ],
+     4.9
+    ]
+   ],
+   "rain": 1100,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": 6.5,
+   "stretches": [],
+   "rain": 1111,
+   "grades": [
+    "best",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "tomato",
+   "ph": 6.15,
+   "stretches": [
+    [
+     [
+      23.7
+     ],
+     2.2
+    ],
+    [
+     [
+      36.6,
+      8.5
+     ],
+     8.0
+    ],
+    [
+     [
+      26.6,
+      28.6,
+      16.0
+     ],
+     1.0
+    ],
+    [
+     [
+      23.5,
+      23.5,
+      23.5,
+      23.5
+     ],
+     15
+    ]
+   ],
+   "rain": 950.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": 6.6,
+   "stretches": [],
+   "rain": 327,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      29.4,
+      25.1,
+      17.2
+     ],
+     3.0
+    ],
+    [
+     [
+      20.5,
+      36.3,
+      13.4
+     ],
+     -0.7
+    ],
+    [
+     [
+      28.1,
+      11.7
+     ],
+     2.2
+    ]
+   ],
+   "rain": 1993,
+   "grades": [
+    "unknown",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": 4.5,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "can",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": 7.9,
+   "stretches": [],
+   "rain": 1107,
+   "grades": [
+    "out",
+    "unknown",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      19.0
+     ],
+     1.2
+    ],
+    [
+     [
+      7.0,
+      14.5
+     ],
+     0.3
+    ]
+   ],
+   "rain": 1832,
+   "grades": [
+    "can",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/5",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "chilli",
+   "ph": 6.15,
+   "stretches": [
+    [
+     [
+      23.5,
+      23.5,
+      23.5,
+      23.5
+     ],
+     15
+    ]
+   ],
+   "rain": 925.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 8.1,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "can",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/4",
+    "-"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 7.9,
+   "stretches": [
+    [
+     [
+      16.2
+     ],
+     -1.6
+    ],
+    [
+     [
+      11.6
+     ],
+     -10.6
+    ],
+    [
+     [
+      15.4
+     ],
+     -7.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "best",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/2",
+    "-"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 4.8,
+   "stretches": [
+    [
+     [
+      22.1,
+      22.4,
+      28.9
+     ],
+     -5.0
+    ],
+    [
+     [
+      30.4,
+      12.2
+     ],
+     -11.5
+    ],
+    [
+     [
+      12.5
+     ],
+     -4.2
+    ]
+   ],
+   "rain": 2032,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "39/125"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      14.1,
+      26.1
+     ],
+     -5.5
+    ]
+   ],
+   "rain": 1652,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "212/375"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 9.1,
+   "stretches": [],
+   "rain": 292,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cabbage",
+   "ph": 6.75,
+   "stretches": [
+    [
+     [
+      23.9,
+      22.1
+     ],
+     -1.4
+    ],
+    [
+     [
+      5.3,
+      32.2
+     ],
+     -11.8
+    ],
+    [
+     [
+      21.1,
+      7.7
+     ],
+     -8.3
+    ],
+    [
+     [
+      19.5,
+      19.5,
+      19.5,
+      19.5
+     ],
+     15
+    ]
+   ],
+   "rain": 750.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 8.2,
+   "stretches": [
+    [
+     [
+      29.9
+     ],
+     0.4
+    ],
+    [
+     [
+      21.7,
+      33.6,
+      19.1
+     ],
+     4.1
+    ]
+   ],
+   "rain": 1782,
+   "grades": [
+    "out",
+    "can",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 5.8,
+   "stretches": [
+    [
+     [
+      28.1,
+      23.1,
+      16.0
+     ],
+     -1.2
+    ],
+    [
+     [
+      21.0
+     ],
+     8.7
+    ],
+    [
+     [
+      26.3
+     ],
+     -1.7
+    ]
+   ],
+   "rain": 1805,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 5.7,
+   "stretches": [
+    [
+     [
+      32.9,
+      32.5,
+      22.1
+     ],
+     1.2
+    ],
+    [
+     [
+      28.2,
+      27.2
+     ],
+     1.6
+    ],
+    [
+     [
+      18.0,
+      28.3
+     ],
+     5.6
+    ]
+   ],
+   "rain": 2188,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "2/5",
+    "203/250"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 8.3,
+   "stretches": [
+    [
+     [
+      32.0
+     ],
+     1.0
+    ],
+    [
+     [
+      32.0
+     ],
+     2.8
+    ],
+    [
+     [
+      30.6,
+      34.0
+     ],
+     1.1
+    ]
+   ],
+   "rain": 1753,
+   "grades": [
+    "out",
+    "can",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      24.5
+     ],
+     2.5
+    ]
+   ],
+   "rain": 3218,
+   "grades": [
+    "out",
+    "best",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "turmeric",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      24.0,
+      24.0,
+      24.0,
+      24.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1500.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      15.9,
+      35.5
+     ],
+     -1.4
+    ],
+    [
+     [
+      29.2,
+      19.0
+     ],
+     4.1
+    ]
+   ],
+   "rain": 1838,
+   "grades": [
+    "unknown",
+    "can",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": 7.6,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "out",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      33.2,
+      18.0,
+      36.2
+     ],
+     -0.8
+    ],
+    [
+     [
+      28.9,
+      20.8
+     ],
+     4.1
+    ]
+   ],
+   "rain": 2094,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": 5.4,
+   "stretches": [
+    [
+     [
+      30.2,
+      28.1,
+      15.4
+     ],
+     7.4
+    ]
+   ],
+   "rain": 4194,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "11/17",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": 7.8,
+   "stretches": [],
+   "rain": 4394,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "ginger",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      28.0
+     ],
+     3.8
+    ],
+    [
+     [
+      24.0,
+      24.0,
+      24.0,
+      24.0
+     ],
+     15
+    ]
+   ],
+   "rain": 2200.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": null,
+   "stretches": [],
+   "rain": 475,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "7/12"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": 4.4,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "can",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/12",
+    "-"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": 6.2,
+   "stretches": [
+    [
+     [
+      31.1,
+      6.6,
+      47.1
+     ],
+     2.0
+    ],
+    [
+     [
+      38.3,
+      46.8
+     ],
+     -0.4
+    ],
+    [
+     [
+      45.4,
+      10.8,
+      38.1
+     ],
+     3.1
+    ]
+   ],
+   "rain": 1065,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": 5.8,
+   "stretches": [],
+   "rain": 173,
+   "grades": [
+    "best",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      25.5,
+      26.1,
+      43.5
+     ],
+     4.4
+    ],
+    [
+     [
+      9.9,
+      47.1
+     ],
+     -1.1
+    ],
+    [
+     [
+      39.1,
+      34.5,
+      46.9
+     ],
+     -1.9
+    ]
+   ],
+   "rain": 1259,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "mango",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      13.7,
+      11.5,
+      41.3
+     ],
+     4.8
+    ],
+    [
+     [
+      27.0,
+      27.0,
+      27.0,
+      27.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1050.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": null,
+   "stretches": [],
+   "rain": 3101,
+   "grades": [
+    "unknown",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      22.1,
+      11.3
+     ],
+     2.6
+    ]
+   ],
+   "rain": 1491,
+   "grades": [
+    "best",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": 8.3,
+   "stretches": [
+    [
+     [
+      18.5,
+      22.5,
+      11.3
+     ],
+     8.0
+    ]
+   ],
+   "rain": 3258,
+   "grades": [
+    "can",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/9",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": 7.7,
+   "stretches": [],
+   "rain": 3493,
+   "grades": [
+    "can",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "7/9",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": 5.2,
+   "stretches": [
+    [
+     [
+      13.9
+     ],
+     6.9
+    ],
+    [
+     [
+      37.0,
+      24.9
+     ],
+     4.1
+    ],
+    [
+     [
+      22.6
+     ],
+     0.9
+    ]
+   ],
+   "rain": 3129,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "4/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "banana",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      40.6,
+      40.7,
+      27.6
+     ],
+     7.1
+    ],
+    [
+     [
+      28.0,
+      28.0,
+      28.0,
+      28.0
+     ],
+     15
+    ]
+   ],
+   "rain": 2400.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 5.0,
+   "stretches": [
+    [
+     [
+      12.6,
+      37.2,
+      30.1
+     ],
+     -1.1
+    ],
+    [
+     [
+      17.8,
+      34.3,
+      30.0
+     ],
+     -4.5
+    ]
+   ],
+   "rain": 2336,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "13/25"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 4.5,
+   "stretches": [
+    [
+     [
+      11.4
+     ],
+     -4.8
+    ],
+    [
+     [
+      36.2,
+      11.0,
+      21.8
+     ],
+     -3.9
+    ]
+   ],
+   "rain": 2523,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/2",
+    "177/700"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      38.6,
+      37.9
+     ],
+     -9.2
+    ],
+    [
+     [
+      19.8,
+      20.6,
+      37.1
+     ],
+     -4.6
+    ],
+    [
+     [
+      17.8,
+      37.2
+     ],
+     -6.3
+    ]
+   ],
+   "rain": 522,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "7/10",
+    "12/125"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 7.7,
+   "stretches": [
+    [
+     [
+      18.7,
+      18.0
+     ],
+     -3.3
+    ]
+   ],
+   "rain": 1514,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "6/23",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      28.0,
+      23.3
+     ],
+     -1.0
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "can",
+    "best",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "9/10",
+    "-"
+   ]
+  },
+  {
+   "crop": "orange",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1600.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 6.1,
+   "stretches": [
+    [
+     [
+      40.0,
+      15.5
+     ],
+     -2.5
+    ],
+    [
+     [
+      16.9,
+      11.3
+     ],
+     3.4
+    ]
+   ],
+   "rain": 1672,
+   "grades": [
+    "best",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 6.4,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "best",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 5.9,
+   "stretches": [
+    [
+     [
+      18.3,
+      30.6
+     ],
+     -0.4
+    ],
+    [
+     [
+      27.4,
+      26.0,
+      16.7
+     ],
+     -0.9
+    ],
+    [
+     [
+      44.3,
+      16.5
+     ],
+     1.7
+    ]
+   ],
+   "rain": 2858,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "71/250"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 5.1,
+   "stretches": [
+    [
+     [
+      31.7,
+      21.6
+     ],
+     7.2
+    ],
+    [
+     [
+      26.3,
+      39.9
+     ],
+     7.1
+    ],
+    [
+     [
+      45.8
+     ],
+     5.6
+    ]
+   ],
+   "rain": 2948,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/5",
+    "13/125"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 7.9,
+   "stretches": [
+    [
+     [
+      10.6,
+      15.9,
+      17.7
+     ],
+     -0.1
+    ]
+   ],
+   "rain": 3375,
+   "grades": [
+    "can",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/10",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "papaya",
+   "ph": 6.25,
+   "stretches": [
+    [
+     [
+      33.2,
+      14.3,
+      13.8
+     ],
+     -2.7
+    ],
+    [
+     [
+      12.2
+     ],
+     7.9
+    ],
+    [
+     [
+      25.5,
+      25.5,
+      25.5,
+      25.5
+     ],
+     15
+    ]
+   ],
+   "rain": 2000.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": 4.5,
+   "stretches": [
+    [
+     [
+      8.2,
+      14.6,
+      12.6
+     ],
+     5.8
+    ]
+   ],
+   "rain": 1203,
+   "grades": [
+    "best",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": 6.6,
+   "stretches": [
+    [
+     [
+      35.1,
+      22.1,
+      19.7
+     ],
+     6.2
+    ]
+   ],
+   "rain": 1137,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": null,
+   "stretches": [],
+   "rain": 538,
+   "grades": [
+    "unknown",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": 3.2,
+   "stretches": [
+    [
+     [
+      25.3
+     ],
+     1.7
+    ]
+   ],
+   "rain": 1100,
+   "grades": [
+    "out",
+    "best",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": 6.9,
+   "stretches": [
+    [
+     [
+      20.7,
+      17.7,
+      10.8
+     ],
+     5.0
+    ]
+   ],
+   "rain": 2725,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "31/40"
+   ]
+  },
+  {
+   "crop": "pineapple",
+   "ph": 6.25,
+   "stretches": [
+    [
+     [
+      32.4
+     ],
+     4.4
+    ],
+    [
+     [
+      9.9,
+      29.8,
+      32.6
+     ],
+     5.8
+    ],
+    [
+     [
+      25.5,
+      25.5,
+      25.5,
+      25.5
+     ],
+     15
+    ]
+   ],
+   "rain": 1650.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": 6.1,
+   "stretches": [
+    [
+     [
+      8.7,
+      42.9
+     ],
+     -5.0
+    ],
+    [
+     [
+      46.6,
+      10.2
+     ],
+     -0.9
+    ],
+    [
+     [
+      17.4
+     ],
+     2.7
+    ]
+   ],
+   "rain": 5229,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      16.9,
+      14.9,
+      10.8
+     ],
+     3.0
+    ]
+   ],
+   "rain": 2039,
+   "grades": [
+    "unknown",
+    "can",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": null,
+   "stretches": [],
+   "rain": 1114,
+   "grades": [
+    "unknown",
+    "unknown",
+    "best"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": 4.3,
+   "stretches": [
+    [
+     [
+      20.8,
+      46.8,
+      45.1
+     ],
+     2.0
+    ],
+    [
+     [
+      23.3
+     ],
+     -1.3
+    ]
+   ],
+   "rain": 2694,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": 5.1,
+   "stretches": [],
+   "rain": 5990,
+   "grades": [
+    "can",
+    "unknown",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "11/15",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "guava",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      32.7,
+      14.9
+     ],
+     -4.1
+    ],
+    [
+     [
+      37.9,
+      11.2
+     ],
+     4.0
+    ],
+    [
+     [
+      41.7,
+      42.9,
+      41.3
+     ],
+     -3.5
+    ],
+    [
+     [
+      26.5,
+      26.5,
+      26.5,
+      26.5
+     ],
+     15
+    ]
+   ],
+   "rain": 2000.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      9.5,
+      9.9
+     ],
+     8.7
+    ],
+    [
+     [
+      15.4,
+      23.9,
+      14.1
+     ],
+     1.2
+    ],
+    [
+     [
+      15.6
+     ],
+     4.1
+    ]
+   ],
+   "rain": 769,
+   "grades": [
+    "can",
+    "best",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/2",
+    "19/650"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": 7.9,
+   "stretches": [
+    [
+     [
+      32.7
+     ],
+     1.7
+    ],
+    [
+     [
+      31.5,
+      21.3,
+      31.8
+     ],
+     -1.9
+    ]
+   ],
+   "rain": 4249,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "5/14",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": 6.6,
+   "stretches": [
+    [
+     [
+      9.7
+     ],
+     -1.2
+    ],
+    [
+     [
+      10.3
+     ],
+     3.2
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "best",
+    "can",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      29.3,
+      16.6,
+      22.8
+     ],
+     8.6
+    ]
+   ],
+   "rain": 1272,
+   "grades": [
+    "unknown",
+    "can",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "261/325"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": 6.2,
+   "stretches": [
+    [
+     [
+      26.3,
+      31.6
+     ],
+     0.1
+    ]
+   ],
+   "rain": 1862,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "coffee",
+   "ph": 6.25,
+   "stretches": [
+    [
+     [
+      21.0,
+      21.0,
+      21.0,
+      21.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1850.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 4.6,
+   "stretches": [
+    [
+     [
+      35.7
+     ],
+     5.7
+    ]
+   ],
+   "rain": 2429,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/5",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 4.5,
+   "stretches": [
+    [
+     [
+      32.3,
+      24.0,
+      35.5
+     ],
+     5.3
+    ],
+    [
+     [
+      32.8,
+      20.7,
+      28.5
+     ],
+     4.3
+    ],
+    [
+     [
+      31.5,
+      12.2,
+      31.0
+     ],
+     4.3
+    ]
+   ],
+   "rain": 1535,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/2",
+    "127/160"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 8.6,
+   "stretches": [
+    [
+     [
+      11.4,
+      10.2,
+      28.6
+     ],
+     9.4
+    ],
+    [
+     [
+      27.9
+     ],
+     3.7
+    ],
+    [
+     [
+      37.1
+     ],
+     11.8
+    ]
+   ],
+   "rain": 775,
+   "grades": [
+    "out",
+    "out",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 8.4,
+   "stretches": [],
+   "rain": null,
+   "grades": [
+    "out",
+    "unknown",
+    "unknown"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 5.3,
+   "stretches": [
+    [
+     [
+      18.1
+     ],
+     12.7
+    ],
+    [
+     [
+      34.9
+     ],
+     6.5
+    ],
+    [
+     [
+      17.7
+     ],
+     11.0
+    ]
+   ],
+   "rain": 800,
+   "grades": [
+    "best",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "robusta_coffee",
+   "ph": 5.65,
+   "stretches": [
+    [
+     [
+      23.7,
+      16.2
+     ],
+     6.6
+    ],
+    [
+     [
+      18.9
+     ],
+     5.6
+    ],
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 2350.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 5.7,
+   "stretches": [
+    [
+     [
+      7.7
+     ],
+     2.6
+    ]
+   ],
+   "rain": 2051,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "3/5",
+    "983/1000"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 3.3,
+   "stretches": [
+    [
+     [
+      12.0
+     ],
+     -1.6
+    ],
+    [
+     [
+      16.4,
+      27.1
+     ],
+     2.0
+    ],
+    [
+     [
+      32.4
+     ],
+     0.4
+    ]
+   ],
+   "rain": 5895,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 3.8,
+   "stretches": [
+    [
+     [
+      30.6
+     ],
+     3.5
+    ],
+    [
+     [
+      19.5,
+      35.8,
+      25.3
+     ],
+     -0.5
+    ],
+    [
+     [
+      6.8,
+      36.7,
+      21.1
+     ],
+     3.3
+    ]
+   ],
+   "rain": 4466,
+   "grades": [
+    "out",
+    "can",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "89/500"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 5.3,
+   "stretches": [
+    [
+     [
+      23.3,
+      29.4,
+      10.6
+     ],
+     1.7
+    ],
+    [
+     [
+      25.6,
+      35.8,
+      30.4
+     ],
+     -0.3
+    ],
+    [
+     [
+      24.3,
+      23.5
+     ],
+     -3.7
+    ]
+   ],
+   "rain": 5048,
+   "grades": [
+    "best",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      24.7,
+      8.4
+     ],
+     1.0
+    ]
+   ],
+   "rain": 5077,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "tea",
+   "ph": 5.0,
+   "stretches": [
+    [
+     [
+      22.8,
+      6.7
+     ],
+     -1.3
+    ],
+    [
+     [
+      18.3
+     ],
+     0.2
+    ],
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1700.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": 3.4,
+   "stretches": [
+    [
+     [
+      35.4,
+      23.8,
+      14.5
+     ],
+     13.9
+    ]
+   ],
+   "rain": 8131,
+   "grades": [
+    "out",
+    "can",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": 6.0,
+   "stretches": [
+    [
+     [
+      14.2
+     ],
+     12.3
+    ],
+    [
+     [
+      37.9,
+      22.0,
+      19.8
+     ],
+     9.4
+    ],
+    [
+     [
+      8.9,
+      10.1
+     ],
+     7.5
+    ]
+   ],
+   "rain": 5992,
+   "grades": [
+    "best",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "201/575"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": 7.6,
+   "stretches": [
+    [
+     [
+      27.4,
+      37.7,
+      38.7
+     ],
+     12.0
+    ],
+    [
+     [
+      25.9,
+      38.7,
+      28.4
+     ],
+     10.6
+    ]
+   ],
+   "rain": 3018,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "4/15",
+    "2291/2300"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      9.8
+     ],
+     6.0
+    ],
+    [
+     [
+      37.6,
+      32.8,
+      11.7
+     ],
+     9.2
+    ],
+    [
+     [
+      36.3,
+      39.7
+     ],
+     13.8
+    ]
+   ],
+   "rain": 6499,
+   "grades": [
+    "unknown",
+    "can",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "1101/4600"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": 6.3,
+   "stretches": [
+    [
+     [
+      33.5
+     ],
+     3.2
+    ],
+    [
+     [
+      27.3,
+      32.1
+     ],
+     4.1
+    ],
+    [
+     [
+      9.7,
+      26.6
+     ],
+     13.9
+    ]
+   ],
+   "rain": 2530,
+   "grades": [
+    "best",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cocoa",
+   "ph": 5.75,
+   "stretches": [
+    [
+     [
+      33.0,
+      10.0,
+      26.2
+     ],
+     11.8
+    ],
+    [
+     [
+      34.7,
+      18.5
+     ],
+     8.0
+    ],
+    [
+     [
+      26.5,
+      26.5,
+      26.5,
+      26.5
+     ],
+     15
+    ]
+   ],
+   "rain": 2100.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 8.9,
+   "stretches": [
+    [
+     [
+      12.9
+     ],
+     5.0
+    ],
+    [
+     [
+      31.8
+     ],
+     1.0
+    ],
+    [
+     [
+      38.3
+     ],
+     7.8
+    ]
+   ],
+   "rain": 4542,
+   "grades": [
+    "out",
+    "best",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 8.3,
+   "stretches": [
+    [
+     [
+      31.7
+     ],
+     -2.0
+    ],
+    [
+     [
+      39.8
+     ],
+     3.2
+    ],
+    [
+     [
+      36.7,
+      13.7,
+      16.4
+     ],
+     1.7
+    ]
+   ],
+   "rain": 1735,
+   "grades": [
+    "can",
+    "out",
+    "best"
+   ],
+   "verdict": "no",
+   "shares": [
+    "4/7",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 4.3,
+   "stretches": [
+    [
+     [
+      25.0
+     ],
+     2.2
+    ],
+    [
+     [
+      33.3
+     ],
+     -2.3
+    ],
+    [
+     [
+      30.5,
+      19.3
+     ],
+     7.5
+    ]
+   ],
+   "rain": 1972,
+   "grades": [
+    "can",
+    "best",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "0/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 4.9,
+   "stretches": [
+    [
+     [
+      27.9
+     ],
+     1.9
+    ],
+    [
+     [
+      13.4,
+      28.4,
+      31.1
+     ],
+     5.4
+    ],
+    [
+     [
+      31.2
+     ],
+     -2.4
+    ]
+   ],
+   "rain": 500,
+   "grades": [
+    "can",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "6/7",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 5.4,
+   "stretches": [
+    [
+     [
+      20.5
+     ],
+     6.1
+    ],
+    [
+     [
+      33.9
+     ],
+     4.7
+    ],
+    [
+     [
+      39.9,
+      35.5,
+      16.3
+     ],
+     5.1
+    ]
+   ],
+   "rain": null,
+   "grades": [
+    "best",
+    "best",
+    "unknown"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "-"
+   ]
+  },
+  {
+   "crop": "coconut",
+   "ph": 6.5,
+   "stretches": [
+    [
+     [
+      19.6
+     ],
+     -1.0
+    ],
+    [
+     [
+      28.0,
+      28.0,
+      28.0,
+      28.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1800.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": null,
+   "stretches": [],
+   "rain": 4453,
+   "grades": [
+    "unknown",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "3547/5000"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": 6.2,
+   "stretches": [
+    [
+     [
+      12.8,
+      10.6
+     ],
+     7.2
+    ]
+   ],
+   "rain": 3977,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "9/10",
+    "4023/5000"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": 3.8,
+   "stretches": [
+    [
+     [
+      18.4,
+      23.5
+     ],
+     1.6
+    ],
+    [
+     [
+      36.8,
+      11.5
+     ],
+     7.8
+    ],
+    [
+     [
+      35.6
+     ],
+     7.3
+    ]
+   ],
+   "rain": 7768,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "6/13",
+    "29/625"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": 8.0,
+   "stretches": [
+    [
+     [
+      30.1,
+      29.0,
+      29.5
+     ],
+     -1.3
+    ],
+    [
+     [
+      11.4,
+      20.2
+     ],
+     6.7
+    ],
+    [
+     [
+      11.0
+     ],
+     0.7
+    ]
+   ],
+   "rain": 718,
+   "grades": [
+    "can",
+    "best",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": 2.8,
+   "stretches": [],
+   "rain": 9125,
+   "grades": [
+    "out",
+    "unknown",
+    "out"
+   ],
+   "verdict": "no",
+   "shares": [
+    "0/1",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "oil_palm",
+   "ph": 5.25,
+   "stretches": [
+    [
+     [
+      11.2,
+      20.2,
+      37.1
+     ],
+     1.3
+    ],
+    [
+     [
+      30.4
+     ],
+     3.2
+    ],
+    [
+     [
+      27.5,
+      27.5,
+      27.5,
+      27.5
+     ],
+     15
+    ]
+   ],
+   "rain": 2250.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 6.3,
+   "stretches": [],
+   "rain": 4592,
+   "grades": [
+    "can",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "17/20",
+    "88/125"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 7.4,
+   "stretches": [
+    [
+     [
+      20.9,
+      12.8,
+      36.6
+     ],
+     0.7
+    ],
+    [
+     [
+      43.9
+     ],
+     -0.8
+    ]
+   ],
+   "rain": 2605,
+   "grades": [
+    "can",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "3/10",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 4.1,
+   "stretches": [
+    [
+     [
+      46.7,
+      42.1,
+      29.6
+     ],
+     5.7
+    ],
+    [
+     [
+      12.2
+     ],
+     8.1
+    ],
+    [
+     [
+      20.1
+     ],
+     4.2
+    ]
+   ],
+   "rain": 736,
+   "grades": [
+    "can",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "3/5",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 4.7,
+   "stretches": [
+    [
+     [
+      28.9,
+      14.9
+     ],
+     1.0
+    ],
+    [
+     [
+      13.7
+     ],
+     8.6
+    ],
+    [
+     [
+      19.0,
+      13.5
+     ],
+     4.3
+    ]
+   ],
+   "rain": 2766,
+   "grades": [
+    "best",
+    "can",
+    "best"
+   ],
+   "verdict": "can",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 3.8,
+   "stretches": [
+    [
+     [
+      44.1,
+      9.3
+     ],
+     8.3
+    ]
+   ],
+   "rain": 4700,
+   "grades": [
+    "can",
+    "out",
+    "can"
+   ],
+   "verdict": "no",
+   "shares": [
+    "3/10",
+    "13/20"
+   ]
+  },
+  {
+   "crop": "rubber",
+   "ph": 5.25,
+   "stretches": [
+    [
+     [
+      37.7
+     ],
+     0.3
+    ],
+    [
+     [
+      28.5,
+      28.5,
+      28.5,
+      28.5
+     ],
+     15
+    ]
+   ],
+   "rain": 3000.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      10.4,
+      21.8
+     ],
+     -1.1
+    ],
+    [
+     [
+      11.9,
+      35.4
+     ],
+     8.1
+    ],
+    [
+     [
+      3.7
+     ],
+     2.6
+    ]
+   ],
+   "rain": 4752,
+   "grades": [
+    "unknown",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": 5.9,
+   "stretches": [],
+   "rain": 584,
+   "grades": [
+    "best",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "92/175"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": 7.5,
+   "stretches": [
+    [
+     [
+      47.4,
+      33.0,
+      46.8
+     ],
+     4.3
+    ],
+    [
+     [
+      39.3,
+      11.8,
+      18.9
+     ],
+     7.2
+    ],
+    [
+     [
+      4.7
+     ],
+     4.4
+    ]
+   ],
+   "rain": 1778,
+   "grades": [
+    "can",
+    "can",
+    "can"
+   ],
+   "verdict": "can",
+   "shares": [
+    "6/11",
+    "1111/1200"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": null,
+   "stretches": [
+    [
+     [
+      41.6,
+      15.6
+     ],
+     3.0
+    ]
+   ],
+   "rain": 4713,
+   "grades": [
+    "unknown",
+    "can",
+    "out"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "-",
+    "0/1"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": 5.8,
+   "stretches": [],
+   "rain": 419,
+   "grades": [
+    "best",
+    "unknown",
+    "can"
+   ],
+   "verdict": "cannot_tell",
+   "shares": [
+    "1/1",
+    "19/350"
+   ]
+  },
+  {
+   "crop": "cashew",
+   "ph": 5.5,
+   "stretches": [
+    [
+     [
+      25.0,
+      25.0,
+      25.0,
+      25.0
+     ],
+     15
+    ]
+   ],
+   "rain": 1175.0,
+   "grades": [
+    "best",
+    "best",
+    "best"
+   ],
+   "verdict": "well",
+   "shares": [
+    "1/1",
+    "1/1"
+   ]
   }
  ]
 }

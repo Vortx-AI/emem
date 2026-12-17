@@ -36,7 +36,7 @@ pub(crate) struct Inputs<'a> {
     pub(crate) now_unix: i64,
 }
 
-fn number(v: f64) -> String {
+pub(crate) fn number(v: f64) -> String {
     let s = match v.abs() {
         x if x >= 100.0 => format!("{v:.0}"),
         x if x >= 10.0 => format!("{v:.1}"),

@@ -59,7 +59,7 @@ static PHRASES: LazyLock<Vec<(Vec<String>, usize)>> = LazyLock::new(|| {
 
 /// The words of a question with their place in it: lower case, cut at every
 /// character that is not a letter or a digit.
-fn words_at(q: &str) -> Vec<(String, std::ops::Range<usize>)> {
+pub(crate) fn words_at(q: &str) -> Vec<(String, std::ops::Range<usize>)> {
     let mut out = Vec::new();
     let mut from = 0;
     for part in q.split(|c: char| !c.is_alphanumeric()) {
@@ -73,8 +73,21 @@ fn words_at(q: &str) -> Vec<(String, std::ops::Range<usize>)> {
     out
 }
 
-fn words(q: &str) -> Vec<String> {
+pub(crate) fn words(q: &str) -> Vec<String> {
     words_at(q).into_iter().map(|w| w.0).collect()
+}
+
+/// The entry whose phrase is the longest one in the question, with the place
+/// and the length of that phrase. A tie between two entries is no match.
+fn longest_match(phrases: &[(Vec<String>, usize)], w: &[&str]) -> Option<(usize, usize, usize)> {
+    let hits: Vec<(usize, usize, usize)> = phrases
+        .iter()
+        .filter_map(|(p, i)| Some((*i, w.windows(p.len()).position(|x| x == p)?, p.len())))
+        .collect();
+    let longest = hits.iter().map(|h| h.2).max()?;
+    let mut top = hits.into_iter().filter(|h| h.2 == longest);
+    let first = top.next()?;
+    top.all(|h| h.0 == first.0).then_some(first)
 }
 
 /// The formula the question asks for, and the question without the phrase
@@ -83,22 +96,9 @@ fn words(q: &str) -> Vec<String> {
 pub fn pick(q: &str) -> Option<(&'static AskFormula, String)> {
     let at = words_at(q);
     let w: Vec<&str> = at.iter().map(|x| x.0.as_str()).collect();
-    let hits: Vec<(usize, usize, usize)> = PHRASES
-        .iter()
-        .filter_map(|(p, i)| Some((p.len(), w.windows(p.len()).position(|x| x == p)?, *i)))
-        .collect();
-    let longest = hits.iter().map(|h| h.0).max()?;
-    let mut top = hits.iter().filter(|h| h.0 == longest);
-    let first = top.next()?;
-    if top.any(|h| h.2 != first.2) {
-        return None;
-    }
-    let rest = format!(
-        "{}{}",
-        &q[..at[first.1].1.start],
-        &q[at[first.1 + longest - 1].1.end..]
-    );
-    Some((&TABLE[first.2], rest))
+    let (i, from, n) = longest_match(&PHRASES, &w)?;
+    let rest = format!("{}{}", &q[..at[from].1.start], &q[at[from + n - 1].1.end..]);
+    Some((&TABLE[i], rest))
 }
 
 #[cfg(test)]

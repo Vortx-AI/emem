@@ -369,6 +369,19 @@ def f_cross_modal_s1_s2_consistency_1 : Expr :=
 
 theorem f_cross_modal_s1_s2_consistency_1_in_range : staysIn box f_cross_modal_s1_s2_consistency_1 (0 : Rat) (1 : Rat) = true := by decide +kernel
 
+/-- `apparent_temperature_steadman@1` -/
+def f_apparent_temperature_steadman_1 : Expr :=
+  (.add (.add (.add (.band "weather.temperature_2m") (.mul (.mul (.mul (.const (33/100 : Rat)) (.div (.band "weather.relative_humidity_2m") (.const (100 : Rat)))) (.const (1221/200 : Rat))) (.fn .exp (.div (.mul (.const (1727/100 : Rat)) (.band "weather.temperature_2m")) (.add (.band "weather.temperature_2m") (.const (2377/10 : Rat))))))) (.mul (.const (-7/10 : Rat)) (.band "weather.wind_speed_10m"))) (.const (-4 : Rat)))
+
+theorem f_apparent_temperature_steadman_1_in_range : staysInCut f_apparent_temperature_steadman_1 (-140 : Rat) (130 : Rat)
+    ["weather.relative_humidity_2m", "weather.temperature_2m", "weather.wind_speed_10m", "weather.relative_humidity_2m", "weather.temperature_2m", "weather.wind_speed_10m", "weather.relative_humidity_2m", "weather.temperature_2m", "weather.wind_speed_10m", "weather.relative_humidity_2m", "weather.temperature_2m", "weather.wind_speed_10m"] box = true := by decide +kernel
+
+/-- `sea_depth_gmrt@1` -/
+def f_sea_depth_gmrt_1 : Expr :=
+  (.ite (.mul (.const (-1 : Rat)) (.band "gmrt.topobathy_mean")) (0 : Rat) (.max (.mul (.const (-1 : Rat)) (.band "gmrt.topobathy_mean")) (.const (0 : Rat))) (.div (.const (0 : Rat)) (.const (0 : Rat))))
+
+theorem f_sea_depth_gmrt_1_in_range : staysIn box f_sea_depth_gmrt_1 (0 : Rat) (11100 : Rat) = true := by decide +kernel
+
 /-- A declared range that the checker could not prove. On 16 December 2026 each of these was false: an input inside the box gives a value outside it. -/
 def notProved : List String := ["flood_risk@1", "agb_ndvi_powerlaw@1", "heat_index@2", "wind_chill@1", "vapor_pressure_deficit@1", "wind_power_density@1", "carbon.surface_albedo_broadband@1"]
 

@@ -78,7 +78,7 @@ CANON = {
     "chatgpt_declared": 18,
     # 176 with sun_position@1, shadow_height@1 and sun_from_shadow@1, 2026-11-14.
     # 177 with eudr_compliance@2 (jrc_only + review), 2026-11-15.
-    "algorithms": 184,
+    "algorithms": 187,
     # 166/177 since 4bdcbe4 added `/v1/state/{cid}`, the route that makes an
     # `emem:state:` address dereference. CANON was last pinned at 285a12e and
     # the route shipped after it, so this was a real addition the pin missed.

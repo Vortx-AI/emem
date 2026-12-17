@@ -18,9 +18,6 @@
    "phrases": [
     "heat index",
     "humidex",
-    "apparent temperature",
-    "feels like temperature",
-    "real feel",
     "how hot does it feel"
    ],
    "unit": "°C"
@@ -424,6 +421,37 @@
     "forest carbon loss"
    ],
    "unit": "t CO2/ha"
+  },
+  {
+   "key": "apparent_temperature_steadman@1",
+   "noun": "feels-like temperature",
+   "unit": "°C",
+   "phrases": [
+    "apparent temperature",
+    "feels like temperature",
+    "feels like",
+    "real feel",
+    "feel like outside",
+    "does it feel like"
+   ],
+   "caution": "It is for the shade. Direct sun feels warmer."
+  },
+  {
+   "key": "sea_depth_gmrt@1",
+   "noun": "sea depth",
+   "unit": "m",
+   "phrases": [
+    "how deep is the water",
+    "how deep is the sea",
+    "how deep is the ocean",
+    "water depth",
+    "sea depth",
+    "ocean depth",
+    "depth of the sea",
+    "depth of the ocean",
+    "depth of the water"
+   ],
+   "caution": "It is the depth at one spot, from a map of the sea floor. It does not serve navigation, and it does not cover lakes."
   }
  ],
  "not_asked": [

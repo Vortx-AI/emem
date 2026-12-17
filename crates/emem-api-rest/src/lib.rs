@@ -51,6 +51,7 @@ mod ask_foundation;
 mod band_raster;
 mod canopy_loss;
 mod change_attribution;
+mod crop_suit;
 mod decide;
 mod deforestation_alert;
 mod doc_parse;
@@ -80,6 +81,7 @@ mod rain_series;
 mod range_hash;
 mod reader;
 mod shadow;
+mod soil_window;
 mod sun;
 mod temperature_series;
 mod terrain;
@@ -62355,6 +62357,9 @@ async fn materialize_firms_active_fires(
     }
 }
 
+/// How long the query service may take before the map server is asked.
+const SOILGRIDS_QUERY_CAP: std::time::Duration = std::time::Duration::from_secs(5);
+
 // ---------------- SoilGrids 2.0 (ISRIC) materializer ----------------
 //
 // ISRIC publishes static, global, 250 m soil-property maps via a public
@@ -62432,50 +62437,63 @@ async fn materialize_soilgrids_band(
     // depth-aggregated uncertainty would silently fall through to
     // None. With the asks present, the 90 % prediction interval is
     // depth-aggregated and emitted as Uncertainty { family:"interval" }.
-    let url = format!(
+    let mut url = format!(
         "https://rest.isric.org/soilgrids/v2.0/properties/query\
          ?lon={lng:.4}&lat={lat:.4}\
          &property={property}\
          &depth=0-5cm&depth=5-15cm&depth=15-30cm\
          &value=mean&value=Q0.05&value=Q0.95"
     );
-    let timeout = std::time::Duration::from_secs(materializer_timeout_secs());
-    let resp = tokio::time::timeout(
-        timeout,
-        reqwest_client()
+    let asked = async {
+        let resp = reqwest_client()
             .get(&url)
             .header("user-agent", emem_core::outbound::user_agent())
-            .send(),
-    )
-    .await
-    .map_err(|_| format!("soilgrids timeout after {}s", timeout.as_secs()))?
-    .map_err(|e| format!("soilgrids https: {e}"))?;
-    let status = resp.status();
-    // A rebuild's 5xx or a 429 says nothing about the soil here: signed as
-    // an Absence it answered "no soil data" for the place until re-asked.
-    if !status.is_success() && status != reqwest::StatusCode::NOT_FOUND {
-        return Err(format!(
-            "soilgrids status {status} for {band} at lat={lat:.4} lng={lng:.4}"
-        ));
-    }
-    if !status.is_success() {
-        // ISRIC returns 404 for cells outside its land mask (open ocean).
-        return sign_band_absence(
-            cell64,
-            s,
-            band,
-            0,
-            scheme,
-            &url,
-            &absence_signed_at,
-            &format!("soilgrids status {status} for {band} at lat={lat:.4} lng={lng:.4}"),
-        )
-        .await;
-    }
-    let body: JsonValue = resp
-        .json()
+            .send()
+            .await
+            .map_err(|e| format!("soilgrids https: {e}"))?;
+        let status = resp.status();
+        if status == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        // A rebuild's 5xx or a 429 says nothing about the soil here: signed as
+        // an Absence it answered "no soil data" for the place until re-asked.
+        if !status.is_success() {
+            return Err(format!("soilgrids status {status} for {band}"));
+        }
+        let body = resp.json::<JsonValue>().await;
+        body.map(Some).map_err(|e| format!("soilgrids json: {e}"))
+    };
+    let asked = tokio::time::timeout(SOILGRIDS_QUERY_CAP, asked)
         .await
-        .map_err(|e| format!("soilgrids json: {e}"))?;
+        .unwrap_or_else(|_| {
+            let s = SOILGRIDS_QUERY_CAP.as_secs();
+            Err(format!("soilgrids timeout after {s}s"))
+        });
+    let body: JsonValue = match asked {
+        Ok(Some(b)) => b,
+        Ok(None) => {
+            // ISRIC returns 404 for cells outside its land mask (open ocean).
+            return sign_band_absence(
+                cell64,
+                s,
+                band,
+                0,
+                scheme,
+                &url,
+                &absence_signed_at,
+                &format!("soilgrids status 404 for {band} at lat={lat:.4} lng={lng:.4}"),
+            )
+            .await;
+        }
+        // The same rasters from the map server.
+        Err(why) => {
+            let b = soil_window::point(property, lat, lng)
+                .await
+                .map_err(|e| format!("{why}; {e}"))?;
+            url = soil_window::url(property, "0-5cm_mean", lat, lng, 0.01);
+            b
+        }
+    };
 
     // Response shape:
     //   properties.layers[ {name:"soc", unit_measure:{d_factor:10,mapped_units:"g/kg",...},
@@ -75068,6 +75086,47 @@ fn build_hotspot_blob(
     blob
 }
 
+/// The sentence a sweep answers with. A sweep orders places by one reading, so
+/// it finds where to look and never confirms the event.
+fn sweep_answer(
+    q: &str,
+    event: &str,
+    place: &str,
+    spec: &RankingSpec,
+    top: Option<&JsonValue>,
+    (read, sampled): (usize, usize),
+) -> JsonValue {
+    let form = ask_agent::answer_form(q);
+    let event = event.replace('_', " ");
+    let what = band_display_label(spec.primary_band);
+    let at = |h: &JsonValue| {
+        Some(format!(
+            "The strongest signal is {what} {} near {:.3}, {:.3}. How to read it: {}.",
+            ask_formula::number(h["value"].as_f64()?),
+            h["lat"].as_f64()?,
+            h["lng"].as_f64()?,
+            spec.interpretation.trim_end_matches('.')
+        ))
+    };
+    let lead = if form == ask_agent::AnswerForm::YesNo {
+        format!("Cannot tell yes or no for {event} at {place}.")
+    } else {
+        format!("Places to look at first for {event} at {place}.")
+    };
+    let found = top.and_then(at).unwrap_or_else(|| {
+        "None of them had a usable reading, so emem saw neither a sign of it nor its absence."
+            .into()
+    });
+    json!({
+        "schema": "emem.ask_direct.v1",
+        "form": form.as_str(),
+        "quantity": JsonValue::Null,
+        "verdict": "cannot_tell",
+        "sentence": format!("{lead} emem read {read} of {sampled} sampled places and put them in order. {found}"),
+        "limits": ["An order of sampled places, not a detection. A place between the samples was not read."],
+    })
+}
+
 /// Re-rank a hunter-mode primary-scalar list by Tessera embedding
 /// coherence. The intuition: an event (algal bloom, burn scar,
 /// inundation) has a shared *signature* across the cells where it's
@@ -75538,12 +75597,27 @@ async fn hunter_response(
         Some(format!("hunt:{event_label}")),
     );
 
+    let answer = sweep_answer(
+        &q,
+        event_label,
+        place_label
+            .split([',', '('])
+            .next()
+            .unwrap_or_default()
+            .trim(),
+        &spec,
+        hotspots.first(),
+        (ranked.len(), cells.len()),
+    );
+
     Ok(json!({
         "schema":         "emem.ask.v1",
         "status":         "hunter_mode",
         "question":       q,
         "event":          event_label,
         "receipt":        sweep_receipt,
+        "answer":         answer["sentence"],
+        "direct_answer":  answer,
         "algorithm_key":  algorithm_key,
         "algorithm_url":  format!("{origin}/v1/algorithms/{algorithm_key}"),
         "input_bands":    input_bands,
@@ -83526,10 +83600,19 @@ async fn ask_inner_traced(
     let answer_form = ask_agent::answer_form(&routing_q);
     // A question that names one formula is answered with its value, from the
     // bands it reads and no others.
-    let formula = ask_formula::asked(&routing_q).map(|(f, _)| f);
-    let quantity = match formula {
+    // So is a question whether a place is good for a crop. The limits are for
+    // a season of any year, so a question with a date is not one.
+    let crop = emem_core::crops::asked(&routing_q)
+        .filter(|_| asked_time.is_none())
+        .map(|(c, _)| c);
+    let formula = match crop {
         Some(_) => None,
-        None => ask_agent::asked_quantity(&routing_q),
+        None => ask_formula::asked(&routing_q).map(|(f, _)| f),
+    };
+    let one_rule = crop.is_some() || formula.is_some();
+    let quantity = match one_rule {
+        true => None,
+        false => ask_agent::asked_quantity(&routing_q),
     };
 
     // Self-describe short-circuit. A meta question about emem itself ("what
@@ -83825,6 +83908,13 @@ async fn ask_inner_traced(
         };
         // Nor is the phrase that names a formula: "AQI class in Delhi" was
         // geocoded on "AQI", an airport in Saudi Arabia.
+        let q_for_place = match emem_core::crops::asked(&q_for_place)
+            .map(|(_, rest)| rest)
+            .filter(|_| crop.is_some())
+        {
+            Some(rest) => rest,
+            None => q_for_place,
+        };
         let q_for_place = match ask_formula::asked(&q_for_place) {
             Some((_, rest)) => rest,
             None => q_for_place,
@@ -84059,6 +84149,16 @@ async fn ask_inner_traced(
         let q = req.q.clone();
         tokio::spawn(async move { fetch_live_perception(&cell, &q).await })
     });
+    // A year of daily weather and the soil, read while the bands are recalled.
+    let crop_year = crop.is_some().then(|| {
+        let (s, cell) = (s.clone(), cell.clone());
+        tokio::spawn(async move {
+            tokio::join!(
+                crop_suit::last_year(&s, &cell, now),
+                crop_suit::soil(&s, &cell)
+            )
+        })
+    });
 
     trace.stage(
         "located",
@@ -84104,7 +84204,9 @@ async fn ask_inner_traced(
     let fastpath_on = std::env::var("EMEM_ASK_CONCRETE_BAND_FASTPATH")
         .map(|v| v != "0")
         .unwrap_or(true);
-    let narrowed_to: Vec<String> = if let Some(f) = formula {
+    let narrowed_to: Vec<String> = if crop.is_some() {
+        vec![crop_suit::PH_BAND.to_string()]
+    } else if let Some(f) = formula {
         ask_formula::bands(f)
     } else if fastpath_on && !want_bands.is_empty() {
         let detected: Vec<String> = concrete_bands_in_question(&routing_q)
@@ -84458,6 +84560,7 @@ async fn ask_inner_traced(
     let mut algorithm_keys_with_recipe: Vec<String> = Vec::new();
     let hinted: Vec<(&str, String)> = match formula {
         Some(f) => vec![("asked_formula", f.key.clone())],
+        None if crop.is_some() => vec![("asked_formula", crop_suit::KEY.to_string())],
         None => topics
             .iter()
             .flat_map(|t| {
@@ -84470,7 +84573,7 @@ async fn ask_inner_traced(
     for (t, alg_key) in &hinted {
         if let Some(a) = alg_reg.lookup(alg_key) {
             let inputs: Vec<&str> = a.inputs.iter().filter_map(|i| i.band.as_deref()).collect();
-            if a.temporal_recipe.is_some() && formula.is_none() {
+            if a.temporal_recipe.is_some() && !one_rule {
                 algorithm_keys_with_recipe.push(a.key.clone());
             }
             algorithms_for_question.push(project_algorithm_for_question(t, a, &inputs, verbose));
@@ -84549,7 +84652,7 @@ async fn ask_inner_traced(
     //      a band the matched topics wanted. Stops cross-domain leakage
     //      where one topic's band incidentally satisfies a foreign
     //      algorithm's inputs.
-    if !topics.is_empty() && formula.is_none() {
+    if !topics.is_empty() && !one_rule {
         let alg_reg = &*emem_core::algorithms::DEFAULT;
         let recall_bands: std::collections::HashSet<&str> = recall_resp
             .facts
@@ -85113,9 +85216,8 @@ async fn ask_inner_traced(
         .and_then(|v| v.as_array())
         .map(|a| a.len())
         .unwrap_or(0);
-    let cold_cell = formula.is_none()
-        && !missing_bands.is_empty()
-        && (ask_fact_count == 0 || skipped_outcomes > 0);
+    let cold_cell =
+        !one_rule && !missing_bands.is_empty() && (ask_fact_count == 0 || skipped_outcomes > 0);
 
     // THE ANSWER TO THE QUESTION ASKED, in the form it was asked, from the
     // reading that measures it, or a plain statement of why there is none.
@@ -85165,7 +85267,28 @@ async fn ask_inner_traced(
         .is_none()
         .then(|| ask_agent::unread_time_word(&req.q))
         .flatten();
+    let crop_ground = match crop_year {
+        Some(h) => h.await.ok(),
+        None => None,
+    };
     let direct = match formula {
+        None if crop.is_some() => {
+            crop.as_ref()
+                .zip(crop_ground.as_ref())
+                .map(|(c, (year, soil))| {
+                    crop_suit::direct_answer(
+                        c,
+                        &crop_suit::Inputs {
+                            q: &routing_q,
+                            form: answer_form.as_str(),
+                            soil,
+                            year,
+                            place: &place_label,
+                            place_notes: &place_notes,
+                        },
+                    )
+                })
+        }
         Some(f) => Some(ask_formula::direct_answer(
             f,
             &ask_formula::Inputs {
@@ -85278,7 +85401,9 @@ async fn ask_inner_traced(
                 "schema": "emem.ask_asked.v1",
                 "form": answer_form.as_str(),
                 "quantity": quantity.map(|q| q.key),
-                "formula": formula.map(|f| f.key.as_str()),
+                "formula": formula
+                    .map(|f| f.key.as_str())
+                    .or(crop.as_ref().map(|_| crop_suit::KEY)),
                 "lead_bands": quantity.map(|q| q.lead_bands),
                 "time": asked_time.as_ref().map(ask_agent::AskedTime::to_json),
                 "dated_recall": dated_bound.is_some(),
@@ -85322,7 +85447,7 @@ async fn ask_inner_traced(
         // answer as normal, a topic-miss at a place the caller chose is real.
         let suppress_out_of_scope = topics_empty
             && quantity.is_none()
-            && formula.is_none()
+            && !one_rule
             && !location_explicit
             && !inherited.contains(&"place");
         if suppress_out_of_scope {
@@ -85366,9 +85491,7 @@ async fn ask_inner_traced(
                         (Some(sup), _) if !sup.is_empty() => parts.push(sup.clone()),
                         // No known quantity: the readings are the evidence the
                         // caller judges from.
-                        (_, None) if !synth.is_empty() && formula.is_none() => {
-                            parts.push(synth.clone())
-                        }
+                        (_, None) if !synth.is_empty() && !one_rule => parts.push(synth.clone()),
                         _ => {}
                     }
                     parts.join("\n\n")
@@ -116963,7 +117086,7 @@ mod manifest_covers_tests {
     fn covers_counts_match_the_digested_registries() {
         assert_eq!(
             emem_core::algorithms::DEFAULT.algorithms.len(),
-            184,
+            187,
             "if this moved, `algorithms_cid` covers a different number and any \
              paper citing the old one is now wrong; that is the event this \
              endpoint exists to make visible"

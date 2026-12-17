@@ -1,6 +1,6 @@
 # Proofs (Lean 4)
 
-emem's executable algorithms share one small formula language, `Expr`. This folder states that language in Lean and proves four things:
+emem's executable algorithms share one small formula language, `Expr`. This folder states that language in Lean and proves five things:
 
 - **`ieval_sound`:** the range checker never gives a bound that a reading inside the input box can break.
 - **`yes_holds` and `no_holds`:** a `yes` or `no` from `verdict` is right for every true value the readings allow. When the error is too wide, the answer is `cannotTell`.
@@ -8,6 +8,7 @@ emem's executable algorithms share one small formula language, `Expr`. This fold
 - **Splitting a range:** an interval forgets that two uses of a band are the same number. `staysInCut` halves the range of a band again and again and proves each part. `gen.py` looks for the halvings a formula needs.
 - **Exponentials and powers:** `Interp.Good` states what is assumed of them. `e ^ x` is at most `expTop`, and the `q`-th power of `b ^ (p / q)` is at most `b ^ p`.
 - **`Ask.lean` and `AskTable.lean`:** how a question gets its formula. The order of the table does not matter, a tie is not guessed, every phrase gets its own formula, and a retired formula is never given.
+- **`Suit.lean` and `CropTable.lean`:** if a place is good for a crop. A no always has a broken limit of soil or temperature behind it, a missing reading never gives a yes, and the limits of every crop are in order.
 
 **What this does not prove:**
 - that a formula describes the world well. That needs outcomes, not proofs.

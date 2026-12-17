@@ -17850,6 +17850,227 @@
    "documentation_only": true,
    "runtime_path": "/v1/sun_from_shadow",
    "_deterministic_note": "Fully deterministic given the request body. The signed record holds the inputs, so a resolve of its emem:fact: token computes the answer again and reports provenance.responder_recomputed."
+  },
+  {
+   "key": "apparent_temperature_steadman@1",
+   "kind": "combined",
+   "domain": "climate",
+   "inputs": [
+    {
+     "band": "weather.temperature_2m",
+     "role": "temp_c",
+     "unit": "degC"
+    },
+    {
+     "band": "weather.relative_humidity_2m",
+     "role": "rh_pct",
+     "unit": "percent"
+    },
+    {
+     "band": "weather.wind_speed_10m",
+     "role": "u10_mps",
+     "unit": "m/s"
+    }
+   ],
+   "formula": "let e = weather.relative_humidity_2m / 100 * 6.105 * exp(17.27*T / (237.7 + T)); AT = T + 0.33*e - 0.70*weather.wind_speed_10m - 4.00",
+   "output": {
+    "kind": "scalar",
+    "unit": "degC",
+    "range": [
+     -140,
+     130
+    ],
+    "explanation": "How hot or cold the air feels to a person who walks in the shade, from temperature, humidity and wind. One form for warm and cold weather. The sun is not in it: direct sun can feel up to about 8 \u00b0C warmer. The range covers every temperature from -90 to 60 \u00b0C with winds to 60 m/s; weather that occurs is well inside it."
+   },
+   "when_to_use": "The plain question \"what does it feel like outside\". Use wind_chill@2 for frostbite tables and heat_index@2 for the United States heat warnings.",
+   "primitive": "POST /v1/recall {bands:['weather.temperature_2m','weather.relative_humidity_2m','weather.wind_speed_10m']}",
+   "deterministic": true,
+   "citation": "Steadman, R.G. 1994. Norms of apparent temperature in Australia. Australian Meteorological Magazine 43:1-16. The form without radiation, as the Australian Bureau of Meteorology publishes it.",
+   "evaluation": {
+    "op": "add",
+    "terms": [
+     {
+      "op": "band",
+      "band": "weather.temperature_2m"
+     },
+     {
+      "op": "mul",
+      "terms": [
+       {
+        "op": "const",
+        "value": 0.33
+       },
+       {
+        "op": "div",
+        "a": {
+         "op": "band",
+         "band": "weather.relative_humidity_2m"
+        },
+        "b": {
+         "op": "const",
+         "value": 100.0
+        }
+       },
+       {
+        "op": "const",
+        "value": 6.105
+       },
+       {
+        "op": "exp",
+        "inner": {
+         "op": "div",
+         "a": {
+          "op": "mul",
+          "terms": [
+           {
+            "op": "const",
+            "value": 17.27
+           },
+           {
+            "op": "band",
+            "band": "weather.temperature_2m"
+           }
+          ]
+         },
+         "b": {
+          "op": "add",
+          "terms": [
+           {
+            "op": "band",
+            "band": "weather.temperature_2m"
+           },
+           {
+            "op": "const",
+            "value": 237.7
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "terms": [
+       {
+        "op": "const",
+        "value": -0.7
+       },
+       {
+        "op": "band",
+        "band": "weather.wind_speed_10m"
+       }
+      ]
+     },
+     {
+      "op": "const",
+      "value": -4.0
+     }
+    ]
+   }
+  },
+  {
+   "key": "sea_depth_gmrt@1",
+   "kind": "solo",
+   "domain": "water",
+   "inputs": [
+    {
+     "band": "gmrt.topobathy_mean",
+     "role": "height_m",
+     "unit": "m"
+    }
+   ],
+   "formula": "if gmrt.topobathy_mean < 0 { max(-gmrt.topobathy_mean, 0) } else { no value }",
+   "output": {
+    "kind": "scalar",
+    "unit": "m",
+    "range": [
+     0,
+     11100
+    ],
+    "explanation": "Depth of the sea floor below mean sea level, from the GMRT height surface. Where the surface is at or above sea level there is no value: the height of a lake surface says nothing about the depth of the lake."
+   },
+   "when_to_use": "The plain question \"how deep is the sea here\". Not for navigation, for lakes or for rivers. Near a reef or a coast one cell can differ much from its neighbours.",
+   "primitive": "POST /v1/recall {bands:['gmrt.topobathy_mean']}",
+   "deterministic": true,
+   "citation": "Ryan, W.B.F. et al. 2009. Global Multi-Resolution Topography synthesis. Geochemistry, Geophysics, Geosystems 10:Q03014.",
+   "evaluation": {
+    "op": "where",
+    "cond": {
+     "op": "mul",
+     "terms": [
+      {
+       "op": "const",
+       "value": -1.0
+      },
+      {
+       "op": "band",
+       "band": "gmrt.topobathy_mean"
+      }
+     ]
+    },
+    "gt": 0.0,
+    "then_": {
+     "op": "max",
+     "terms": [
+      {
+       "op": "mul",
+       "terms": [
+        {
+         "op": "const",
+         "value": -1.0
+        },
+        {
+         "op": "band",
+         "band": "gmrt.topobathy_mean"
+        }
+       ]
+      },
+      {
+       "op": "const",
+       "value": 0.0
+      }
+     ]
+    },
+    "else_": {
+     "op": "div",
+     "a": {
+      "op": "const",
+      "value": 0.0
+     },
+     "b": {
+      "op": "const",
+      "value": 0.0
+     }
+    }
+   }
+  },
+  {
+   "key": "crop_suitability_ecocrop@1",
+   "kind": "combined",
+   "domain": "agriculture",
+   "inputs": [
+    {
+     "band": "soilgrids.phh2o_0_30cm",
+     "role": "soil_ph",
+     "unit": "pH"
+    }
+   ],
+   "formula": "grade soil pH, every month of the best growing season of the last full year (the worst month decides, and a killing night ends it), and the rain of that year against the crop's absolute and best ranges; no = pH or temperature outside the absolute range; cannot tell = a reading is missing, or rain is outside the absolute range; well suited = all three in the best range; can grow = the rest",
+   "output": {
+    "kind": "classification",
+    "values": [
+     "no",
+     "cannot_tell",
+     "can",
+     "well"
+    ],
+    "explanation": "The season is the mean of the shortest and longest crop cycle, and the year is searched for the stretch with the best grade. Rain never gives a no, because a field can be irrigated or drained. proofs/Emem/Suit.lean states the rule. It says nothing about yield, variety, pests, waterlogging or profit, and it knows the killing frost of only some crops."
+   },
+   "when_to_use": "\"Is this soil good for wheat?\" or \"what can I grow here?\" on POST /v1/ask. The server reads the daily temperature and rain records itself, so there is no single-cell evaluation to run.",
+   "primitive": "POST /v1/ask {q:'is this soil good for wheat at <place>?'}",
+   "deterministic": true,
+   "citation": "FAO EcoCrop database (crop limits). Ramirez-Villegas, J., Jarvis, A., L\u00e4derach, P. 2013. Empirical approaches for assessing impacts of climate change on agriculture: the EcoCrop model and a case study with grain sorghum. Agricultural and Forest Meteorology 170:67-78."
   }
  ]
 }
