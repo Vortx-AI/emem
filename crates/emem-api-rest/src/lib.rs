@@ -88432,7 +88432,7 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                                     h.insert(0, c);
                                 }
                             } else if let Some(bare) =
-                                Some(p.to_lowercase()).filter(|_| want == QueryFeatureClass::Forest)
+                                (want == QueryFeatureClass::Forest).then(|| p.to_lowercase())
                             {
                                 // A known forest is often mapped under the name
                                 // of its reserve: "Gir forest" found two resorts.
