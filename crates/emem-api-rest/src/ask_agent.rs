@@ -821,7 +821,7 @@ fn reading_phrase(r: &Reading) -> String {
             r.value
                 .map_or_else(String::new, |k| format!("{:.1}", k - 273.15))
         ),
-        Some(u) if !u.is_empty() && u != "1" => format!("{label} {v} {u}"),
+        Some(u) if !u.is_empty() && u != "1" && u != "pH" => format!("{label} {v} {u}"),
         _ => format!("{label} {v}"),
     }
 }

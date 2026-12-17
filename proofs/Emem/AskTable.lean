@@ -136,10 +136,6 @@ def table : List Entry := [
   ⟨["bare", "ground"], "bare_soil_class@1"⟩,
   ⟨["bare", "land"], "bare_soil_class@1"⟩,
   ⟨["exposed", "soil"], "bare_soil_class@1"⟩,
-  ⟨["population"], "population_ghsl_dasymetric@1"⟩,
-  ⟨["population", "density"], "population_ghsl_dasymetric@1"⟩,
-  ⟨["how", "many", "people", "live"], "population_ghsl_dasymetric@1"⟩,
-  ⟨["people", "living"], "population_ghsl_dasymetric@1"⟩,
   ⟨["noise", "exposure"], "noise_exposure_proxy@1"⟩,
   ⟨["traffic", "noise"], "noise_exposure_proxy@1"⟩,
   ⟨["noise", "level"], "noise_exposure_proxy@1"⟩,
@@ -191,7 +187,7 @@ def table : List Entry := [
 def current : List String := ["agb_ndvi_powerlaw@2", "air_stagnation_wang_angell@1", "apparent_temperature_steadman@1", "aqi_class@1", "aquaculture_pond_proxy@1", "bare_soil_class@1", "built_up_from_ndbi@1", "burn_likelihood_from_nbr@1", "canopy_chlorophyll_ndre@1", "carbon.drought_carbon_stress@1", "carbon.evi_npp_proxy@1", "carbon.fire_emissions_co2_proxy@1", "carbon.npp_8day@1", "carbon.surface_albedo_broadband@2", "carbon.surface_water_extent_anomaly@1", "crop_stress_score@1", "crop_water_stress_index_proxy@1", "cross_modal_s1_s2_consistency@1", "enteric_ch4_dairy_tier1_ipcc2019@1", "eudr_compliance@2", "fapar_ndvi_myneni@1", "flood_extent_sar_threshold@2", "flood_history_class@1", "flood_risk@2", "forest_carbon_loss_co2_flux@1", "fosberg_fire_weather_index@1", "heat_health_risk@2", "heat_index@2", "lai_modified_simple_ratio_s2@1", "methane_plume_swir_anomaly@1", "n2o_synthetic_fertilizer_ef1_ipcc2019@1", "n_uptake_ndre@1", "noise_exposure_proxy@1", "outdoor_comfort_score@1", "population_ghsl_dasymetric@1", "precip_intensity_class@1", "residue_burn_multisensor@1", "sdg.13_2_2.ghg_proxy_burned_area@1", "sdg.14_1_1a.coastal_eutrophication_index@1", "sdg.6_6_1.water_extent_anomaly@2", "sea_depth_gmrt@1", "snow_likelihood_from_ndsi@1", "soil_salinity_index@1", "solar_pv_likelihood@1", "urban_density_score@1", "vapor_pressure_deficit@2", "vegetation_class_from_ndvi@1", "water_chl_proxy_blue_green@1", "water_consensus@1", "water_likelihood_from_vv@1", "water_turbidity_red_band@1", "wetland_binary_s1_s2_dem@1", "wind_chill@2", "wind_power_density@2"]
 
 /-- Current formulas that no plain question asks for. The reasons are in the JSON file. -/
-def notAsked : List String := ["water_consensus@1", "water_likelihood_from_vv@1", "flood_extent_sar_threshold@2", "snow_likelihood_from_ndsi@1", "enteric_ch4_dairy_tier1_ipcc2019@1", "n2o_synthetic_fertilizer_ef1_ipcc2019@1", "carbon.npp_8day@1", "carbon.fire_emissions_co2_proxy@1", "sdg.13_2_2.ghg_proxy_burned_area@1", "carbon.surface_water_extent_anomaly@1", "sdg.6_6_1.water_extent_anomaly@2", "carbon.evi_npp_proxy@1", "carbon.drought_carbon_stress@1", "sdg.14_1_1a.coastal_eutrophication_index@1", "residue_burn_multisensor@1", "eudr_compliance@2", "water_chl_proxy_blue_green@1", "methane_plume_swir_anomaly@1", "cross_modal_s1_s2_consistency@1"]
+def notAsked : List String := ["water_consensus@1", "water_likelihood_from_vv@1", "flood_extent_sar_threshold@2", "snow_likelihood_from_ndsi@1", "enteric_ch4_dairy_tier1_ipcc2019@1", "n2o_synthetic_fertilizer_ef1_ipcc2019@1", "carbon.npp_8day@1", "carbon.fire_emissions_co2_proxy@1", "sdg.13_2_2.ghg_proxy_burned_area@1", "carbon.surface_water_extent_anomaly@1", "sdg.6_6_1.water_extent_anomaly@2", "carbon.evi_npp_proxy@1", "carbon.drought_carbon_stress@1", "sdg.14_1_1a.coastal_eutrophication_index@1", "residue_burn_multisensor@1", "eudr_compliance@2", "water_chl_proxy_blue_green@1", "methane_plume_swir_anomaly@1", "cross_modal_s1_s2_consistency@1", "population_ghsl_dasymetric@1"]
 
 /-- Every phrase gets its own formula. -/
 theorem every_phrase_works : allReachable table = true := by decide +kernel

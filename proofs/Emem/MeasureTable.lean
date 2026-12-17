@@ -234,7 +234,12 @@ def table : List Entry := [
   ⟨["average", "annual", "temperature"], "normal_temperature", []⟩,
   ⟨["mean", "annual", "temperature"], "normal_temperature", []⟩,
   ⟨["normal", "temperature"], "normal_temperature", []⟩,
-  ⟨["average", "yearly", "temperature"], "normal_temperature", []⟩]
+  ⟨["average", "yearly", "temperature"], "normal_temperature", []⟩,
+  ⟨["population"], "population_density", [["animal"], ["animals"], ["bird"], ["birds"], ["fish"], ["tiger"], ["tigers"], ["elephant"], ["elephants"], ["wildlife"]]⟩,
+  ⟨["population", "density"], "population_density", [["animal"], ["animals"], ["bird"], ["birds"], ["fish"], ["tiger"], ["tigers"], ["elephant"], ["elephants"], ["wildlife"]]⟩,
+  ⟨["how", "many", "people", "live"], "population_density", [["animal"], ["animals"], ["bird"], ["birds"], ["fish"], ["tiger"], ["tigers"], ["elephant"], ["elephants"], ["wildlife"]]⟩,
+  ⟨["people", "living"], "population_density", [["animal"], ["animals"], ["bird"], ["birds"], ["fish"], ["tiger"], ["tigers"], ["elephant"], ["elephants"], ["wildlife"]]⟩,
+  ⟨["densely", "populated"], "population_density", [["animal"], ["animals"], ["bird"], ["birds"], ["fish"], ["tiger"], ["tigers"], ["elephant"], ["elephants"], ["wildlife"]]⟩]
 
 def rules : List (String × Rule) := [
   ("indices.ndsi", ⟨(2/5 : Rat), (0 : Rat), true, none⟩),

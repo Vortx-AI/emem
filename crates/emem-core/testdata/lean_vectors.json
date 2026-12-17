@@ -59,7 +59,7 @@
   },
   {
    "q": "population density and traffic noise in Pune",
-   "key": null
+   "key": "noise_exposure_proxy@1"
   },
   {
    "q": "What is the wind chill in Pune?",
@@ -584,22 +584,6 @@
   {
    "q": "What is the exposed soil in Pune?",
    "key": "bare_soil_class@1"
-  },
-  {
-   "q": "What is the population in Pune?",
-   "key": "population_ghsl_dasymetric@1"
-  },
-  {
-   "q": "What is the population density in Pune?",
-   "key": "population_ghsl_dasymetric@1"
-  },
-  {
-   "q": "What is the how many people live in Pune?",
-   "key": "population_ghsl_dasymetric@1"
-  },
-  {
-   "q": "What is the people living in Pune?",
-   "key": "population_ghsl_dasymetric@1"
   },
   {
    "q": "What is the noise exposure in Pune?",
@@ -3416,6 +3400,26 @@
   {
    "q": "What is the average yearly temperature in Pune?",
    "key": "normal_temperature"
+  },
+  {
+   "q": "What is the population in Pune?",
+   "key": "population_density"
+  },
+  {
+   "q": "What is the population density in Pune?",
+   "key": "population_density"
+  },
+  {
+   "q": "What is the how many people live in Pune?",
+   "key": "population_density"
+  },
+  {
+   "q": "What is the people living in Pune?",
+   "key": "population_density"
+  },
+  {
+   "q": "What is the densely populated in Pune?",
+   "key": "population_density"
   }
  ],
  "ratio": [

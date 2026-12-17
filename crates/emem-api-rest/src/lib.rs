@@ -84817,6 +84817,20 @@ async fn ask_inner_traced(
     // the composite scalar and the raw signed bands that fed it.
     let band_observations =
         band_observations_from_recall(&topics, &recall_resp, &materialize_notes, &cell);
+    // The notes move into the body below; the answer has to say it when the
+    // source of what was asked did not answer.
+    let failed_sources: Vec<&'static str> = measures
+        .iter()
+        .filter_map(|m| m.lead_bands.first().copied())
+        .filter(|band| {
+            materialize_notes.iter().any(|n| {
+                n["band"] == **band
+                    && n["reason"]
+                        .as_str()
+                        .is_some_and(|r| r.contains("fetch failed") || r.contains("exceeded the"))
+            })
+        })
+        .collect();
 
     // Optional Sentinel-2 RGB scene. Default off, the scene fetch is
     // ~1-2 s on first call (STAC search + COG range reads + PNG encode)
@@ -85407,6 +85421,17 @@ async fn ask_inner_traced(
         .is_none()
         .then(|| ask_agent::unread_time_word(&req.q))
         .flatten();
+    for band in failed_sources {
+        if !readings
+            .iter()
+            .any(|r| r.band == band && (r.value.is_some() || r.class.is_some()))
+        {
+            place_notes.push(format!(
+                "The source of the {} did not answer just now, so this can change later.",
+                band_display_label(band)
+            ));
+        }
+    }
     let crop_ground = match crop_year {
         Some(h) => h.await.ok(),
         None => None,
@@ -88417,7 +88442,25 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                         // that only flagged a mismatch after the pick ("Mount
                         // Kilimanjaro" -> a primary school) now makes it.
                         let want = detect_query_feature_class(p);
-                        let fits = |c: &NominatimHit| want.matches_osm(&c.class_, &c.type_);
+                        // And it must carry the name: the first water body for
+                        // "Chilika lake" in Odisha was the Chilikadrotna River
+                        // in Alaska.
+                        let named = p
+                            .split(|c: char| !c.is_alphanumeric())
+                            .filter(|w| {
+                                w.chars().count() > 2
+                                    && detect_query_feature_class(&format!(" {w} "))
+                                        == QueryFeatureClass::Unknown
+                            })
+                            .map(str::to_lowercase)
+                            .next();
+                        let fits = |c: &NominatimHit| {
+                            let names = format!("{} {}", c.label, c.alt_names).to_lowercase();
+                            want.matches_osm(&c.class_, &c.type_)
+                                && named.as_ref().is_none_or(|n| {
+                                    names.split(|c: char| !c.is_alphanumeric()).any(|w| w == n)
+                                })
+                        };
                         if want != QueryFeatureClass::Unknown && !h.first().is_some_and(fits) {
                             if let Some(i) = h.iter().position(fits) {
                                 h[..=i].rotate_right(1);
@@ -88453,6 +88496,7 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
                                             })
                                         });
                                 if let Some(c) = reserve.filter(|_| !bare.is_empty()) {
+                                    h.retain(fits);
                                     h.insert(0, c);
                                 }
                             }
@@ -89039,14 +89083,26 @@ async fn locate_inner(req: LocateReq) -> Result<Json<JsonValue>, ApiError> {
         .unwrap_or(QueryFeatureClass::Unknown);
     // A Wikidata item carries no OSM class to compare, and the decision
     // chose it by name, not by tag.
-    let class_mismatch = query_class != QueryFeatureClass::Unknown
-        && via != "wikidata"
-        && !query_class.matches_osm(&sel_class, &sel_type);
     let sel_label = alternatives
         .first()
         .and_then(|a| a.get("label"))
         .and_then(|l| l.as_str())
         .unwrap_or("");
+    // A place whose own name is the one asked for is no mismatch, whatever
+    // the words in it are: Salt Lake City is not a lake.
+    let head = |s: &str| {
+        let first = s.split(',').next().unwrap_or("");
+        let first = first.split(" (").next().unwrap_or("");
+        first.trim().to_lowercase()
+    };
+    let same_name = req
+        .place
+        .as_deref()
+        .is_some_and(|p| head(p) == head(sel_label));
+    let class_mismatch = query_class != QueryFeatureClass::Unknown
+        && via != "wikidata"
+        && !same_name
+        && !query_class.matches_osm(&sel_class, &sel_type);
     let sel_alt_names = alternatives
         .first()
         .and_then(|a| a.get("alt_names"))
@@ -89315,7 +89371,13 @@ impl QueryFeatureClass {
             }
             Self::Volcano => c == "natural" && t == "volcano",
             Self::WaterBody => {
-                c == "natural" && matches!(t.as_str(), "water" | "bay" | "strait" | "coastline")
+                c == "natural"
+                    && matches!(
+                        t.as_str(),
+                        "water" | "bay" | "strait" | "coastline" | "wetland"
+                    )
+                    || c == "water"
+                    || c == "landuse" && t == "reservoir"
                     || c == "place" && matches!(t.as_str(), "sea" | "ocean")
                     || c == "waterway" && matches!(t.as_str(), "river" | "stream" | "canal")
             }

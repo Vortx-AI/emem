@@ -1048,6 +1048,35 @@
    "rules": [],
    "uncertainty": "The mean of 1981 to 2010 at about 4 km, day and night together.",
    "when_dated": "air_temperature"
+  },
+  {
+   "key": "population_density",
+   "noun": "population density",
+   "phrases": [
+    "population",
+    "population density",
+    "how many people live",
+    "people living",
+    "densely populated"
+   ],
+   "excludes": [
+    "animal",
+    "animals",
+    "bird",
+    "birds",
+    "fish",
+    "tiger",
+    "tigers",
+    "elephant",
+    "elephants",
+    "wildlife"
+   ],
+   "lead_bands": [
+    "population"
+   ],
+   "context_bands": [],
+   "rules": [],
+   "uncertainty": "A modelled density for about 1 km in 2020, not a census count of the town."
   }
  ]
 }

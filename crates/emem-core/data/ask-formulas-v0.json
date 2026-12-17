@@ -339,18 +339,6 @@
    ]
   },
   {
-   "key": "population_ghsl_dasymetric@1",
-   "noun": "estimated population",
-   "phrases": [
-    "population",
-    "population density",
-    "how many people live",
-    "people living"
-   ],
-   "unit": "people in this one cell of about 10 m",
-   "caution": "It is worked out from the buildings in the cell, not from a census."
-  },
-  {
    "key": "noise_exposure_proxy@1",
    "noun": "traffic noise exposure",
    "phrases": [
@@ -531,6 +519,10 @@
   {
    "key": "cross_modal_s1_s2_consistency@1",
    "reason": "It compares two sensors with each other, not a property of the place."
+  },
+  {
+   "key": "population_ghsl_dasymetric@1",
+   "reason": "It counts the people in one cell of about 10 m. A question about the population of a place is answered from the WorldPop density."
   }
  ]
 }
