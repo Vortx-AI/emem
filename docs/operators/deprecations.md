@@ -46,7 +46,6 @@ The response has the header `Cache-Control: public, max-age=3600, stale-while-re
 These surfaces still work.
 The first three passed the version set for their removal, and no release has removed them yet.
 The old memory names stay until 3.0.
-The old NDVI predictor name has no removal date: the algorithm key `jepa_temporal_predictor@1` is hashed into signed facts and does not change.
 
 | Surface | Announced in | Removal set for | State on 7 November 2026 | Use instead |
 |---|---|---|---|---|
@@ -54,7 +53,6 @@ The old NDVI predictor name has no removal date: the algorithm key `jepa_tempora
 | `EMEM_TOPIC_BACKEND=transformer` | 0.0.3 | 0.0.7 | Accepted, mapped to `model2vec` with no warning | `EMEM_TOPIC_BACKEND=model2vec` |
 | `EMEM_TOPIC_BACKEND=fastembed` | 0.0.3 | 0.0.7 | Accepted, mapped to `ort` with no warning | `EMEM_TOPIC_BACKEND=ort` |
 | The 8 MCP names `memory_view`, `memory_create`, `memory_str_replace`, `memory_insert`, `memory_delete`, `memory_rename`, `memory_supersede`, `memory_list_by_kind` | 2.1.0 | 3.0 | Dispatched, not listed in `tools/list` | The same name with the prefix `emem_`, for example `emem_memory_view` |
-| `POST /v1/jepa_predict` and MCP `emem_jepa_predict` (the closed-form AR(2) NDVI predictor, which is not a JEPA model) | 2026-12-17 | Not set; the alias stays | Dispatched, not listed in `tools/list`, `/openapi.json` or the web pages | `POST /v1/ndvi_forecast` and MCP `emem_ndvi_forecast`, same request and handler |
 
 OpenAI no longer supports the plugin manifest format.
 The two topic-backend values are operator settings, not wire surfaces.
@@ -69,7 +67,7 @@ The project replaced the `fastembed-rs` wrapper with direct `ort` calls, because
 
 | Surface | Removed in | Use instead |
 |---|---|---|
-| `POST /v1/jepa_predict_v2` and MCP `emem_jepa_predict_v2` (learned dynamics head on the GPU sidecar) | 2.4.2 | No direct replacement. `POST /v1/ndvi_forecast` is the closed-form NDVI AR(2) model. |
+| `POST /v1/jepa_predict_v2` and MCP `emem_jepa_predict_v2` (learned dynamics head on the GPU sidecar) | 2.4.2 | No direct replacement. `POST /v1/jepa_predict` is the closed-form NDVI AR(2) model. |
 | `POST /v1/triple_consensus` and MCP `emem_triple_consensus` (Clay, Prithvi and Tessera change ensemble) | 2.4.2 | No direct replacement. Use `POST /v1/state_diff` for one encoder, or `POST /v1/change_attribution` for the evidence ledger. |
 | `fastembed-rs` ONNX Runtime wrapper | 0.0.4 | `ort` and `tokenizers` called directly, running BAAI/bge-base-en-v1.5 |
 | Hand-written `GAZETTEER` constant (REST) | 0.0.6 | `emem_fetch::geonames::lookup` over the embedded GeoNames cities-1000 table |
@@ -83,7 +81,7 @@ What a caller sees for the two removed routes:
 
 - REST: `POST /v1/triple_consensus` and `POST /v1/jepa_predict_v2` return HTTP 404 with `"code": "not_found"`.
 - MCP: `tools/call` with either old name returns JSON-RPC error `-32602`, "Unknown tool".
-  For `emem_jepa_predict_v2`, the message names the closest listed tools.
+  For `emem_jepa_predict_v2`, the message also says "Did you mean emem_jepa_predict?".
 - The registry entry `clay_prithvi_tessera_triple_consensus@1` still resolves at `GET /v1/algorithms/<key>`.
   Its `here.status` is `cannot_run`, and `here.why` names the route that the responder does not serve.
 

@@ -1888,15 +1888,15 @@ receipt.
 |---|---|---|
 | POST | `/v1/heat_solve` | `{cell, hours_ahead?, diffusivity_m2_per_s?}` |
 | POST | `/v1/wave_solve` | `{coastal_cell, offshore_height_m, period_s, n_offshore_cells?}` |
-| POST | `/v1/ndvi_forecast` | `{cell, band?, lookback_months?, forecast_horizon_months?}` |
+| POST | `/v1/jepa_predict` | `{cell, band?, lookback_months?, forecast_horizon_months?}` |
 
 `heat_solve` and `wave_solve` are explicit finite-difference solvers with
-a CFL stability check. `ndvi_forecast` is a constrained AR(2) seasonal NDVI
+a CFL stability check. `jepa_predict` is a constrained AR(2) seasonal NDVI
 predictor with fixed coefficients. It is arithmetic, not a learned model.
 
 `cell` (or `coastal_cell`) also takes a place name, and `place` is an
 alias of it. For a place name, the route runs `/v1/locate` first. On 7
-November 2026, `/v1/ndvi_forecast` with `{"place": "Mount Fuji"}` and
+November 2026, `/v1/jepa_predict` with `{"place": "Mount Fuji"}` and
 `/v1/heat_solve` with `{"cell": "Mount Fuji"}` both answered 200 for cell
 `defi.zb592.nUkO.zEzE`. `wave_solve` takes `cell` and `place` as aliases
 of `coastal_cell` (`physics.rs`, `WaveSolveReq`).
@@ -2096,7 +2096,7 @@ gave on 7 November 2026, and the tools added since then.
 | `timeseries` (6) | Values over time | `emem_field_series`, `emem_trajectory`, `emem_compare_same_doy`, `emem_temporal_route`, `emem_sun_position`, `emem_temperature_series` |
 | `raster` (6) | A grid of values over an area | `emem_band_raster`, `emem_band_cube`, `emem_band_composite`, `emem_raster_bundle`, `emem_coverage_map`, `emem_cell_scene_rgb` |
 | `geometry` (3) | Boundaries, polygons and the cells in an area | `emem_field_boundaries`, `emem_cells_in_bbox`, `emem_cell_geojson` |
-| `vector` (6) | An embedding or a neighbourhood in embedding space | `emem_region_similarity`, `emem_embedding_centroid`, `emem_embedding_diversity`, `emem_neighborhood_consistency`, `emem_find_similar`, `emem_ndvi_forecast` |
+| `vector` (6) | An embedding or a neighbourhood in embedding space | `emem_region_similarity`, `emem_embedding_centroid`, `emem_embedding_diversity`, `emem_neighborhood_consistency`, `emem_find_similar`, `emem_jepa_predict` |
 | `identity` (4) | A canonical name for a place or an object | `emem_locate`, `emem_entity`, `emem_entity_resolve`, `emem_entity_link` |
 | `token` (13) | A citation handle, or the signed object behind one | `emem_raster_resolve`, `emem_cube_resolve`, `emem_raster_bundle_resolve`, `emem_memory_token`, `search`, `fetch`, `emem_memory_token_resolve`, `emem_derive`, `emem_derive_list`, `emem_inferences`, `emem_memory_bundle`, `emem_memory_bundle_resolve`, `emem_edges_recall` |
 | `proof` (12) | A check, a verdict or a log proof | `emem_range_hash`, `emem_tree`, `emem_echo_verify`, `emem_memory_contradictions`, `emem_verify`, `emem_trace_verify`, `emem_verify_receipt`, `emem_guard_verdict`, `emem_log_sth`, `emem_log_inclusion`, `emem_log_consistency`, `emem_log_witnesses` |

@@ -116,7 +116,7 @@
     "emem_hunt": [
       "event_type"
     ],
-    "emem_ndvi_forecast": [
+    "emem_jepa_predict": [
       "place"
     ],
     "emem_lst": [

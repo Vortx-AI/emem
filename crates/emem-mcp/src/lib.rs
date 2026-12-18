@@ -1307,7 +1307,7 @@ const SCHEMA_WAVE_SOLVE: &str = r#"{"type":"object","required":["coastal_cell","
 "place":{"type":"string","description":"Alias for `coastal_cell`, which also accepts a place name."}
 }}"#;
 
-const SCHEMA_NDVI_FORECAST: &str = r#"{"type":"object","required":["cell"],"properties":{
+const SCHEMA_JEPA_PREDICT: &str = r#"{"type":"object","required":["cell"],"properties":{
 "cell":{"type":"string","description":"cell64 to forecast at.","pattern":"^(?:(?:[bcdfghjklmnpqrstvwxyz][aeiouAEIOU]){2}|z[0-9a-f]{4})(?:\\.(?:(?:[bcdfghjklmnpqrstvwxyz][aeiouAEIOU]){2}|z[0-9a-f]{4})){3}$","minLength":19,"maxLength":23},
 "band":{"type":"string","default":"indices.ndvi","description":"Band to forecast. v1 supports 'indices.ndvi' only."},
 "lookback_months":{"type":"integer","minimum":1,"maximum":24,"default":6,"description":"How many past months of history to read."},
@@ -2410,11 +2410,11 @@ pub const TOOLS: &[ToolDescriptor] = &[
     tier: "extended",
     },
     ToolDescriptor {
-        name: "emem_ndvi_forecast",
+        name: "emem_jepa_predict",
         title: "Closed-form next-month NDVI predictor",
         description: "Predict next-month NDVI at a cell using a closed-form AR(2) seasonal predictor. Reads up to 24 past months of `indices.ndvi`, fits a closed-form predictor `y_{t+1} = α·(lag-12 NDVI or recent mean) + β·(last + slope) + γ·recent_mean`, returns the prediction clamped to NDVI's physical range. Coefficients (α=0.6, β=0.3, γ=0.1) are NOT learned, they're fixed from the agricultural-NDVI literature.",
         when_to_use: "Use when the user wants a one-month-ahead NDVI forecast at a specific cell (crop-stress monitoring, growing-season tracking, vegetation-anomaly anticipation). Lookback defaults to 6 months; if fewer monthly tslots are attested at this cell, the predictor uses what's there and surfaces the count in `lookback_months_used`. Returns 422 if no NDVI history exists at the cell, chain to `emem_backfill` first to seed history. Receipt cites every input NDVI fact CID.",
-        input_schema: SCHEMA_NDVI_FORECAST,
+        input_schema: SCHEMA_JEPA_PREDICT,
         output_schema: None,
         example_args: r#"{"cell":"defi.zb64a.cAzU.zfa27","lookback_months":6}"#,
         level: "L0", category: ToolCategory::Read,
@@ -3334,7 +3334,7 @@ pub const TOOL_GROUPS: &[(&str, &str, &[&str])] = &[
         "embeddings_and_models",
         "Embeddings, a closed-form NDVI predictor, and physics solvers. The embeddings and the predictor are provenance class model_output: a prediction, not a measurement.",
         &[
-            "emem_ndvi_forecast",
+            "emem_jepa_predict",
             "emem_embedding_centroid",
             "emem_embedding_diversity",
             "emem_find_similar",
@@ -3510,7 +3510,7 @@ pub const TOOL_SHAPES: &[(&str, &str, &[&str])] = &[
         "A learned embedding, or a neighbourhood in embedding space. Provenance class model_output: a representation, not a measurement.",
         &[
             "emem_find_similar", "emem_embedding_centroid", "emem_embedding_diversity",
-            "emem_region_similarity", "emem_neighborhood_consistency", "emem_ndvi_forecast",
+            "emem_region_similarity", "emem_neighborhood_consistency", "emem_jepa_predict",
         ],
     ),
     (
@@ -4683,7 +4683,7 @@ mod tests {
             "emem_backfill",
             "emem_heat_solve",
             "emem_wave_solve",
-            "emem_ndvi_forecast",
+            "emem_jepa_predict",
             "emem_at",
             "emem_ndvi",
             "emem_air",

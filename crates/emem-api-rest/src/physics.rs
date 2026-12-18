@@ -20,13 +20,13 @@
 //!    Inputs: `n_offshore_cells` `gmrt.topobathy_mean` facts walking
 //!    seaward from `coastal_cell`.
 //!
-//! 3. [`ndvi_forecast`]: constrained AR(2) seasonal NDVI predictor.
+//! 3. [`jepa_predict`] — constrained AR(2) seasonal NDVI predictor.
 //!    Takes 6 monthly NDVI samples at one cell and predicts the next
 //!    month using closed-form coefficients α=0.6 (year-over-year
 //!    carryover; falls back to recent mean when 12-mo lag is unavailable
 //!    in the lookback window), β=0.3 (recent-trend slope), γ=0.1
-//!    (long-term mean reversion). Not a learned model. Served at `/v1/ndvi_forecast`;
-//!    `/v1/jepa_predict` stays as a deprecated alias.
+//!    (long-term mean reversion). Not a learned model. The route keeps
+//!    its historical `jepa_predict` name.
 //!
 //! Each REST handler returns the math result plus the cited input
 //! `fact_cids` and a Receipt signed by `state.identity.signing`.
@@ -177,7 +177,7 @@ fn candidate_at_or_newest(tslots: &[u64], target: Option<u64>) -> Option<usize> 
 
 /// Pull every Primary fact for `band` out of a recall response, sorted
 /// by tslot ascending. Each entry is `(tslot, value, fact_cid)`. Used by
-/// [`ndvi_forecast`] to assemble the monthly NDVI history vector.
+/// [`jepa_predict`] to assemble the monthly NDVI history vector.
 fn primary_history_for_band(
     resp: &emem_primitives::RecallResp,
     band: &str,
@@ -350,7 +350,7 @@ const HEAT_MAX_STEPS: usize = 2_000_000;
 /// field on the `/v1/heat_solve` response for the agent-facing
 /// explanation. The endpoint surfaces request + response + receipt
 /// inline; see `POST /v1/heat_solve`, `POST /v1/wave_solve`,
-/// `POST /v1/ndvi_forecast` and the receipt-level diagnostics for the
+/// `POST /v1/jepa_predict` and the receipt-level diagnostics for the
 /// canonical record.
 const HEAT_UNIFORM_STENCIL_THRESHOLD_K: f64 = 0.01;
 
@@ -1306,9 +1306,9 @@ pub async fn wave_solve(mut req: WaveSolveReq, state: &AppState) -> Result<JsonV
 
 // ── Closed-form seasonal NDVI predictor ───────────────────────────────────────
 
-/// `POST /v1/ndvi_forecast` request body.
+/// `POST /v1/jepa_predict` request body.
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct NdviForecastReq {
+pub struct JepaPredictReq {
     /// Cell to forecast at. Accepts a cell64 string OR a free-text
     /// place name; the handler resolves the place via `/v1/locate`
     /// first. Aliased to `place` for agents that pass that key.
@@ -1439,8 +1439,8 @@ fn next_month_tslot(latest_month: u64, tempo: emem_core::tslot::Tempo) -> u64 {
 }
 
 /// Run the closed-form seasonal NDVI predictor.
-pub async fn ndvi_forecast(
-    mut req: NdviForecastReq,
+pub async fn jepa_predict(
+    mut req: JepaPredictReq,
     state: &AppState,
 ) -> Result<JsonValue, ApiError> {
     let started = Instant::now();
@@ -1624,11 +1624,11 @@ pub async fn post_wave_solve(
     Ok(Json(wave_solve(req, &state).await?))
 }
 
-pub async fn post_ndvi_forecast(
+pub async fn post_jepa_predict(
     State(state): State<AppState>,
-    EmemJson(req): EmemJson<NdviForecastReq>,
+    EmemJson(req): EmemJson<JepaPredictReq>,
 ) -> Result<Json<JsonValue>, ApiError> {
-    Ok(Json(ndvi_forecast(req, &state).await?))
+    Ok(Json(jepa_predict(req, &state).await?))
 }
 
 #[cfg(test)]
@@ -2029,10 +2029,10 @@ mod tests {
         assert!((req.diffusivity_m2_per_s - 1.0e-6).abs() < 1e-15);
     }
 
-    /// NdviForecastReq: deserialise with all defaults, then with full body.
+    /// JepaPredictReq: deserialise with all defaults, then with full body.
     #[test]
-    fn ndvi_forecast_req_deserialises_with_defaults() {
-        let req: NdviForecastReq =
+    fn jepa_predict_req_deserialises_with_defaults() {
+        let req: JepaPredictReq =
             serde_json::from_value(json!({"cell": "abc.def.ghij.klmn"})).unwrap();
         assert_eq!(req.lookback_months, 6);
         assert_eq!(req.forecast_horizon_months, 1);

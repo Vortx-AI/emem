@@ -20,7 +20,7 @@
  *   POST /v1/intent            → Client.intent
  *   POST /v1/heat_solve        → Client.heatSolve
  *   POST /v1/wave_solve        → Client.waveSolve
- *   POST /v1/ndvi_forecast     → Client.ndviForecast
+ *   POST /v1/jepa_predict      → Client.jepaPredict
  *   GET  /v1/bands             → Client.bands
  *   GET  /v1/algorithms        → Client.algorithms
  *   GET  /v1/sources           → Client.sources
@@ -58,7 +58,6 @@ import type {
   HeatSolveRequest,
   IntentRequest,
   JepaPredictRequest,
-  NdviForecastRequest,
   Json,
   LocateRequest,
   QueryRegionRequest,
@@ -321,13 +320,8 @@ export class Client {
     return this.post("/v1/wave_solve", { ...req });
   }
 
-  ndviForecast(req: NdviForecastRequest): Promise<Json> {
-    return this.post("/v1/ndvi_forecast", { ...req });
-  }
-
-  /** @deprecated Use {@link Client.ndviForecast}. */
   jepaPredict(req: JepaPredictRequest): Promise<Json> {
-    return this.ndviForecast(req);
+    return this.post("/v1/jepa_predict", { ...req });
   }
 
   // ── Boring lat/lng shortcuts ───────────────────────────────────────

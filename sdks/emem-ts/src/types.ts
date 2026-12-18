@@ -150,15 +150,12 @@ export interface WaveSolveRequest {
   n_offshore_cells?: number;
 }
 
-export interface NdviForecastRequest {
+export interface JepaPredictRequest {
   cell: string;
   band?: string;
   lookback_months?: number;
   forecast_horizon_months?: number;
 }
-
-/** @deprecated Use {@link NdviForecastRequest}. */
-export type JepaPredictRequest = NdviForecastRequest;
 
 export interface BoringQuery {
   lat?: number;

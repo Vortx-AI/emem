@@ -39,7 +39,6 @@ export type {
   HeatSolveRequest,
   IntentRequest,
   JepaPredictRequest,
-  NdviForecastRequest,
   Json,
   LocateRequest,
   QueryRegionRequest,
