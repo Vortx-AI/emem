@@ -12,7 +12,7 @@ Reading emem needs no signing key, so you do not need this plugin to read.
 | It does not | Read your files, write the key to disk, or make a network call. |
 
 To read emem in Claude or ChatGPT without Claude Code, install
-[emem from the Claude plugin directory](https://claude.ai/customize/plugins/id/45656313-c992-45e0-9707-56186689db56%40anthropic-plugin-directory?via=directory) or the live
+[emem from the Claude plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5) or the live
 [emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32), or add `https://emem.dev/mcp` to
 any MCP host. Signing stays local to this plugin.
 

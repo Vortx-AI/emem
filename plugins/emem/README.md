@@ -22,7 +22,7 @@ claude --plugin-dir ./plugins/emem
 ## In Claude or ChatGPT, without Claude Code
 
 - Claude (claude.ai, Desktop, Cowork): install
-  [emem from the Claude plugin directory](https://claude.ai/customize/plugins/id/45656313-c992-45e0-9707-56186689db56%40anthropic-plugin-directory?via=directory).
+  [emem from the Claude plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5).
 - ChatGPT: the [emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32) is live.
 - Any other MCP host: add `https://emem.dev/mcp` as a custom connector and
   sign in.
