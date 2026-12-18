@@ -493,10 +493,10 @@ def served_as(name: str) -> str:
 # from it. `noreferrer` rides along with `noopener` because a new-tab link
 # without it hands the destination our URL for free.
 PORTS = [
-    ("ChatGPT", "https://chatgpt.com/plugins/plugin_asdk_app_6a6a0832a59081918b19aec0ddf9ec77",
+    ("ChatGPT", "https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32",
      "emem in the ChatGPT plugin directory"),
-    ("Claude", "https://github.com/Vortx-AI/emem/tree/main/plugins/emem",
-     "the emem plugin for Claude; search emem in the Claude directory"),
+    ("Claude", "https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5",
+     "emem in the Claude directory"),
     ("Dify", "https://marketplace.dify.ai/plugin/vortx-ai/emem",
      "emem in the Dify marketplace"),
     ("MCP registry", "https://github.com/mcp/Vortx-AI/emem",

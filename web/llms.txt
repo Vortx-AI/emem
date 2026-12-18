@@ -10,7 +10,7 @@ Every patch of ground has a 64-bit address (cell64, ~9.55 m at the equator). A f
 
 ## Add emem to your assistant
 
-- [Claude plugin](<https://claude.ai/customize/plugins/id/45656313-c992-45e0-9707-56186689db56%40anthropic-plugin-directory?via=directory>): emem in the Claude plugin directory; install it and sign in.
+- [Claude plugin](<https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5>): emem in the Claude plugin directory; install it and sign in.
 - [ChatGPT plugin](<https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32>): emem is live in ChatGPT; install it and sign in.
 - Any other MCP host: add https://emem.dev/mcp as a custom connector (OAuth sign-in), or send an account API key.
 
