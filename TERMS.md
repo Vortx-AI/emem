@@ -1,6 +1,6 @@
 # emem Terms of Service
 
-_Last updated: 2026-11-14_
+_Last updated: 2026-12-22_
 
 These terms govern your use of the canonical emem responder operated by
 **Vortx AI Private Limited** (India) at `https://emem.dev` (and mirrored
@@ -11,8 +11,15 @@ instance.
 ## 1. The service
 
 emem is a read-mostly MCP / REST server that returns content-addressed,
-ed25519-signed facts about geographic cells. L0 and L1 read endpoints are
-free, anonymous, and rate-limited. L2 write endpoints (`/v1/attest`,
+ed25519-signed facts about geographic cells. Connecting over MCP and
+publishing need a signed-in emem account. Since 1 December 2026, reading
+over REST needs one too, and we may require an account for any other
+endpoint. Verification and
+discovery stay open: the responder's public key, the transparency log, and
+content fetched by its exact content id. Servers the operator runs may be
+admitted by their network address as trusted servers; each acts as a
+service account the operator holds. Endpoints are rate-limited, and the
+Personal plan is free (section 4b). L2 write endpoints (`/v1/attest`,
 `/v1/challenge`) require a registered ed25519 attester key.
 
 ## 2. Acceptable use
@@ -46,9 +53,8 @@ gets HTTP 429 with `Retry-After: 1`. The EUDR routes (`/v1/eudr_dds`,
 all callers. A request waits up to 60 s for a slot, and then gets HTTP 503
 with `code: "overloaded"` and `Retry-After: 1`. Send all the plots of one
 consignment in one `/v1/eudr_dds` call, not one call per plot.
-The service is offered **as-is, without uptime SLA**. For production
-workloads, run your own instance; the canonical image is at
-`ghcr.io/vortx-ai/emem`.
+The hosted service has no uptime guarantee. If you need one, talk to us
+about a Node contract (section 12).
 
 ## 4. Attestations
 
@@ -70,8 +76,8 @@ The memory verbs (`emem_memory_create`, `emem_memory_str_replace`, `emem_memory_
 write to it:
 
 - **What you write is published by default.** The file text is stored
-  indefinitely and, for an ordinary entry, is readable by any caller with no
-  key and no account. Writing with `kind: "vault"` seals the entry so it
+  indefinitely and, for an ordinary entry, is readable by any caller with an
+  emem.dev account. Writing with `kind: "vault"` seals the entry so it
   returns ciphertext to callers without a capability signature and is never
   indexed by search. Sealing changes who can read it, not that it persists,
   and it does not seal against us: the key derives from the responder's own
@@ -97,6 +103,15 @@ write to it:
   every key, ours included. We do not adjudicate namespace disputes.
 - The operator may remove content that is unlawful, is personal data
   published without a lawful basis, or breaches §2, without notice.
+
+## 4b. Accounts and paid plans
+
+- **Accounts.** Connecting an AI over MCP, publishing and reading over REST need an account (section 1). An account is for one person; keep your sign-in method and API keys safe, and tell us if you think someone else is using your account.
+- **You are responsible for the agents and apps you connect.** They act for your account within the permissions you approve on the consent page, and you can withdraw them at any time on the Connect your AI page.
+- **Your private content is yours.** You give us the permission needed to store, sign and serve it to you and to the people you share it with. Publishing (writing to the shared space under your name) happens only through a connection you allowed to publish.
+- **Plans.** The Personal plan is free and has the monthly limits shown on the plans page. Paid plans renew monthly through Razorpay or PayPal until cancelled. A cancellation takes effect at the end of the period paid for. Past a plan's monthly limit, calls answer with the limit reached until the next month or an upgrade. We give 30 days' notice of a price change for an existing subscription. Refunds follow the law that applies to you.
+- **Suspension.** We may suspend an account that breaks section 2, attacks the service or other users, or does not pay, and we tell you why.
+- **Closing.** You can close your account at any time from Settings; see the privacy policy for what is deleted.
 
 ## 5. Third-party data and licences
 

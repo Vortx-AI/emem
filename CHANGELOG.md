@@ -7,6 +7,11 @@ to verify.
 
 ## [Unreleased]
 
+### Terms and privacy, 22 December 2026
+
+- Terms: section 4b covers accounts and paid plans, section 1 says which endpoints need an account, and section 3 says the hosted service has no uptime guarantee and points to a Node contract.
+- Privacy: the published page now covers accounts, sign-in cookies, payments, sealed files and how long a closed account's email is kept.
+
 ### Ask answers every client can read, formula ranges, and Lean 4 proofs
 
 - `emem_ask` answers that read no single cell (a region sweep, a missing or doubtful place, a record not held, a corpus or definition question) returned `structuredContent` that did not match the tool's own output schema, so a client that validates dropped the whole answer. They now carry the declared shape, with an empty `spatial_trace`, its `stage` set to `no_single_cell_read`, and the kind of answer in `status`.
