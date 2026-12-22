@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What changed here?</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<style>
+  :root { color-scheme: light; --ink: #17181c; --muted: #5a5c63; --line: #d9d8d2; --paper: #f7f6f1; --card: #fff; --less: #a63d00; --more: #0b5cad; --ok: #1b6b45; --bad: #a3161b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 400px) 1fr; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  main { padding: 24px; overflow: auto; max-height: 100vh; }
+  #map { min-height: 100vh; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 24px 0 6px; }
+  p { margin: 0 0 8px; }
+  .muted, dt { color: var(--muted); font-size: .875rem; }
+  fieldset { border: 0; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+  fieldset label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; }
+  fieldset label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .ramp { height: 12px; border-radius: 3px; margin: 14px 0 2px; }
+  .ends { display: flex; justify-content: space-between; font-size: .875rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  code { font-size: .8rem; overflow-wrap: anywhere; }
+  a { color: inherit; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } main { max-height: none; padding: 16px; } #map { min-height: 60vh; order: -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">What changed here?</h1>
+  <p class="muted" id="dates">Reading data.json</p>
+  <p id="status" role="status"></p>
+  <div id="ready" hidden>
+    <fieldset id="views"><legend>Show</legend></fieldset>
+    <div class="ramp" id="ramp"></div>
+    <div class="ends"><span id="lo"></span><span id="hi"></span></div>
+    <h2>In this area</h2>
+    <p id="summary"></p>
+    <h2>One pixel</h2>
+    <p class="muted">Click the map, or focus this page and use the arrow keys.</p>
+    <div class="card" id="pixel" aria-live="polite"></div>
+    <h2>Sources and checks</h2>
+    <ul id="sources"></ul>
+    <p class="muted" id="limits"></p>
+  </div>
+</main>
+<div id="map" role="region" aria-label="Map of the area"></div>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

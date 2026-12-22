@@ -5,7 +5,7 @@
     "email": "avijeet@vortx.ai",
     "url": "https://emem.dev"
   },
-  "description": "The emem plugins: verifiable shared memory for AI agents, as an MCP server plus nineteen worked skills, and an optional local signer for writes.",
+  "description": "The emem plugins: verifiable shared memory for AI agents, as an MCP server plus twenty worked skills, and an optional local signer for writes.",
   "plugins": [
     {
       "name": "emem",

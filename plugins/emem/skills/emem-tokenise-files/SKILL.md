@@ -180,7 +180,9 @@ hash and the size of the unit. It does not show the bytes.
 
 ## Step 5: resolve and check one unit
 
-All calls in this step are reads. They need no key. The example uses a
+All calls in this step are reads. The tree routes are open; on emem.dev
+the note read in item 2 needs your emem account key in `Authorization:
+Bearer`, as every read of `/memories/` does. The example uses a
 published note: the section index of the emem README, signed on 6
 November 2026. It has 15 rows. Use your own path and `file_cid` in
 place of these.

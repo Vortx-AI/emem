@@ -1,0 +1,7 @@
+{
+  "place": "Keylong, Himachal Pradesh",
+  "measure": "Near-infrared reflectance (Sentinel-2 band 8, 10 m)",
+  "cubes": [
+    "emem:cube:7rflfgd6tbrbgl5ljboeilblrz5l3j7ryxrlgzr7ghsbu6deuw2a:s2.B08:20614..20651:ixdb4mzxwkrquzawrak5bcxl2e7k3hww42ehmlmcsnxfnuhry2lq"
+  ]
+}

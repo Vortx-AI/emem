@@ -47,7 +47,7 @@ log      = append-only tree, witnessed    nothing changes quietly
 claude mcp add --transport http emem https://emem.dev/mcp     # Claude Code
 ```
 
-Any MCP host takes the same URL, `https://emem.dev/mcp`, and signs you in on first use. REST takes an API key from [emem.dev/account](https://emem.dev/account) as `Authorization: Bearer emk_...`. In code: `pip install ememdev` or `npm i @vortxai/emem`. The Claude Code plugin adds nineteen skills: `/plugin marketplace add Vortx-AI/emem`, then `/plugin install emem@emem`.
+Any MCP host takes the same URL, `https://emem.dev/mcp`, and signs you in on first use. REST takes an API key from [emem.dev/account](https://emem.dev/account) as `Authorization: Bearer emk_...`. In code: `pip install ememdev` or `npm i @vortxai/emem`. The Claude Code plugin adds twenty skills: `/plugin marketplace add Vortx-AI/emem`, then `/plugin install emem@emem`.
 
 Or install a plugin in one click: [emem in Claude](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5) (Claude plugin directory) or [emem in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32).
 
@@ -128,12 +128,12 @@ Made by Jaya, Avijeet and Claude.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:o6xyikpfve4eco65ajdbcdfxlm`, root `om47b4xndaklmy4sbshjmhk3c657ga552xacziguju4rvndfgvra`, published under the key `k572x7go`. A single section is `emem:tree:o6xyikpfve4eco65ajdbcdfxlm#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:icz7v7fkbkbhxxfmx76r6p6xse`, root `5tr4fhl7s6furrdpduww3eocyf5ohqdpll45mpupukridz7bvz4q`, published under the key `k572x7go`. A single section is `emem:tree:icz7v7fkbkbhxxfmx76r6p6xse#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.1.md" > index.md
-curl -s "https://emem.dev/v1/tree/o6xyikpfve4eco65ajdbcdfxlm?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8.md" > index.md
+curl -s "https://emem.dev/v1/tree/icz7v7fkbkbhxxfmx76r6p6xse?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.1.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.1.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.

@@ -8,7 +8,7 @@ description: Reads and checks the signed activity records (OS traces) emem holds
 | | |
 |---|---|
 | Use it when | A fact is said to come from a device, or an agent receives an `emem:trace:` or `emem:attestation:` token. Also when someone asks if a robot can prove what it ran. |
-| You need | An `emem:trace:` token, or nothing to list the devices. Steps 1 and 4 read REST routes that need an emem API key. |
+| You need | An `emem:trace:` token, or nothing to list the devices. An emem account key for the three GET routes; resolving and checking a trace need none. |
 | You get | The enrolled devices and their assurance tier, the signed trace record, and a verdict (`admit` or `reject`) with the reason for each failed check. |
 | Calls | `GET /v1/devices`, `POST /v1/trace_resolve`, `POST /v1/trace_verify` (MCP `emem_trace_verify`), `GET /v1/device_platforms`, `GET /v1/trace_encodings`. |
 

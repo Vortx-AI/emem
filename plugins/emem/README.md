@@ -51,10 +51,11 @@ trace checks. Make a key at
 skill asks you for one only when it must use REST. Without one the
 answer is HTTP 401 `sign_in_required`.
 
-### Nineteen skills
+### Twenty skills
 
 Each skill is a procedure with an example. Each example ran against
-emem.dev before the skill shipped.
+emem.dev before the skill shipped, except `emem-two-date-map`: its page ran
+against emem.dev, and its full steps ran against a local stand-in.
 
 | Skill | Use it for |
 |---|---|
@@ -62,6 +63,7 @@ emem.dev before the skill shipped.
 | `emem-locate-and-recall` | a place name to a canonical cell, then signed facts and their citation tokens |
 | `emem-recall-polygon` | the same over an area, with the sampling stated |
 | `emem-field-tokens` | the actual raster field over an area, or over time, as a signed artifact |
+| `emem-two-date-map` | a local web map of a place on two dates, what changed, and a hash check on each file |
 | `emem-urban` | buildings, places, roads, population, built-up and water signals, and what each measures |
 | `emem-field-signals` | one farm field: boundaries, residue burning, evapotranspiration, a picture |
 | `emem-eudr-due-diligence` | a signed EUDR deforestation statement for plots, and what it does not cover |

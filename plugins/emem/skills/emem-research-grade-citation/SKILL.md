@@ -124,6 +124,7 @@ the responder computes the value again and compares it with your value.
 | Operation | Rule in the receipt | Accepted |
 |---|---|---|
 | `mean` or `sum` over more than two parents | `reduction_ulp_window` | A gap of 4 ULP or less (`ulp_tolerance`). The order of floating-point additions changes the last bits. |
+| the same, more than 4 ULP away | `reduction_error_bound` | A difference of at most `n * 2^-51 * sum(abs(x))` (divided by `n` for a mean). No order of adding the same values lands further out. |
 | `delta`, a classification, or a reduction over two parents | `canonical_float_equality` | Only the same value, bit for bit. |
 
 The recomputation receipt always reports `rule` and the measured

@@ -701,7 +701,7 @@ On 7 November 2026 this question gave five states: `located`, `routed`,
 
 The plugin at
 [`plugins/emem/`](https://github.com/Vortx-AI/emem/tree/main/plugins/emem)
-wires the MCP server and adds nineteen skills. Install it in Claude Code:
+wires the MCP server and adds twenty skills. Install it in Claude Code:
 
 ```sh
 /plugin marketplace add Vortx-AI/emem
@@ -721,6 +721,7 @@ cp -r emem/plugins/emem/skills/emem-* .claude/skills/
 | `emem-locate-and-recall` | a place name to a cell, then signed facts and their citation tokens |
 | `emem-recall-polygon` | the same over an area, with the sampling stated |
 | `emem-field-tokens` | the raster field over an area, or over time, as a signed artifact |
+| `emem-two-date-map` | a local web map of a place on two dates, what changed, and a hash check on each file |
 | `emem-urban` | buildings, places, roads, population, built-up and water signals, and what each measures |
 | `emem-field-signals` | a farm field: boundaries, residue burning, evapotranspiration, a picture |
 | `emem-eudr-due-diligence` | a signed EUDR deforestation statement for plots |
