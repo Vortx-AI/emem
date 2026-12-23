@@ -141,8 +141,23 @@ SELF_TEST = [
 ]
 
 
+PY_SDK = "sdks/emem-py/pyproject.toml"
+
+
+def later_patch(own: str, workspace: str) -> bool:
+    """The Python client may be a later patch of the workspace's own minor.
+    PyPI takes it alone (`publish-pypi.yml`, run by hand), and a client fix
+    must not wait for a node release. A new minor still moves every surface."""
+    a, b = ([int(x) for x in v.split(".")] for v in (own, workspace))
+    return a[:2] == b[:2] and a[2] > b[2]
+
+
 def self_test() -> list[str]:
     bad = []
+    for own, workspace, want in (("2.5.1", "2.5.0", True), ("2.5.10", "2.5.9", True), ("2.5.0", "2.5.0", False),
+                                 ("2.5.0", "2.5.1", False), ("2.6.1", "2.5.0", False), ("3.5.1", "2.5.0", False)):
+        if later_patch(own, workspace) != want:
+            bad.append(f"later_patch({own!r}, {workspace!r}) is not {want}")
     for text, pattern, expect in SELF_TEST:
         m = re.search(pattern, text, re.M)
         got = m.group(1) if m else None
@@ -175,6 +190,9 @@ def main() -> int:
                          f"a checker that finds nothing has not checked anything.")
             continue
         checked += 1
+        if fname == PY_SDK and later_patch(m.group(1), want):
+            print(f"{fname} is {m.group(1)}, a patch of its own after {want}")
+            continue
         if m.group(1) != want:
             fails.append(f"{fname} says {m.group(1)} where the workspace says {want} "
                          f"({what})")

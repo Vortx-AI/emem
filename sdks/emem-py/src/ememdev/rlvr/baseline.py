@@ -1,6 +1,6 @@
 """Reference forecasts, made only from readings valid before the lock.
 
-A port of `crates/emem-rlvr/src/baseline.rs`. Both references drop every
+A port of `crates/emem-rlvr/src/baseline.rs`. Every reference drops every
 reading valid at or after the task's lock before looking, so a reference
 can never see the outcome it is scored on.
 """
@@ -27,6 +27,9 @@ def reference(task: Task, history: Sequence[Reading]) -> Optional[Forecast]:
     before = [r for r in history if r.valid < task.lock and math.isfinite(r.value)]
     if task.reference.kind == "persistence":
         return _persistence(task, before)
+    if task.reference.kind == "available_persistence":
+        by = task.lock - task.reference.latency_s  # type: ignore[operator]
+        return _persistence(task, [r for r in before if r.valid < by])
     return _climatology(task, before, task.reference.years, task.reference.half_width_days)  # type: ignore[arg-type]
 
 

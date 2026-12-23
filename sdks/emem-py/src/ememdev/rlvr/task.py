@@ -38,6 +38,10 @@ __all__ = [
     "MIN_MEMBERS",
     "MAX_MEMBERS",
     "REWARD_2",
+    "REWARD_3",
+    "MAX_LATENCY_S",
+    "MAX_CLIMATOLOGY_YEARS",
+    "MAX_HALF_WIDTH_DAYS",
     "RewardRule",
     "Task",
     "Resolution",
@@ -56,6 +60,14 @@ MAX_LEVELS = 19
 MIN_MEMBERS = 2
 MAX_MEMBERS = 100
 REWARD_2 = "rlvr_reward@2"
+REWARD_3 = "rlvr_reward@3"
+"""`rlvr_reward@2`, but quantiles that decrease are sorted and then scored,
+where @2 gives them the floor."""
+MAX_LATENCY_S = 366 * 86_400
+"""The longest publication delay an available persistence may name."""
+MAX_CLIMATOLOGY_YEARS = 100
+MAX_HALF_WIDTH_DAYS = 183
+"""The least half width at which two yearly climatology windows overlap."""
 
 
 class Op(str, Enum):
@@ -147,7 +159,7 @@ class Resolution:
 @dataclass(frozen=True)
 class RewardRule:
     """How a version 2 task turns a score into a reward: `recipe` is
-    `rlvr_reward@2`, `floor` the least reward a commit can earn (finite,
+    `rlvr_reward@2` or `rlvr_reward@3`, `floor` the least reward a commit can earn (finite,
     below 0), which a malformed or unrevealed commit earns."""
 
     recipe: str
@@ -238,11 +250,14 @@ class Form:
 @dataclass(frozen=True)
 class Reference:
     """The forecast a reward is measured against: a climatology of the same
-    days in past years, or persistence (the last reading before the lock)."""
+    days in past years, persistence (the last reading before the lock), or
+    available persistence (the last reading valid before `lock - latency_s`,
+    which a forecaster could hold at the lock)."""
 
     kind: str
     years: Optional[int] = None
     half_width_days: Optional[int] = None
+    latency_s: Optional[int] = None
 
     def __post_init__(self) -> None:
         if self.kind == "climatology":
@@ -251,8 +266,14 @@ class Reference:
         elif self.kind == "persistence":
             if self.years is not None or self.half_width_days is not None:
                 raise ValueError("persistence has no years or half width")
+        elif self.kind == "available_persistence":
+            if self.years is not None or self.half_width_days is not None:
+                raise ValueError("persistence has no years or half width")
+            object.__setattr__(self, "latency_s", u32(self.latency_s, "latency_s"))
         else:
             raise ValueError(f"unknown reference {self.kind!r}")
+        if self.kind != "available_persistence" and self.latency_s is not None:
+            raise ValueError(f"a {self.kind} reference has no latency")
 
     @classmethod
     def climatology(cls, years: int, half_width_days: int) -> "Reference":
@@ -262,6 +283,10 @@ class Reference:
     def persistence(cls) -> "Reference":
         return cls("persistence")
 
+    @classmethod
+    def available_persistence(cls, latency_s: int) -> "Reference":
+        return cls("available_persistence", latency_s=latency_s)
+
     def to_value(self) -> Any:
         if self.kind == "climatology":
             return {
@@ -270,6 +295,8 @@ class Reference:
                     "half_width_days": u32(self.half_width_days, "half_width_days"),
                 }
             }
+        if self.kind == "available_persistence":
+            return {"available_persistence": {"latency_s": u32(self.latency_s, "latency_s")}}
         return "persistence"
 
     @classmethod
@@ -283,6 +310,11 @@ class Reference:
         if name == "persistence":
             _serde.unit(name, p, "Reference")
             return cls.persistence()
+        if name == "available_persistence":
+            (latency,) = _serde.struct(
+                _serde.payload(name, p, "Reference"), ["latency_s"], "Reference::AvailablePersistence"
+            )
+            return cls.available_persistence(_json_u32(latency, "latency_s"))
         raise ValueError(f"unknown variant `{name}` of Reference")
 
 
@@ -321,6 +353,8 @@ class TaskError(RustError, ValueError):
     Empty: type
     Reward: type
     Members: type
+    ClimatologyWindow: type
+    Latency: type
 
 
 @variant(TaskError)
@@ -382,7 +416,7 @@ class _Empty(TaskError):
 class _Reward(TaskError):
     def __init__(self) -> None:
         super().__init__(
-            "a version 1 task names no reward rule and asks for no ensemble; a version 2 task names rlvr_reward@2 with a finite floor below 0"
+            "a version 1 task names no reward rule and asks for no ensemble; a version 2 task names rlvr_reward@2 or @3 with a finite floor below 0"
         )
 
 
@@ -390,6 +424,21 @@ class _Reward(TaskError):
 class _Members(TaskError):
     def __init__(self) -> None:
         super().__init__(f"an ensemble must have {MIN_MEMBERS} to {MAX_MEMBERS} members")
+
+
+@variant(TaskError)
+class _ClimatologyWindow(TaskError):
+    def __init__(self) -> None:
+        super().__init__(
+            f"a climatology of more than {MAX_CLIMATOLOGY_YEARS} years, or a half width of "
+            f"{MAX_HALF_WIDTH_DAYS} days or more, whose yearly windows overlap"
+        )
+
+
+@variant(TaskError)
+class _Latency(TaskError):
+    def __init__(self) -> None:
+        super().__init__(f"an available persistence with a latency over {MAX_LATENCY_S} seconds")
 
 
 def _fold_zero(f: float) -> float:
@@ -493,11 +542,18 @@ class Task:
             if self.v != VERSION or self.form.kind == "ensemble":
                 raise TaskError.Reward()
         elif not (
-            self.v == VERSION_2 and r.recipe == REWARD_2 and math.isfinite(r.floor) and r.floor < 0.0
+            self.v == VERSION_2 and r.recipe in (REWARD_2, REWARD_3) and math.isfinite(r.floor) and r.floor < 0.0
         ):
             raise TaskError.Reward()
         if self.reference.kind == "climatology" and self.reference.years == 0:
             raise TaskError.Years()
+        if self.reference.kind == "climatology" and (
+            self.reference.years > MAX_CLIMATOLOGY_YEARS  # type: ignore[operator]
+            or self.reference.half_width_days >= MAX_HALF_WIDTH_DAYS  # type: ignore[operator]
+        ):
+            raise TaskError.ClimatologyWindow()
+        if self.reference.kind == "available_persistence" and self.reference.latency_s > MAX_LATENCY_S:  # type: ignore[operator]
+            raise TaskError.Latency()
 
     def to_value(self) -> Any:
         """The task as serde writes it (a dict in field order)."""
@@ -649,8 +705,8 @@ def _json_f64(v: Any, what: str) -> float:
 
 
 def _json_f64_list(v: Any, what: str) -> Tuple[float, ...]:
-    if not isinstance(v, list):
-        raise ValueError(f"invalid type for {what}, expected a sequence")
+    if not isinstance(v, (list, tuple)):
+        raise ValueError(f"invalid type for {what}, expected a list or a tuple of numbers, got {type(v).__name__}")
     return tuple(_json_f64(x, what) for x in v)
 
 

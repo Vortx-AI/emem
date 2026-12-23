@@ -199,10 +199,11 @@ def _task_from_deck(deck: Optional[Mapping[str, Any]], cid: str, window_start: O
     if not deck or not isinstance(deck.get("deck"), Mapping) or window_start is None:
         return None
     try:
-        from .deck import Deck
+        from .deck import read_deck
 
-        d = Deck.from_value(deck["deck"])
-        target_day = (window_start + d.half_window_s) // 86_400
+        d = read_deck(deck["deck"])
+        # A window deck's window opens at the start of its issue day.
+        target_day = (window_start + getattr(d, "half_window_s", 0)) // 86_400
         for day in (target_day, target_day - 1, target_day + 1):
             for t in d.tasks_for_day(day):
                 if t.cid() == cid:
@@ -637,8 +638,9 @@ def _ed25519(pubkey: bytes, sig: bytes, msg: bytes) -> Optional[bool]:
 
 def _fact_reading(cid: str, raw: bytes, cell: Optional[str], band: Optional[str]) -> Tuple[int, Optional[float]]:
     """The valid time and value of a fact's canonical CBOR, after checking
-    the bytes hash to `cid` and the fact is the task's band at its cell."""
-    from . import _cbor
+    the bytes hash to `cid` and the fact is the task's band at its cell. A
+    satellite fact is valid when the pass was acquired, not at its slot."""
+    from . import _cbor, _sat
     from ._common import blake3
 
     if _b32(blake3(raw)) != cid:
@@ -655,10 +657,16 @@ def _fact_reading(cid: str, raw: bytes, cell: Optional[str], band: Optional[str]
         return tslot * HOUR_S, None
     if f.get("kind") != "primary":
         raise ValueError(f"{cid} is a {f.get('kind')!r} fact, not a reading")
+    valid = tslot * HOUR_S
+    if band in _sat.BANDS:
+        at = _sat.captured(f)
+        if at is None:
+            raise ValueError(f"{cid} states no acquisition time")
+        valid = at
     v = f.get("value")
     if isinstance(v, bool) or not isinstance(v, (int, float)):
-        return tslot * HOUR_S, None
-    return tslot * HOUR_S, float(v)
+        return valid, None
+    return valid, float(v)
 
 
 def _cid_of(token: Optional[str]) -> Optional[str]:
