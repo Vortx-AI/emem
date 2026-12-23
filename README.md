@@ -8,7 +8,7 @@
 
 <p>It keeps what was observed, written and agreed as records that cannot change in place, each signed by whoever made it, ordered in an append-only log, and keyed by place and time. Models compute on GPUs and CPUs; their answers are checked, cited and graded against the memory. This repository is the open protocol and the node: what you can run, verify and build on.</p>
 
-[![Add to Claude](https://img.shields.io/badge/Claude-Add%20emem-D97757?logo=claude&logoColor=white)](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5)
+[![Add to Claude](https://img.shields.io/badge/Claude-Add%20emem-D97757?logo=claude&logoColor=white)](https://claude.com/marketplace/plugins/emem)
 [![Add to ChatGPT](https://img.shields.io/badge/ChatGPT-Add%20emem-10A37F)](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32)
 [![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20emem-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=emem&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Femem.dev%2Fmcp%22%7D)
 [![Get emem for Microsoft 365 Copilot](https://img.shields.io/badge/Microsoft%20365%20Copilot-Get%20emem-0F6CBD)](https://marketplace.microsoft.com/en-us/product/wa200012803)
@@ -160,12 +160,12 @@ Made by Jaya, Avijeet and Claude.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:7436zmvtxvrqmswb6uaie2teoe`, root `yxxp7mvc5sdna4eqjxockdry7nktmuihupvmrmdtgggnfccenwua`, published under the key `k572x7go`. A single section is `emem:tree:7436zmvtxvrqmswb6uaie2teoe#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:7yk5sdy7wjpnzs3gi34p6szgvu`, root `3x5foskxmdsj7xlr5pil77jct7ieijnr7sxmgu5df2ckq57buf2q`, published under the key `k572x7go`. A single section is `emem:tree:7yk5sdy7wjpnzs3gi34p6szgvu#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-e.md" > index.md
-curl -s "https://emem.dev/v1/tree/7436zmvtxvrqmswb6uaie2teoe?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-f.md" > index.md
+curl -s "https://emem.dev/v1/tree/7yk5sdy7wjpnzs3gi34p6szgvu?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8-e.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-e.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8-f.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-f.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
