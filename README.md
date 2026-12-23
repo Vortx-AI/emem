@@ -17,7 +17,6 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vortx-ai-emem-015a1df2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vortx-ai-emem-015a1df2)
 
-
 </div>
 
 ## Where it sits
@@ -130,12 +129,12 @@ Made by Jaya, Avijeet and Claude.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:icz7v7fkbkbhxxfmx76r6p6xse`, root `5tr4fhl7s6furrdpduww3eocyf5ohqdpll45mpupukridz7bvz4q`, published under the key `k572x7go`. A single section is `emem:tree:icz7v7fkbkbhxxfmx76r6p6xse#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:f2g3c7bcwnxlxkt73qqpjnln6q`, root `e5sfku7ztlseq26v7dwvxfhjwpt77itnwlfmlwe767retkmjn6ra`, published under the key `k572x7go`. A single section is `emem:tree:f2g3c7bcwnxlxkt73qqpjnln6q#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8.md" > index.md
-curl -s "https://emem.dev/v1/tree/icz7v7fkbkbhxxfmx76r6p6xse?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-b.md" > index.md
+curl -s "https://emem.dev/v1/tree/f2g3c7bcwnxlxkt73qqpjnln6q?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8-b.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-b.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
