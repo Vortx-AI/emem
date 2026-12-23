@@ -1,7 +1,7 @@
 """Re-derive a node-signed reward record from the bytes it cites.
 
 A port of `recheck` in `crates/emem-api-rest/src/rlvr.rs`, for
-`rlvr_reward@1` and `rlvr_reward@2` records. It takes what
+`rlvr_reward@1`, `rlvr_reward@2` and `rlvr_reward@3` records. It takes what
 `GET /v1/rlvr/result/<task>/<pk8>` serves (the record's body under
 `reward.body`, and the proof bundle's task, note, log entry and reveal)
 and the canonical CBOR of every fact the record cites, which
@@ -9,6 +9,10 @@ and the canonical CBOR of every fact the record cites, which
 to the id the record cites, the cited reference readings must be exactly the
 rule's, and the forecast, outcome, reference forecast, score and reward must
 come out as the record says, within 1e-9 relative.
+
+For a satellite deck the cited passes must lie, in order, in the ranges the
+rule reads. The rule cannot say how many passes there were, so a pass the
+record leaves out does not show here; `Recheck.detail` counts those cited.
 
 It does not check the node's signature over the record (the result route
 says whether it holds) or the anchor that fixed the commit in time
@@ -20,7 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional
 
-from . import _cbor
+from . import _cbor, _sat
 from ._common import b32, blake3
 from .baseline import reference as make_reference
 from .baseline import shift_years
@@ -30,7 +34,7 @@ from .task import Reading, Task
 
 __all__ = ["RECIPES", "Recheck", "reference_slots", "recheck", "recheck_result"]
 
-RECIPES = ("rlvr_reward@1", "rlvr_reward@2")
+RECIPES = ("rlvr_reward@1", "rlvr_reward@2", "rlvr_reward@3")
 TASK_PREFIX = "emem:task:"
 LOG_PREFIX = "emem:log:"
 REL = 1e-9
@@ -51,6 +55,8 @@ def reference_slots(task: Task) -> List[int]:
         c = task.centre()
         h = r.half_width_days
         return [shift_years(c, -k) + d * 86_400 for k in range(1, r.years + 1) for d in range(-h, h + 1)]
+    if r.kind == "available_persistence":
+        return [((task.lock - r.latency_s - 1) // 3_600) * 3_600]
     return [((task.lock - 1) // 3_600) * 3_600]
 
 
@@ -58,6 +64,8 @@ def _reference_kind(task: Task) -> Dict[str, Any]:
     r = task.reference
     if r.kind == "climatology":
         return {"kind": "climatology", "years": r.years, "half_width_days": r.half_width_days}
+    if r.kind == "available_persistence":
+        return {"kind": "available_persistence", "latency_s": r.latency_s}
     return {"kind": "persistence"}
 
 
@@ -93,6 +101,9 @@ def _reading(task: Task, token: str, raw: Optional[bytes]) -> Any:
     f = _cbor.decode(raw)
     if not isinstance(f, dict) or f.get("cell") != task.cell or f.get("band") != task.band:
         raise ValueError(f"{token}: not a reading of the task's band at its cell")
+    spec = _sat.spec_for(task.band, task.reader)
+    if spec is not None:
+        return _pass(spec, token, f)
     slot = f.get("tslot")
     if not isinstance(slot, int):
         raise ValueError(f"{token}: no tslot")
@@ -108,6 +119,25 @@ def _reading(task: Task, token: str, raw: Optional[bytes]) -> Any:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise ValueError(f"{token}: a value that is not a number")
     return slot * 3_600, float(v)
+
+
+def _pass(spec: "_sat.Spec", token: str, f: Mapping[str, Any]) -> Any:
+    """(acquired, value) of a cited satellite pass the deck's filter keeps."""
+    fn_key = (f.get("derivation") or {}).get("fn_key")
+    if f.get("kind") != "primary":
+        raise ValueError(f"{token} is not a pass of {spec.band}")
+    if fn_key != spec.reader and fn_key not in spec.also:
+        raise ValueError(f"{token}: read with {fn_key}, not the task's pinned reader {spec.reader}")
+    v = f.get("value")
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ValueError(f"{token}: a value that is not a number")
+    at = _sat.captured(f)
+    if at is None:
+        raise ValueError(f"{token}: the fact states no acquisition time")
+    why = _sat.why_unusable(spec, f)
+    if why is not None:
+        raise ValueError(f"{token} is not a usable pass: {why}")
+    return at, float(v)
 
 
 def recheck(
@@ -175,7 +205,16 @@ def _recheck(claim, task_cbor, entry_cbor, note, commit_bytes, salt, facts) -> s
         if value is not None:
             readings.append(Reading(slot, value))
     want_slots = reference_slots(task)
-    if slots != want_slots:
+    spec = _sat.spec_for(task.band, task.reader)
+    if spec is not None:
+        inside = _sat.ranges(spec, want_slots)
+        if not all(a < b for a, b in zip(slots, slots[1:])) or not all(
+            t < task.lock and any(a <= t <= b for a, b in inside) for t in slots
+        ):
+            raise ValueError(
+                f"the record cites {len(slots)} reference passes; not every one lies, in order, in a range the rule reads before the lock"
+            )
+    elif slots != want_slots:
         raise ValueError(
             f"the record cites {len(slots)} reference readings; the rule reads {len(want_slots)}, at other hours"
         )

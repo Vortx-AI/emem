@@ -54,6 +54,22 @@ def _levels(item: Mapping[str, Any]) -> Optional[List[float]]:
     return list(q["levels"]) if isinstance(q, Mapping) and "levels" in q else None
 
 
+_PICKED = {
+    "first": "the first usable reading",
+    "mean": "the mean of the readings",
+    "max": "the largest reading",
+    "min": "the smallest reading",
+}
+
+
+def _picked(item: Mapping[str, Any], target: Optional[str]) -> str:
+    """How the task's own resolution picks its outcome, in words."""
+    how = (item.get("task") or {}).get("resolution")
+    if isinstance(how, str) and how in _PICKED:
+        return _PICKED[how]
+    return f"the reading nearest {target}"
+
+
 def prompt(item: Mapping[str, Any]) -> str:
     """The question for one item, from the task's own fields only."""
     m = item.get("metadata") or {}
@@ -65,7 +81,7 @@ def prompt(item: Mapping[str, Any]) -> str:
     unit = f" in {meas['unit']}" if meas.get("unit") else ""
     klass = f" The outcome is a {meas['class']} value." if meas.get("class") else ""
     window = m.get("window") or [None, None]
-    target = m.get("target") or window[0]
+    how = _picked(item, m.get("target"))
     levels = _levels(item)
     if levels is not None:
         ask = (
@@ -79,8 +95,8 @@ def prompt(item: Mapping[str, Any]) -> str:
             f"{p.get('threshold')}{unit}."
         )
     return (
-        f"Forecast {m.get('band')} (read with {m.get('reader')}) at {where}, the reading nearest "
-        f"{target} within the window {window[0]} to {window[1]} (UTC). {ask} The forecast must be "
+        f"Forecast {m.get('band')} (read with {m.get('reader')}) at {where}, {how} "
+        f"within the window {window[0]} to {window[1]} (UTC). {ask} The forecast must be "
         f"committed before {m.get('lock')}.{klass}"
     )
 
@@ -143,7 +159,9 @@ def parse_answer(text: str, item: Mapping[str, Any]) -> Optional[Dict[str, Any]]
     the task has levels (one for a probability). None when the text does
     not fit. Nothing is sorted, clipped or guessed: a forecast that parses
     but does not fit the task (decreasing quantiles, p above 1) is returned
-    as it is, and scores -1 when committed. Text that is not JSON and holds
+    as it is. It then earns what the task's recipe says: -1 under
+    `rlvr_reward@1`, the task's floor under `rlvr_reward@2`. `rlvr_reward@3`
+    sorts decreasing quantiles and scores them. Text that is not JSON and holds
     a run of more than 64 digits does not fit. No text raises."""
     levels = _levels(item)
     s = (text or "").strip()
@@ -260,7 +278,11 @@ def summarize(results: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
     """Counts by status, the mean reward over the tasks with a reward, and
     the skill 1 - sum(S) / sum(S_ref) over scored and abstained tasks (an
     abstention counts as the reference). This is a harness summary over the
-    items given, not the board, which weighs every task the deck issued."""
+    items given, not the board, which weighs every task the deck issued.
+
+    A malformed or unrevealed forecast has no score, so the skill leaves it
+    out, and `skill_leaves_out` counts it. The mean reward holds its floor,
+    so compare two models on the mean reward."""
     by: Dict[str, int] = {}
     for r in results:
         by[str(r.get("status"))] = by.get(str(r.get("status")), 0) + 1
@@ -279,5 +301,6 @@ def summarize(results: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
         "with_reward": len(rewards),
         "mean_reward": (sum(rewards) / len(rewards)) if rewards else None,
         "skill": (1.0 - s / s_ref) if s_ref > 0 else None,
+        "skill_leaves_out": sum(by.get(k, 0) for k in ("malformed", "unrevealed")),
         "is": "a summary over these items, not the board: the board weighs every task the deck issued to a key's window",
     }

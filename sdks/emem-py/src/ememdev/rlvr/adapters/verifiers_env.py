@@ -55,8 +55,8 @@ def rows(pack: Any, split: Optional[str] = "train") -> List[Dict[str, Any]]:
 def reward_fn(pack: Any) -> Callable[[str, Mapping[str, Any]], Awaitable[float]]:
     """An async reward: `await reward(reply_text, info)` is the pack's
     `rlvr_replay_reward@1` for the task `info["task"]` names. A reply that
-    does not parse scores -1; a void task scores 0.0 (it has no reward, and
-    a trainer needs a number)."""
+    does not parse scores -1 (a version 2 task: its floor); a void task scores
+    0.0 (it has no reward, and a trainer needs a number)."""
     p = _pack(pack)
 
     async def reward(reply: str, info: Mapping[str, Any]) -> float:

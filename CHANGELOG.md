@@ -7,6 +7,18 @@ to verify.
 
 ## [Unreleased]
 
+### ememdev 2.5.1, the Python SDK alone
+
+- Every deck that `GET /v1/rlvr/decks` serves can now be read and checked. 2.5.0 refused the tasks of `era5-t2m-72h-v2`, which name `rlvr_reward@3`, and could not read the four satellite decks. `ememdev.rlvr.deck.read_deck` reads both kinds of deck.
+- `rlvr_reward@3` is `rlvr_reward@2`, but quantiles that decrease are sorted and then scored. `rlvr_reward@1` and `rlvr_reward@2` are unchanged.
+- The `available_persistence` reference is the last reading that a forecaster could hold at the lock, after the delay of the source.
+- A satellite reading is valid when the pass was acquired, not at the start of its slot.
+- `Pack.reward` takes a tuple of numbers as it takes a list. It refused a tuple with a message that did not name the cause.
+- `evals.summarize` returns `skill_leaves_out`, the number of malformed and unrevealed forecasts that the skill does not count.
+- The question that `evals.prompt` and a pack write for a satellite task says how the reading is picked, for example "the first usable reading".
+- A pack's question names the unit for every deck. For `ghcn.tmax` it said "in the band's unit" and now says "in degrees Celsius". No reward changes.
+- The version gates (`scripts/version_surfaces.py`, `scripts/sync_counts.py`) let the Python SDK have a later patch version than the workspace.
+
 ### Terms and privacy, 22 December 2026
 
 - Terms: section 4b covers accounts and paid plans, section 1 says which endpoints need an account, and section 3 says the hosted service has no uptime guarantee and points to a Node contract.

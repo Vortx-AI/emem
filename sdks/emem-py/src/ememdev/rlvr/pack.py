@@ -64,6 +64,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from ._http import Http, RlvrHTTPError
 from ._parquet import read_table
 from .baseline import reference as make_reference
+from .evals import _PICKED
 from .export import Check, _b32, _b32d, _ed25519, _fact_reading, _preimage_v1
 from .score import Forecast, Scored, reward as score_reward, score as score_of
 from .task import Reading, Task
@@ -101,7 +102,15 @@ MAX_TEXT = 4 << 20
 # What reading a file a stranger wrote can raise.
 BAD = (ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError, RecursionError)
 # The unit a prompt names, for the bands a deck asks about today.
-UNITS = {"era5.t2m": "degrees Celsius"}
+UNITS = {
+    "era5.t2m": "degrees Celsius",
+    "era5.t2m_grid": "degrees Celsius",
+    "ghcn.tmax": "degrees Celsius",
+    "sentinel1_raw": "dB (Sentinel-1 VV backscatter)",
+    "indices.ndsi": "NDSI, from -1 to 1",
+    "indices.nbr": "NBR, from -1 to 1",
+    "modis.ndvi_mean": "NDVI, from -1 to 1",
+}
 HOUR_S = 3_600
 
 
@@ -409,12 +418,17 @@ class Pack:
         else:
             p = o["form"].get("probability") or {}
             ask = f"Give the probability, from 0 to 1, that the value is {p.get('op')} {p.get('threshold')}."
+        if o["target"] is not None:
+            which, same = f"the reading nearest {o['target_iso']} UTC", " at the same hour"
+        else:
+            a, b = (_iso(x) for x in o["window"])
+            which, same = f"{_PICKED[self.task(cid).resolution.kind]} between {a} and {b} UTC", ""
         klass = ", an ERA5 reanalysis value, not a station reading" if o["band"].startswith("era5.") else ""
         return (
             f"Forecast {o['band']} (read with {o['reader']}{klass}) at {o['place'] or o['cell']} "
-            f"(cell {o['cell']}), the reading nearest {o['target_iso']} UTC. It is now {o['lock_iso']}; "
+            f"(cell {o['cell']}), {which}. It is now {o['lock_iso']}; "
             f"readings published by now end at {_iso(o['bound']['newest_admissible'])}. "
-            f"The last {len(lines)} readings at the same hour:\n" + "\n".join(lines) + f"\n{ask}"
+            f"The last {len(lines)} readings{same}:\n" + "\n".join(lines) + f"\n{ask}"
         )
 
     def item(self, cid: str) -> Dict[str, Any]:

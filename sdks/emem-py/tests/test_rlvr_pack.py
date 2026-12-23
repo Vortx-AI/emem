@@ -364,6 +364,24 @@ class PackRewardTest(unittest.TestCase):
             self.assertEqual(self.pack.reference(a["task"]).to_value(), body["reference"]["forecast"])
             self.assertEqual(body["v"], "emem.rlvr.replay_reward.v1")
 
+    def test_a_tuple_of_quantiles_scores_as_a_list_does(self) -> None:
+        scored = 0
+        for cid in self.pack.task_ids():
+            ref = self.pack.reference(cid)
+            if ref is None or ref.kind != "quantiles":
+                continue
+            self.assertIsInstance(ref.value, tuple)
+            as_tuple = self.pack.reward(cid, {"quantiles": ref.value})
+            self.assertEqual(as_tuple, self.pack.reward(cid, {"quantiles": list(ref.value)}))
+            scored += 1
+        self.assertGreater(scored, 0)
+
+    def test_what_is_not_a_list_or_a_tuple_is_named(self) -> None:
+        cid = self.pack.task_ids()[0]
+        for bad, kind in (({1.0, 2.0, 3.0}, "set"), ("1, 2, 3", "str"), (1.0, "float"), (None, "NoneType")):
+            with self.assertRaisesRegex(ValueError, f"quantiles, expected a list or a tuple of numbers, got {kind}"):
+                self.pack.reward(cid, {"quantiles": bad})
+
     def test_abstain_malformed_and_unparsed(self) -> None:
         cid = self.pack.task_ids()[0]
         self.assertEqual(self.pack.reward(cid, "abstain").reward, 0.0)

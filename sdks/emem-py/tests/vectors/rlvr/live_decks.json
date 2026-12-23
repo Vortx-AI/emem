@@ -1,0 +1,518 @@
+{
+ "note": "The deck objects GET /v1/rlvr/decks served on 23 December 2026, and one task of two decks as GET /v1/rlvr/tasks served it.",
+ "decks": [
+  {
+   "name": "era5-t2m-72h",
+   "cid": "75yisyr23jwquhalynntkmq7ofi5zpbrcnbql4ht72ougks2nvxq",
+   "deck": {
+    "band": "era5.t2m",
+    "cells": [
+     "defi.zb443.kUla.zceaa",
+     "defi.zb472.zea72.zc3b2",
+     "defi.zb3e5.zd4f4.kIsa",
+     "defi.zb40f.zede5.dEku",
+     "defi.zb391.mAfO.zcb6f",
+     "defi.zb371.jAbu.dUze",
+     "defi.zb3fe.zdca6.huyu",
+     "defi.zb494.sUxa.lAdi",
+     "defi.zb3c8.zb163.wukO",
+     "defi.zb50b.pIvO.geqO",
+     "defi.zb532.hAcu.xUtA",
+     "defi.zb59b.dume.zoxI",
+     "defi.zb41a.tUhE.zc0f7",
+     "defi.zb499.xIhU.lewu",
+     "defi.zb321.wUsi.famE",
+     "defi.zb55e.rAvI.tOyU",
+     "defi.zb4a4.zfa5f.kUci",
+     "defi.zb5bf.tigI.zf012",
+     "defi.zb5a0.riyu.zaf38",
+     "defi.zb279.zdb39.zf670",
+     "defi.zb55f.ximI.sOnU",
+     "defi.zb508.zfd2f.fImu",
+     "defi.zb51e.gIfu.hUyi",
+     "defi.zb551.bizi.hani",
+     "defi.zb5de.juso.nAdO",
+     "defi.zb634.nAjO.gula",
+     "defi.zb5a0.rodA.sAro",
+     "defi.zb659.vUge.binu",
+     "defi.zb696.ze721.tucu",
+     "defi.zb701.zec28.bIqE",
+     "defi.zb55d.hoxa.tibo",
+     "defi.zb572.tulU.zae65"
+    ],
+    "family": "era5.t2m.nearest_hour.72h",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "half_window_s": 1800,
+    "lead_hours": 72,
+    "per_day": 8,
+    "reader": "open_meteo_era5_archive@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 7,
+      "years": 10
+     }
+    },
+    "scale": 1.18,
+    "seed": 70001,
+    "target_hour": 12,
+    "v": 1
+   }
+  },
+  {
+   "name": "era5-t2m-72h-v2",
+   "cid": "zbd6wvzsfuhaww7uafqihtmz4e46tdmka3yquc3cqpal64m7eyma",
+   "deck": {
+    "band": "era5.t2m_grid",
+    "cells": [
+     "defi.zb443.kUla.zceaa",
+     "defi.zb472.zea72.zc3b2",
+     "defi.zb3e5.zd4f4.kIsa",
+     "defi.zb40f.zede5.dEku",
+     "defi.zb391.mAfO.zcb6f",
+     "defi.zb371.jAbu.dUze",
+     "defi.zb3fe.zdca6.huyu",
+     "defi.zb494.sUxa.lAdi",
+     "defi.zb3c8.zb163.wukO",
+     "defi.zb50b.pIvO.geqO",
+     "defi.zb532.hAcu.xUtA",
+     "defi.zb59b.dume.zoxI",
+     "defi.zb41a.tUhE.zc0f7",
+     "defi.zb499.xIhU.lewu",
+     "defi.zb321.wUsi.famE",
+     "defi.zb55e.rAvI.tOyU",
+     "defi.zb4a4.zfa5f.kUci",
+     "defi.zb5bf.tigI.zf012",
+     "defi.zb5a0.riyu.zaf38",
+     "defi.zb279.zdb39.zf670",
+     "defi.zb55f.ximI.sOnU",
+     "defi.zb508.zfd2f.fImu",
+     "defi.zb51e.gIfu.hUyi",
+     "defi.zb551.bizi.hani",
+     "defi.zb5de.juso.nAdO",
+     "defi.zb634.nAjO.gula",
+     "defi.zb5a0.rodA.sAro",
+     "defi.zb659.vUge.binu",
+     "defi.zb696.ze721.tucu",
+     "defi.zb701.zec28.bIqE",
+     "defi.zb55d.hoxa.tibo",
+     "defi.zb572.tulU.zae65"
+    ],
+    "family": "era5.t2m_grid.nearest_hour.72h",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.05,
+       0.1,
+       0.25,
+       0.5,
+       0.75,
+       0.9,
+       0.95
+      ]
+     }
+    },
+    "half_window_s": 1800,
+    "lead_hours": 72,
+    "per_day": 8,
+    "reader": "cds_era5_timeseries@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 7,
+      "years": 10
+     }
+    },
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@3"
+    },
+    "scale": 1.26,
+    "seed": 72001,
+    "target_hour": 12,
+    "v": 2
+   }
+  },
+  {
+   "name": "ghcn-tmax-72h",
+   "cid": "vfjqup5qupot7bkdphnlcogpjrr7wfwly5auwndrdpg5w4coyb2a",
+   "deck": {
+    "band": "ghcn.tmax",
+    "cells": [
+     "defi.zb59f.zdb8b.zoma",
+     "defi.zb5c1.jiyE.dajO",
+     "defi.zb5a2.nimu.zb7e7",
+     "defi.zb27a.netU.zf7c8",
+     "defi.zb5de.ficA.niso",
+     "defi.zb634.nAjO.gAje",
+     "defi.zb65a.hIko.bAja",
+     "defi.zb698.luhI.wAsu"
+    ],
+    "family": "ghcn.tmax.station_day.72h",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.05,
+       0.1,
+       0.25,
+       0.5,
+       0.75,
+       0.9,
+       0.95
+      ]
+     }
+    },
+    "half_window_s": 43200,
+    "lead_hours": 72,
+    "per_day": 8,
+    "reader": "ghcn_daily@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 7,
+      "years": 10
+     }
+    },
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 1.97,
+    "seed": 72003,
+    "target_hour": 12,
+    "v": 2
+   }
+  },
+  {
+   "name": "s1-vv-floodplain-7d",
+   "cid": "3psculgkmaf5gtg2mi64n2iouoarnae5jnyhua5hkzh5p2ik7z7a",
+   "deck": {
+    "band": "sentinel1_raw",
+    "cells": [
+     "defi.zb52a.zOcE.nAlE",
+     "defi.zb526.zaf2f.rupo",
+     "defi.zb51a.hirE.lOve",
+     "defi.zb478.xOqi.zb3c4",
+     "defi.zb490.tAkE.vUgu",
+     "defi.zb4aa.zIzU.kUci",
+     "defi.zb455.nude.rIjA",
+     "defi.zb328.zf5d5.zf012",
+     "defi.zb560.zb60f.zb72e",
+     "defi.zb634.nAgu.zb852",
+     "defi.zb602.lAvU.vIwo",
+     "defi.zb5ff.rupI.zfdb9",
+     "defi.zb2aa.zOdE.niro"
+    ],
+    "family": "s1-vv-floodplain-7d",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "lead_days": 3,
+    "per_day": 8,
+    "reader": "sentinel1_rtc_vv_db@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 45,
+      "years": 3
+     }
+    },
+    "resolution": "first",
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 1.4,
+    "second_reference": {
+     "available_persistence": {
+      "latency_s": 1209600
+     }
+    },
+    "seed": 880101,
+    "v": 1,
+    "void": {
+     "min_readings": 1,
+     "surface_filter": null
+    },
+    "window_days": 7
+   }
+  },
+  {
+   "name": "s2-ndsi-snow-7d",
+   "cid": "t2ru5gzzhjtggwf3h2xc4j6nztp2njilegtt5yla7ulodeihu5ba",
+   "deck": {
+    "band": "indices.ndsi",
+    "cells": [
+     "defi.zb60b.xOvU.pIxO",
+     "defi.zb619.zd3e2.bIve",
+     "defi.zb6f4.yuba.wUgi",
+     "defi.zb5bd.ze50d.boce",
+     "defi.zb646.mIxA.setO",
+     "defi.zb5ee.zb48c.mEpi",
+     "defi.zb614.xAcI.nEhe",
+     "defi.zb5e8.fofU.sacI",
+     "defi.zb583.qUdI.jUre",
+     "defi.zb641.rexA.mIyo",
+     "defi.zb5c5.zf927.nAdO",
+     "defi.zb260.zb63a.poto",
+     "defi.zb62e.popo.xOku",
+     "defi.zb2b9.bavA.dImI"
+    ],
+    "family": "s2-ndsi-snow-7d",
+    "form": {
+     "probability": {
+      "op": "ge",
+      "threshold": 0.4
+     }
+    },
+    "lead_days": 3,
+    "per_day": 8,
+    "reader": "sentinel2_l2a_indices_ndsi@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 21,
+      "years": 5
+     }
+    },
+    "resolution": "first",
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 0.062,
+    "second_reference": {
+     "available_persistence": {
+      "latency_s": 259200
+     }
+    },
+    "seed": 880102,
+    "v": 1,
+    "void": {
+     "min_readings": 1,
+     "surface_filter": "s2_scl_clear"
+    },
+    "window_days": 7
+   }
+  },
+  {
+   "name": "modis-ndvi-cropland-16d",
+   "cid": "elsx4dfs7a3azqgwkkk4rgba3fyp6qmpcimbeoao3qvlh3wxrija",
+   "deck": {
+    "band": "modis.ndvi_mean",
+    "cells": [
+     "defi.zb55f.wOvU.tefO",
+     "defi.zb4d1.nUre.yivE",
+     "defi.zb5de.juso.piko",
+     "defi.zb5b9.ze98e.zinA",
+     "defi.zb371.jAbu.fanO",
+     "defi.zb27e.mepe.katu",
+     "defi.zb627.kUcO.logE",
+     "defi.zb634.nAjO.gula",
+     "defi.zb55e.rAvI.tUnE",
+     "defi.zb488.vEpI.tUnE",
+     "defi.zb3fc.xobO.qOsU",
+     "defi.zb2c8.kIxE.zba98",
+     "defi.zb25e.rEge.lIkU",
+     "defi.zb5b0.paxu.pEnE",
+     "defi.zb4a4.zfa71.zd950",
+     "defi.zb5af.jIwA.zc71c"
+    ],
+    "family": "modis-ndvi-cropland-16d",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "lead_days": 10,
+    "per_day": 8,
+    "reader": "modis_pc_mod13q1_ndvi@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 16,
+      "years": 10
+     }
+    },
+    "resolution": "first",
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 0.036,
+    "second_reference": {
+     "available_persistence": {
+      "latency_s": 2592000
+     }
+    },
+    "seed": 880103,
+    "v": 1,
+    "void": {
+     "min_readings": 1,
+     "surface_filter": null
+    },
+    "window_days": 16
+   }
+  },
+  {
+   "name": "s2-nbr-burn-10d",
+   "cid": "t7mgygh4gxo6hmka7inkrh4ib2sarlpnvonlw4ohpsdgyeh2rtya",
+   "deck": {
+    "band": "indices.nbr",
+    "cells": [
+     "defi.zb38b.zf257.qOzO",
+     "defi.zb340.zda55.gOpu",
+     "defi.zb30b.pItA.kEja",
+     "defi.zb366.quye.wokO",
+     "defi.zb344.lomE.quwu",
+     "defi.zb371.zc724.ze38e",
+     "defi.zb486.lajo.zbbbb",
+     "defi.zb44f.zebe.wokO",
+     "defi.zb37d.gOre.fuse",
+     "defi.zb587.qofE.zea62",
+     "defi.zb5c7.fuqi.xAxa",
+     "defi.zb5ba.xAvi.gUyA",
+     "defi.zb6c7.fusE.zc16b",
+     "defi.zb682.zd80c.dItA",
+     "defi.zb322.geru.logE",
+     "defi.zb4ee.zeef0.zfa4f"
+    ],
+    "family": "s2-nbr-burn-10d",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "lead_days": 5,
+    "per_day": 8,
+    "reader": "sentinel2_l2a_indices_nbr@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 21,
+      "years": 5
+     }
+    },
+    "resolution": "first",
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 0.06,
+    "second_reference": {
+     "available_persistence": {
+      "latency_s": 259200
+     }
+    },
+    "seed": 880104,
+    "v": 1,
+    "void": {
+     "min_readings": 1,
+     "surface_filter": "s2_scl_clear"
+    },
+    "window_days": 10
+   }
+  }
+ ],
+ "tasks": [
+  {
+   "deck": "era5-t2m-72h-v2",
+   "day": "2026-12-28",
+   "cid": "7nfpou7r5i53boyqanjnlw6wx4h77myopn6ig74xnnku5r3annda",
+   "task": {
+    "band": "era5.t2m_grid",
+    "cell": "defi.zb551.bizi.hani",
+    "deck": "zbd6wvzsfuhaww7uafqihtmz4e46tdmka3yquc3cqpal64m7eyma",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.05,
+       0.1,
+       0.25,
+       0.5,
+       0.75,
+       0.9,
+       0.95
+      ]
+     }
+    },
+    "lock": 1798198200,
+    "reader": "cds_era5_timeseries@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 7,
+      "years": 10
+     }
+    },
+    "resolution": {
+     "nearest": {
+      "target": 1798459200
+     }
+    },
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@3"
+    },
+    "scale": 1.26,
+    "v": 2,
+    "window": [
+     1798457400,
+     1798461000
+    ]
+   }
+  },
+  {
+   "deck": "s1-vv-floodplain-7d",
+   "day": "2026-12-27",
+   "cid": "mdr4oridzzi2ydbfs3l3fuseizkjjkvjp4uqw7nfvjkrtsk24mxq",
+   "task": {
+    "band": "sentinel1_raw",
+    "cell": "defi.zb455.nude.rIjA",
+    "deck": "3psculgkmaf5gtg2mi64n2iouoarnae5jnyhua5hkzh5p2ik7z7a",
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "lock": 1798070400,
+    "reader": "sentinel1_rtc_vv_db@1",
+    "reference": {
+     "climatology": {
+      "half_width_days": 45,
+      "years": 3
+     }
+    },
+    "resolution": "first",
+    "reward": {
+     "floor": -10.0,
+     "recipe": "rlvr_reward@2"
+    },
+    "scale": 1.4,
+    "v": 2,
+    "window": [
+     1798329600,
+     1798934399
+    ]
+   }
+  }
+ ]
+}

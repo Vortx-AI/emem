@@ -12,9 +12,12 @@ and a version 2 task by `rlvr_reward@2`, with the floor L its rule names,
 
     reward = max(L, (S_ref - S) / scale)
 
+or by `rlvr_reward@3`, which is @2 except that quantiles that decrease are
+sorted and then scored, where @2 gives them the floor,
+
 with S_ref the reference forecast's score on the same outcome. Abstaining
 earns 0 (the reference's reward); a malformed forecast earns -1 under @1
-and L under @2.
+and L under @2 and @3.
 
 Every sum runs in the Rust order (levels in order, from -0.0 as Rust's
 `Sum for f64` starts), so the floats here equal the Rust ones bit for bit.
@@ -28,7 +31,7 @@ from typing import Any, Iterable, Optional, Sequence, Tuple
 
 from . import _serde
 from ._common import f64, fdiv, text, total_key
-from .task import REWARD_2, Task, _json_f64, _json_f64_list, fmax
+from .task import REWARD_2, REWARD_3, Task, _json_f64, _json_f64_list, fmax
 
 __all__ = [
     "Forecast",
@@ -47,6 +50,7 @@ __all__ = [
     "raw_reward",
     "bound",
     "is_reward_2",
+    "is_reward_3",
     "UNREVEALED",
     "malformed",
     "score",
@@ -301,7 +305,7 @@ def score(task: Task, f: Forecast, outcome: float) -> Optional[float]:
 
 def floor(task: Task) -> float:
     """What a malformed or unrevealed commit to `task` earns: -1 under
-    `rlvr_reward@1`, the task's floor under `rlvr_reward@2`."""
+    `rlvr_reward@1`, the task's floor under `rlvr_reward@2` and `@3`."""
     return MALFORMED if task.reward is None else task.reward.floor
 
 
@@ -312,6 +316,10 @@ def recipe(task: Task) -> str:
 
 def is_reward_2(task: Task) -> bool:
     return task.reward is not None and task.reward.recipe == REWARD_2
+
+
+def is_reward_3(task: Task) -> bool:
+    return task.reward is not None and task.reward.recipe == REWARD_3
 
 
 def unrevealed() -> "Scored":
@@ -335,6 +343,8 @@ def _clamp(x: float, lo: float, hi: float) -> float:
 
 def reward(task: Task, forecast: Forecast, reference: Forecast, outcome: Optional[float]) -> Scored:
     """Score `forecast` against `outcome` (None: void) and the reference."""
+    if forecast.kind == "quantiles" and is_reward_3(task):
+        forecast = Forecast.quantiles(sorted(forecast.value, key=total_key))
     why = malformed(task, forecast)
     if why is not None:
         return Scored.malformed(why, floor(task))
@@ -366,7 +376,7 @@ def raw_reward(task: Task, scored: Scored) -> Optional[float]:
 
 def bound(task: Task, scored: Scored) -> Optional[bool]:
     """Whether the recipe's bound moved the reward: the clip to [-1, 1]
-    under @1, the floor under @2. None for anything but a scored forecast."""
+    under @1, the floor under @2 and @3. None for anything but a scored forecast."""
     raw = raw_reward(task, scored)
     if raw is None:
         return None
