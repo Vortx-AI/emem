@@ -15,10 +15,25 @@ export EMEM_API_KEY=emk_...   # your key
 python -c 'from ememdev import Client; print(Client().locate("Mount Fuji")["cell64"])'
 ```
 
-The second line prints the cell64 address of Mount Fuji (`defi.zb592.nUkO.zEzE`
-on 7 November 2026). For the protocol itself, read
-[docs/quickstart.md](https://github.com/Vortx-AI/emem/blob/main/docs/quickstart.md)
+The second line prints the cell64 address of Mount Fuji (`defi.zb592.nemu.zEvO`
+on 24 December 2026). For the protocol itself, read the
+[quickstart](https://emem.dev/docs/start/quickstart/)
 and [docs/agents.md](https://github.com/Vortx-AI/emem/blob/main/docs/agents.md).
+
+## Ask a question
+
+```python
+from ememdev import Client
+
+with Client() as em:
+    print(em.ask("Is there water in Chilika Lake?")["direct_answer"]["sentence"])
+```
+
+On 24 December 2026 this printed:
+
+```text
+Yes: open water. At Chilika Lake, water index (MNDWI) 0.84 on the Sentinel-2 scene of 2026-12-12 (12 days ago). Rule: MNDWI above 0 reads as open water (Xu 2006).
+```
 
 ## What the client does
 
@@ -69,7 +84,7 @@ with Client() as em:
     print(facts["facts"][0]["value"])
 ```
 
-On 7 November 2026 this printed `3539.042236328125` (metres). If no fact
+On 24 December 2026 this printed `3766.73486328125` (metres). If no fact
 is in memory for the cell, `recall` fetches the source first. That first
 read can take tens of seconds; the client timeout is 180 seconds.
 
@@ -204,11 +219,11 @@ with Client() as em:
     print(v.ok, v.state, v.signer_b32)
 ```
 
-On 7 November 2026 this printed `True verified 777er3yi...` with
+On 24 December 2026 this printed `True verified 777er3yi...` with
 `preimage_version` 2. The function checks the signature against the key in
 the receipt. Compare `v.signer_b32` with the key you trust, for example
 `federation.node.responder_pubkey_b32` in
-`https://emem.dev/.well-known/emem.json`. On 7 November 2026 the two keys
+`https://emem.dev/.well-known/emem.json`. On 24 December 2026 the two keys
 were the same. The function does not raise and does not use the network.
 If no check ran, `v.ok` is `False` and `v.state` gives the cause.
 Without the extra, the state is `crypto_unavailable`. If the local encoders
@@ -346,6 +361,11 @@ obs, info = env.reset(as_of="2025-06-01")
 obs, reward, done, _, info = env.step({t["cid"]: [20.0, 23.0, 26.0] for t in obs["tasks"]})
 print(reward, info["status"], info["transcript"]["token"])
 ```
+
+To practise without an account, use the
+[practice pack](https://huggingface.co/datasets/ememdev/practice-pack-2026-12):
+past tasks with signed readings, public domain. Our models and test results
+are on [Hugging Face](https://huggingface.co/ememdev).
 
 The guide, with the limits (replay is leak-limited, a live task is
 contamination-resistant, the live outcome is an ERA5 reanalysis value), is at
