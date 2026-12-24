@@ -30,6 +30,9 @@ keywords = [
     "earth-observation",
     "geospatial",
     "satellite",
+    "rlvr",
+    "reinforcement-learning",
+    "forecasting",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
