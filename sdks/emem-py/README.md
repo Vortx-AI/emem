@@ -367,6 +367,10 @@ To practise without an account, use the
 past tasks with signed readings, public domain. Our models and test results
 are on [Hugging Face](https://huggingface.co/ememdev).
 
+Replay runs on past days, on the deck `era5-t2m-72h`. For live tasks,
+`evals.eval_set()` without a deck asks the server which weather deck is live,
+so your program does not stop when a deck ends.
+
 The guide, with the limits (replay is leak-limited, a live task is
 contamination-resistant, the live outcome is an ERA5 reanalysis value), is at
 [emem.dev/docs/train-and-evaluate.html](https://emem.dev/docs/train-and-evaluate.html).

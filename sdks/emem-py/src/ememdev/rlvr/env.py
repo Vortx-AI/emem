@@ -50,6 +50,10 @@ __all__ = [
     "STOP_CODES",
 ]
 
+# The deck to train on. It issues no new live task after 27 December 2026, and
+# it is still the deck to replay: its successor `era5-t2m-72h-v2` has no
+# episodes, and the server refuses one with `episode_deck_not_offered`. For
+# live tasks, `evals.live_deck` names the deck that issues them.
 DEFAULT_DECK = "era5-t2m-72h"
 
 # A refusal with one of these codes ends a batch run: no later episode in the

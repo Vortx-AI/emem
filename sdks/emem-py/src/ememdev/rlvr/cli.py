@@ -106,7 +106,11 @@ def add_parser(sub: Any) -> None:
     )
     k.add_argument("action", choices=["build", "verify"])
     k.add_argument("path", help="build: the folder to write; verify: the pack folder")
-    k.add_argument("--deck", default="era5-t2m-72h")
+    k.add_argument(
+        "--deck",
+        default="era5-t2m-72h",
+        help="the deck to replay (default era5-t2m-72h; era5-t2m-72h-v2 has no packs)",
+    )
     k.add_argument("--from", dest="start", help="the first task day, YYYY-MM-DD")
     k.add_argument("--to", dest="end", help="the last task day, YYYY-MM-DD")
     k.add_argument("--fill", type=int, default=0, help="upstream runs each call may read (0 to 24)")

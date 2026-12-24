@@ -12,7 +12,7 @@ skill over what scored.
 
     from ememdev.rlvr import evals
 
-    items = evals.eval_set("era5-t2m-72h")
+    items = evals.eval_set()                         # the live weather deck
     for it in items:
         text = my_model(it["input"])
         f = evals.parse_answer(text, it)            # None when it does not parse
@@ -24,7 +24,7 @@ skill over what scored.
 A live task locks before its window opens and counts only when an outside
 time-stamping authority fixes the commit before the lock, so the outcome
 did not exist when the forecast was made: live evaluation is
-contamination-resistant. The outcome of `era5-t2m-72h` is the ERA5
+contamination-resistant. The outcome of the weather deck is the ERA5
 reanalysis value (an estimate that assimilates observations), not a
 thermometer reading; the first live rewards are read after 2026-12-10
 12:30 UTC. For immediate rewards on past days, use `ememdev.rlvr.env`
@@ -36,11 +36,12 @@ from __future__ import annotations
 import json
 import math
 import re
+import warnings
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from ._http import Http, RlvrHTTPError
 
-__all__ = ["eval_set", "prompt", "parse_answer", "commit", "score", "summarize"]
+__all__ = ["eval_set", "live_deck", "prompt", "parse_answer", "commit", "score", "summarize"]
 
 _NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
@@ -101,24 +102,82 @@ def prompt(item: Mapping[str, Any]) -> str:
     )
 
 
+# The first deck of the weather line. A deck that ends names no successor
+# here: the server does, and `live_deck` follows it.
+FIRST_WEATHER_DECK = "era5-t2m-72h"
+
+
+def _next_deck(decks: Sequence[Mapping[str, Any]], name: str, day: Optional[str]) -> Optional[str]:
+    """The live deck that has taken over from `name` on `day` (default: the
+    next day a forecast can still be made for), or None while it runs."""
+    this = next((d for d in decks if name in (d.get("name"), d.get("cid"))), None)
+    if this is None:
+        return None
+    until = (this.get("issues") or {}).get("until")
+    first = day or this.get("first_open_day")
+    if not until or not first or str(first) < str(until):
+        return None
+    for d in decks:
+        issues = d.get("issues") or {}
+        if issues.get("supersedes") == this.get("name") and issues.get("status") == "live":
+            return d.get("name")
+    return None
+
+
+def live_deck(
+    name: str = FIRST_WEATHER_DECK,
+    *,
+    day: Optional[str] = None,
+    http: Optional[Http] = None,
+    base_url: Optional[str] = None,
+) -> str:
+    """The deck that issues tasks now (or for `day`) in the line that `name`
+    belongs to, from `GET /v1/rlvr/decks`. A deck stops on the day its
+    successor starts, so a name in a program goes out of date. A server that
+    does not say when its decks end gives `name` back."""
+    http = http or (Http(base_url=base_url) if base_url else Http())
+    decks = http.get_json("/v1/rlvr/decks").get("decks", [])
+    seen = {name}
+    while True:
+        after = _next_deck(decks, name, day)
+        if after is None or after in seen:
+            return name
+        seen.add(after)
+        name = after
+
+
+def _say_when_ended(decks: Sequence[Mapping[str, Any]], deck: str, day: Optional[str]) -> None:
+    after = _next_deck(decks, deck, day)
+    if after is not None:
+        warnings.warn(
+            f"the deck {deck} has issued its last task; {after} took over. "
+            "Call eval_set() without a deck to follow the live one.",
+            stacklevel=3,
+        )
+
+
 def eval_set(
-    deck: str = "era5-t2m-72h",
+    deck: Optional[str] = None,
     *,
     day: Optional[str] = None,
     http: Optional[Http] = None,
     base_url: Optional[str] = None,
     open_only: bool = True,
 ) -> List[Dict[str, Any]]:
-    """A deck's tasks for `day` (default: its first day still open) as
-    evaluation items: `id`, `input` (the prompt), `task` (the task itself),
+    """A deck's tasks for `day` (default: its first day still open; `deck`
+    default: the weather deck that is live, see `live_deck`) as evaluation items: `id`, `input` (the prompt), `task` (the task itself),
     and `metadata` (deck, day, cell, place, band, reader, target, window,
     lock, outcome_read_after, result route, measurement when served).
     With `open_only`, tasks whose lock has passed are left out."""
     http = http or (Http(base_url=base_url) if base_url else Http())
+    if deck is None:
+        deck = live_deck(day=day, http=http)
     got = http.get_json("/v1/rlvr/tasks", {"deck": deck, "day": day})
     meas = None
     try:
-        for d in http.get_json("/v1/rlvr/decks").get("decks", []):
+        decks = http.get_json("/v1/rlvr/decks").get("decks", [])
+        _say_when_ended(decks, deck, day)
+        for d in decks:
             if d.get("name") == got.get("deck") and isinstance(d.get("measurement"), Mapping):
                 m = d["measurement"]
                 meas = {"class": m.get("estimate_kind"), "unit": m.get("unit"), "quantity": m.get("quantity")}
