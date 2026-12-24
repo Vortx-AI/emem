@@ -7,6 +7,12 @@ to verify.
 
 ## [Unreleased]
 
+### ememdev 2.5.2, the Python SDK alone (prepared, not on PyPI yet)
+
+- `ememdev.rlvr.evals.eval_set()` without a deck takes the weather deck that is live, from `GET /v1/rlvr/decks`. It had the name `era5-t2m-72h`, which issues no task after 27 December 2026 and so gave an empty list. `evals.live_deck` gives the name alone.
+- A deck that you name yourself and that has ended gives a warning with the name of its successor.
+- Replay episodes and packs stay on `era5-t2m-72h`. `era5-t2m-72h-v2` has none.
+
 ### ememdev 2.5.1, the Python SDK alone
 
 - Every deck that `GET /v1/rlvr/decks` serves can now be read and checked. 2.5.0 refused the tasks of `era5-t2m-72h-v2`, which name `rlvr_reward@3`, and could not read the four satellite decks. `ememdev.rlvr.deck.read_deck` reads both kinds of deck.
