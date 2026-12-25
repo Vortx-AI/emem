@@ -143,7 +143,7 @@ pip install "ememdev[signing]"
 python3 -c "from ememdev import verify_receipt_offline; help(verify_receipt_offline)"
 ```
 
-The verifier rebuilds the canonical preimage, checks the Ed25519 signature and the BLAKE3 content id, and needs no network. The log head is co-signed by independent witnesses, listed at [`/v1/log/witnesses`](https://emem.dev/v1/log/witnesses), so a split view is detectable.
+The verifier rebuilds the canonical preimage, checks the Ed25519 signature and the BLAKE3 content id, and needs no network. Other keys co-sign the log head, and [`/v1/log/witnesses`](https://emem.dev/v1/log/witnesses) lists them. Two other domains vouch for one of these keys each: `geo.qa`, which the operator of emem.dev runs, and one whose operator is not established. No third-party operator is known to run a witness yet. So keep a head yourself, and check later heads against it with a consistency proof.
 
 ## Run a node
 
@@ -162,7 +162,7 @@ A node you run has no accounts and serves the open surface: the API, MCP, the ve
 
 ## Numbers
 
-120 MCP tools · 187 registered algorithms · 117 wired measurements from open sources, satellites and weather models to buildings and soil · a transparency log of 3.39 million entries co-signed by 2 independent operators · Apache-2.0, pure Rust, runs as one binary.
+120 MCP tools · 187 registered algorithms · 117 wired measurements from open sources, satellites and weather models to buildings and soil · a transparency log of 3.39 million entries, co-signed by other keys · Apache-2.0, pure Rust, runs as one binary.
 
 Version 2.5.0, a minor. The receipt preimage last changed in 2.0.0, and receipts signed under earlier versions still verify under their own rule ([CHANGELOG.md](CHANGELOG.md)).
 
@@ -236,12 +236,12 @@ Made by Jaya, Avijeet and Claude.
 
 ## Content address
 
-Every section above this one is a unit of one signed tree: `emem:tree:bbe3x6tldglop45wizx2si7yme`, root `i26dbxsxpvh7l7nx7brhzc7kyvvsi73muzvc5d7fmnnbul67cxwq`, published under the key `k572x7go`. A single section is `emem:tree:bbe3x6tldglop45wizx2si7yme#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
+Every section above this one is a unit of one signed tree: `emem:tree:i2oxude7dtbkm76pyquzi5onaq`, root `q6qzg432ancmln2ctxokeqlkby5qin7jwhoih6nuhprcibwjaeea`, published under the key `k572x7go`. A single section is `emem:tree:i2oxude7dtbkm76pyquzi5onaq#row=<i>`, so another agent can cite one part of this file and anyone can prove it was in the file as published:
 
 ```bash
-curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-g.md" > index.md
-curl -s "https://emem.dev/v1/tree/bbe3x6tldglop45wizx2si7yme?row=3" > row.json
+curl -s -H "authorization: Bearer $EMEM_API_KEY" "https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-h.md" > index.md
+curl -s "https://emem.dev/v1/tree/i2oxude7dtbkm76pyquzi5onaq?row=3" > row.json
 python3 tools/verifiers/emem-tokenise-files/tree_proof.py check row.json index.md README.md
 ```
 
-Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8-g.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-g.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
+Reading a note under `/memories/` needs an emem.dev account key in `EMEM_API_KEY`; `/v1/tree/` stays open. `index.md` is the signed note at [`/memories/by_attester/k572x7go/readme/v7.9.8-h.md`](https://emem.dev/memories/by_attester/k572x7go/readme/v7.9.8-h.md). `python3 scripts/readme_tree_check.py` rebuilds the whole tree from this file and compares its root with the index, and CI runs it, so a README edited without re-signing fails the build. The tree changes whenever the README does, and this section is left out of it because it names the tree.
