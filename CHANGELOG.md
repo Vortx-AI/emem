@@ -7,6 +7,12 @@ to verify.
 
 ## [Unreleased]
 
+### The privacy notice says what the server does
+
+- Corrected: how long access log lines stay, that single lines cannot be found or deleted, where the server is, who hosts it and who runs the language model, that a picture in an A2A message goes to a vision model, which geocoders can receive a typed place name, what the export leaves out, what stays after an account is closed, and how long a backup can hold it. The notice lists each correction with the date since when it was wrong. Rules that delete old log lines are in place since 25 December 2026.
+- The security policy names redb and sled as the storage and all three outside geocoders. The agent card no longer states a 30-day log limit: `log_retention_days` is `null`.
+- The privacy page of the ChatGPT app describes the app with a signed-in account.
+
 ### ememdev 2.5.2, the Python SDK alone (prepared, not on PyPI yet)
 
 - `ememdev.rlvr.evals.eval_set()` without a deck takes the weather deck that is live, from `GET /v1/rlvr/decks`. It had the name `era5-t2m-72h`, which issues no task after 27 December 2026 and so gave an empty list. `evals.live_deck` gives the name alone.

@@ -7861,8 +7861,8 @@ fn a2a_agent_card(s: &AppState, extended: bool) -> JsonValue {
                     "policy": "https://emem.dev/privacy#agent-written-memory",
                 },
                 "ip_handling": "blake3-truncated-8B (one-way hash of client IP)",
-                "log_retention_days": 30,
-                "log_retention_enforced_by": "systemd-journald MaxRetentionSec=30day",
+                "log_retention_days": JsonValue::Null,
+                "log_retention_enforced_by": "the log settings of the node's operator; for emem.dev see https://emem.dev/privacy#the-access-log",
                 "sells_personal_data": false,
                 "shares_for_advertising": false,
                 // No third-party analytics, and this is the field an agent

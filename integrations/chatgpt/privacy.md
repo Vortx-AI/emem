@@ -2,7 +2,7 @@
 
 ## emem ChatGPT App
 
-**Effective date:** 2026-08-27. **Last edited:** 2026-11-07.
+**Effective date:** 2026-08-27. **Last edited:** 2026-12-25.
 
 This page tells how the emem app behaves inside ChatGPT. The full policy for
 the hosted responder is at **https://emem.dev/privacy**. Where the two differ,
@@ -10,90 +10,97 @@ the full policy is correct.
 
 ### What emem does
 
-emem is a query surface over a shared, verifiable memory. It holds no user
-data. It answers questions about real places with signed facts from open
-Earth-observation data. It returns a receipt with every answer.
+emem is a shared, verifiable memory of the physical world. It answers
+questions about real places with signed facts from open Earth-observation
+data, and it returns a receipt with every reading. The app also keeps what
+the person chooses in their emem account: saved readings, private notes,
+files, watches and handoffs between their agents.
 
-Seven of the eighteen tools in this app can sign NEW facts into the public
-store when a requested band is cold. On those seven tools, `readOnlyHint` is
-false. It is also false on the two entity tools below, so 9 of the 18 tools
-have it. The responder makes these facts from public Earth-observation sources,
-never from data that a user sent.
+### Signing in
+
+The app needs a signed-in emem account. ChatGPT connects with OAuth. The
+person signs in on emem.dev with a passkey, Google, GitHub, their company's
+single sign-on, or a link sent by email, and then chooses on a consent page
+what the connection may do. emem never receives or keeps a password.
+
+When a person signs in, emem keeps the identity their sign-in method confirms
+(a GitHub or Google account id, a single sign-on user id, or the email address
+a sign-in link went to), with the verified email address, name and avatar link
+the provider gives. For a passkey, emem keeps its public key; the private key
+never leaves the device.
 
 ### What ChatGPT sends to emem
 
-When a question names a real place, ChatGPT sends the place name, the
-coordinates or the question text to the public emem API. **ChatGPT sends no
-user identity, session or account information.** emem cannot ask for it:
-reads need no key and no account.
+- An access token for the account, so emem knows which account a call is for.
+- The arguments of each tool call: a place name, coordinates, a question, a
+  token, and, for the tools that write, the text the AI saves (a note, a
+  label, a handoff, a file's text).
 
-### What emem returns
+### What emem keeps, and for how long
 
-emem returns signed facts with content-addressed identifiers and an ed25519
-receipt. The receipt verifies offline against the key published at
-`/.well-known/emem.json`.
+- **The account's content.** Saved items, private notes, files, watches,
+  handoffs and their signatures are private to the account. emem does not
+  write them to the public log, to search or to any listing. They stay until
+  the person deletes them or closes the account.
+- **Share links.** `emem_share` and `emem_pack_create` make unlisted links. Anyone
+  with a link can open that one item or pack until the person stops sharing
+  it. Sharing an item that already has a link replaces the link.
+- **Connector activity.** For each call, the account's Activity page records
+  the time, the app, the endpoint, the tool, the scopes it used, the outcome,
+  how long it took, what it was counted as, and the ids of what it created.
+  It never records the question, a file, or the content of an argument. It
+  records a place name only when the tool itself resolved one. Rows are kept
+  90 days.
+- **Server access log.** The method, path, status, duration, user-agent and a
+  keyed hash of the IP. MCP calls are POST requests, and this log holds no POST
+  bodies. A place name, or the error text of a failed call, can be in another
+  service message. The full policy says how long log lines stay. This page said
+  30 days until 25 December 2026; no rule enforced that.
 
-### What the responder logs, and for how long
+### Writes that other people can read
 
-**An earlier version of this file was wrong here.** It said that emem kept
-nothing after the request ended. That was not true. The correct statement
-follows.
-
-The hosted responder writes a server access log for every request. Each entry
-holds these fields:
-
-- method, path and GET query string
-- response status and duration
-- the user-agent, accept and traceparent headers
-- the agent family that the server reads from the user-agent
-- the content id of the receipt, when the response has one
-- a **blake3-hashed, truncated IP** (8-byte base32, one-way)
-
-systemd-journald deletes entries after **30 days** (`MaxRetentionSec=30day`).
-The responder does not log POST request bodies. It never stores a raw IP.
-
-The lawful basis is legitimate interests: operational health and abuse
-mitigation.
+- **World readings.** A tool that reads the world can fetch a reading emem
+  did not hold. emem then signs that fact and adds it to its public store.
+  The fact comes from a public Earth-observation or weather source, never
+  from what the person sent, and it does not say who asked.
+- **The shared space.** Public notes, shared identities, aliases and bundles
+  kept by the server can be read by anyone. A connection writes there only
+  with the `publish` scope, which is off unless the person turns it on at
+  consent. A write there is permanent and world-readable.
 
 ### Cookies and analytics
 
-**None.** The site sets no cookies, no `localStorage` and no `sessionStorage`.
-It runs no third-party analytics. The operators removed Google Analytics and
-its consent banner. The Content-Security-Policy on every page does not allow
-`googletagmanager.com` or `google-analytics.com`. Thus the browser blocks
-these scripts if someone adds them again. The API surface that this app uses
-serves no HTML, so this section does not apply to it.
+The emem.dev pages that sign a person in set a session cookie and short-lived
+cookies for a sign-in in progress. emem runs no third-party analytics.
+Inside ChatGPT, the app uses OAuth tokens, not cookies.
 
-### Writes to shared memory
+### Third parties
 
-emem also has a writable memory surface. **This app exposes two write tools,
-and both refuse a ChatGPT user.**
+- **Sign-in:** GitHub, Google, or the identity provider a company sets up for
+  single sign-on, under their own policies.
+- **Open data:** when a request needs a reading emem does not hold, the
+  responder fetches it from public open-data providers on its own behalf. It
+  does not send the person's IP to them. https://emem.dev/privacy lists the
+  providers.
+- **Place names:** when emem's own lists do not settle a name, the name can go
+  to Photon, Nominatim or Wikidata, without the account.
+- **Hosting:** the server runs at Amazon Web Services in the United States.
+- **Web pages:** the app does not search the web. A page captured with
+  `emem_web_capture` is fetched by emem itself.
 
-- `emem_entity` makes a shared object identity.
-- `emem_entity_link` binds a phrasing to an identity.
-
-Both tools change what other agents resolve a name to. Thus both need an
-ed25519 attester block, signed with a keypair that the caller makes locally.
-A ChatGPT user has no such key, so both tools refuse and name the
-missing field. The REST route returns HTTP 403. Over MCP, the refusal is a
-tool error. No user content gets into the store through this app.
-
-Anything that an agent writes to the shared store from another client is
-world-readable and permanent, unless the agent seals it. The full statement
-is at https://emem.dev/privacy.
-
-### Third-party sharing
-
-emem does not share query data with third parties. Sometimes a request needs
-data that emem does not hold yet. Then the responder gets it from public
-open-data providers **on its own behalf**. The responder does not send your IP
-to them. https://emem.dev/privacy lists the providers.
+emem does not sell private content, does not share it, and does not use it
+to train models.
 
 ### Your rights
 
-emem holds no account and no identifier for you. Thus there is no profile to
-access, export or erase. Send questions about the hosted responder's logs to
-the contact below.
+On emem.dev, Settings, Export gives what the account holds as JSON; the full
+policy lists what it leaves out.
+Settings, Close the account ends every session, app and API key, and deletes
+saved items, notes, files, watches, handoffs, share links, usage counts and
+the list of what the apps did. The full policy says what stays, and for how
+long, backups included. Anything the account's key signed before still verifies,
+because a signature cannot be withdrawn from someone who already holds it.
+Send other questions to the contact below.
 
 ### Contact
 

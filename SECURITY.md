@@ -1,12 +1,14 @@
 # emem Security Policy
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-25_
 
 emem is an Apache-2.0, pure-Rust, content-addressed protocol. Vortx AI
 Private Limited (India) operates the canonical responder at
 `https://emem.dev`. A mirror runs at `https://vortx-ai-emem.hf.space`.
-On `https://emem.dev`, most reads need a signed-in account. A check of a
-receipt needs no account and works offline. A node that you run has no
+On `https://emem.dev`, most reads need a signed-in account: sign in once, and
+your AI connects with OAuth or an API key
+([Accounts](https://emem.dev/docs/accounts.html)). Checking a receipt or a
+token needs no account and works offline. A node that you run has no
 accounts. This policy covers the protocol code and the hosted instance. See also
 [Privacy](/privacy) and [Terms](/terms).
 
@@ -91,7 +93,8 @@ In scope:
 - The emem responder (`emem-server` and the crates in this repository).
 - The emem protocol (signatures, Merkle log, content addressing).
 - The data fetch paths in the default build: HTTP Range reads of
-  Cloud-Optimized GeoTIFFs, and the Nominatim geocoder.
+  Cloud-Optimized GeoTIFFs, and the outside geocoders (Photon, Nominatim
+  and Wikidata).
 - The hosted instance at `https://emem.dev`.
 
 Out of scope:
@@ -129,8 +132,9 @@ It does not check the load-shedding row.
 | Load shedding | 128 requests in flight across the process. The next request gets a fast 503. `EMEM_MAX_INFLIGHT`. |
 | Per-IP rate limit | 1800 req/min sustained, 300 burst, `Retry-After: 1`. `EMEM_RATE_LIMIT_RPS` and `EMEM_RATE_LIMIT_BURST`. |
 | Identity | The responder keeps its ed25519 secret in a file with mode 0600 and never writes it to a log. |
+| Encrypted questions in Ask (preview) | Off unless the operator turns on `EMEM_EDGE_PREVIEW` and `EMEM_EDGE_ASK`. The browser seals the question to emem's key of the day; emem opens it to answer. The post-quantum part in the browser is `@noble/post-quantum` 0.7.1, which its authors say has not been independently audited. Nobody outside the project has reviewed the whole. |
 | Receipts | Each fact read carries a signed receipt. You can verify it offline, or with `/v1/verify_receipt`. |
-| Storage | sled with content-addressed keys. No SQL. |
+| Storage | redb for facts and accounts, sled for side indexes. Facts have content-addressed keys. No SQL. This row named only sled until 25 December 2026. |
 | `unsafe` code | `#![forbid(unsafe_code)]` in every crate except `emem-airgap`, `emem-scorecard` and `emem-sleep-agent`. The bin targets in `crates/emem-cli/src/bin/`, `emem-server` included, do not carry the attribute either. The `emem-guard` binary (`crates/emem-guard/src/bin/emem-guard.rs`) does not carry it. None of these uses `unsafe`. |
 
 ## Cryptographic invariants we patch at once

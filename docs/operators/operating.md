@@ -109,7 +109,7 @@ systemctl --user enable --now emem-server.service
 systemctl --user status emem-server
 ```
 
-To keep journal logs for 30 days at most, as the emem.dev privacy page says:
+To keep journal logs for 30 days at most (this does not touch copies that a syslog daemon or Docker keeps):
 
 ```bash
 sudo mkdir -p /etc/systemd/journald.conf.d

@@ -1512,11 +1512,12 @@ today.
 
 Legal surface, cited in SPEC.md §13: GDPR (Reg 2016/679), UK-GDPR,
 DPDP-2023, CCPA-CPRA, RFC 9116. The canonical responder logs
-`agent_ip_hash = base32_nopad_lower(blake3(client_ip)[..8])` rather than
-the raw address. POST bodies are not captured. GET query strings are
-captured for the 30-day journald retention window, which means a place
-name in a query string is retained for 30 days and a place name in a POST
-body is not.
+`agent_ip_hash = base32_nopad_lower(blake3_keyed(day_key, client_ip)[..8])`, with
+a random key for each UTC day, rather than the raw address. POST bodies are not captured. GET query strings are
+in the access log for as long as it is kept, which the
+[privacy notice](https://emem.dev/privacy) states, and a place name in a POST
+body is not. (Until 25 December 2026 this paragraph named a 30-day limit that
+no rule enforced.)
 
 ---
 
