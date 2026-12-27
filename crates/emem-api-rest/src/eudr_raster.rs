@@ -548,10 +548,10 @@ fn chunks_of(b: &BBox, width: i64, height: i64) -> Vec<Chunk> {
     let nx = ((width + CHUNK_PX - 1) / CHUNK_PX).max(1);
     let ny = ((height + CHUNK_PX - 1) / CHUNK_PX).max(1);
     let lng_at = |i: i64| -> Option<f64> {
-        (0 < i && i < nx).then(|| b.min_lng + i as f64 * (b.max_lng - b.min_lng) / nx as f64)
+        (0 < i && i < nx).then_some(b.min_lng + i as f64 * (b.max_lng - b.min_lng) / nx as f64)
     };
     let lat_at = |j: i64| -> Option<f64> {
-        (0 < j && j < ny).then(|| b.max_lat - j as f64 * (b.max_lat - b.min_lat) / ny as f64)
+        (0 < j && j < ny).then_some(b.max_lat - j as f64 * (b.max_lat - b.min_lat) / ny as f64)
     };
     let mut out = Vec::with_capacity((nx * ny) as usize);
     for j in 0..ny {

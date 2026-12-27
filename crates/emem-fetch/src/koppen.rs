@@ -721,7 +721,7 @@ mod tests {
             assert!(s.is_ascii(), "class string {s:?} not ASCII");
             let head = s.chars().next().unwrap();
             assert!(
-                matches!(head, 'A' | 'B' | 'C' | 'D' | 'E'),
+                matches!(head, 'A'..='E'),
                 "class string {s:?} doesn't start with A/B/C/D/E"
             );
         }

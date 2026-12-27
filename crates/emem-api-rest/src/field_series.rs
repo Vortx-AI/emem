@@ -1688,7 +1688,7 @@ fn power_stats(
     let enl = |s: f64, s2: f64| {
         let m = s / nlf;
         let var = (s2 / nlf - m * m).max(0.0);
-        (var > 0.0).then(|| m * m / var)
+        (var > 0.0).then_some(m * m / var)
     };
     match index {
         "vv" => (

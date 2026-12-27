@@ -326,6 +326,26 @@ pub fn normalise_rfc3339_utc(s: &str) -> Option<String> {
     Some(format!("{}Z", date_time.replace(' ', "T")))
 }
 
+/// The field binding a field receipt carries: the content id of the
+/// request geometry and the content id of the signed derivation record.
+/// The preimage digest over the pair is `emem_attest::field_binding_v1`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct FieldBinding {
+    pub aoi_cid: String,
+    pub derivation_cid: String,
+}
+
+impl FieldBinding {
+    /// Hex of the field-binding digest, the exact bytes of the receipt's
+    /// FIELD preimage segment.
+    pub fn blake3_hex(&self) -> String {
+        data_encoding::HEXLOWER.encode(&emem_attest::field_binding_v1(
+            &self.aoi_cid,
+            &self.derivation_cid,
+        ))
+    }
+}
+
 #[cfg(test)]
 mod as_of_receipt_tests {
     use super::*;
@@ -436,25 +456,5 @@ mod as_of_receipt_tests {
             transaction_time: Some("2026-05-29T00:00:00Z".into()),
         };
         assert_ne!(v.blake3_digest(), t.blake3_digest());
-    }
-}
-
-/// The field binding a field receipt carries: the content id of the
-/// request geometry and the content id of the signed derivation record.
-/// The preimage digest over the pair is `emem_attest::field_binding_v1`.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct FieldBinding {
-    pub aoi_cid: String,
-    pub derivation_cid: String,
-}
-
-impl FieldBinding {
-    /// Hex of the field-binding digest, the exact bytes of the receipt's
-    /// FIELD preimage segment.
-    pub fn blake3_hex(&self) -> String {
-        data_encoding::HEXLOWER.encode(&emem_attest::field_binding_v1(
-            &self.aoi_cid,
-            &self.derivation_cid,
-        ))
     }
 }
