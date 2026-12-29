@@ -71,9 +71,10 @@ test("an open route gets no key; one that asks anyway is sent again with it", as
 test("the key never goes to another host", async () => {
   const f = fakeFetch();
   const c = new Client({ baseUrl: "https://emem.dev", apiKey: GOOD, fetch: f.fetch });
-  // A protocol-relative path resolves to another origin.
-  await assert.rejects(c["request"]("POST", "//other.example/v1/recall", { body: {} }), EmemHTTPError);
-  assert.deepEqual(f.seen, [["POST", "other.example/v1/recall", null]]);
+  // A path that looks like a host stays a path of the base host.
+  await c["request"]("POST", "//other.example/v1/recall", { body: {} });
+  assert.deepEqual(f.seen.map((s) => s[1]), ["emem.dev//other.example/v1/recall"]);
+  assert.equal(wantsKey("https://other.example/v1/recall", "https://emem.dev", "POST"), false);
 });
 
 test("a missing key throws EmemAuthError naming where keys are made", async () => {

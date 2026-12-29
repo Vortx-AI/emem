@@ -4,8 +4,17 @@ export type Json = string | number | boolean | null | Json[] | { [k: string]: Js
 export interface ClientOptions {
   /** Responder base URL. Defaults to `EMEM_BASE_URL` env or `https://emem.dev`. */
   baseUrl?: string;
-  /** HTTP timeout in milliseconds. Defaults to 180_000 (matches the responder's gateway timeout). */
+  /**
+   * The longest one try may take, in milliseconds, with the whole reply read.
+   * Defaults to 180_000 (matches the responder's gateway timeout). A longer
+   * one throws `EmemTimeoutError`.
+   */
   timeoutMs?: number;
+  /**
+   * How often a read is sent again after a 429, 502, 503 or a failed
+   * connection. Defaults to 2; 0 turns it off. A write is never repeated.
+   */
+  maxRetries?: number;
   /** Optional fetch implementation, e.g. for testing. Defaults to globalThis.fetch. */
   fetch?: typeof fetch;
   /** Extra HTTP headers to merge into every request. An Authorization header here wins over `apiKey`. */
@@ -18,6 +27,14 @@ export interface ClientOptions {
    */
   apiKey?: string;
 }
+
+/**
+ * A box: its corners by name, or four numbers in the order
+ * `[west, south, east, north]` (longitude first, as in GeoJSON).
+ */
+export type BBox =
+  | { min_lat: number; min_lng: number; max_lat: number; max_lng: number }
+  | readonly [west: number, south: number, east: number, north: number];
 
 export interface LocateRequest {
   /** Free-text place name. REQUIRED unless `lat`+`lng` are provided. */
@@ -41,7 +58,7 @@ export interface RecallManyRequest {
 
 export interface RecallPolygonRequest {
   place?: string;
-  polygon_bbox?: [number, number, number, number];
+  polygon_bbox?: BBox;
   polygon_geojson?: Json;
   bands?: string[];
   max_cells?: number;
@@ -94,7 +111,7 @@ export interface DiffRequest {
 
 export interface QueryRegionRequest {
   geometry?: string;
-  bbox?: [number, number, number, number];
+  bbox?: BBox;
   max_cells?: number;
   bands?: string[];
   agg?: "mean" | "median" | "p90" | "vector_centroid";
@@ -131,10 +148,61 @@ export interface BackfillRequest {
   max_facts?: number;
 }
 
+export type IntentType =
+  | "ask" | "where_is" | "what_is_here" | "is_like" | "did_change" | "find_like" | "confirm" | "area_over_time";
+
 export interface IntentRequest {
-  q: string;
+  /** Defaults to `ask`. */
+  type?: IntentType;
+  /** The question in words. It goes out as `description`, which is the server's name for it. */
+  q?: string;
+  description?: string;
   place?: string;
   cell?: string;
+  /** The other fields of the type, such as `band` and `window` for `did_change`. */
+  [field: string]: unknown;
+}
+
+export interface FieldSeriesRequest {
+  /** First day, `YYYY-MM-DD`. */
+  start_date: string;
+  /** Last day, `YYYY-MM-DD`. */
+  end_date: string;
+  /** Defaults to `ndvi`. */
+  index?: string;
+  /** A GeoJSON Polygon. Give this, `bbox` or `fields`. */
+  geometry?: Json;
+  bbox?: BBox;
+  fields?: ReadonlyArray<{ id: string; geometry: Json }>;
+  max_scenes?: number;
+  min_support_px?: number;
+  season?: boolean;
+  /**
+   * `short`, with `fields`: the newest `looks` of each field in a small signed
+   * record, for a phone or a slow line. The full record is made too and named
+   * in `full`. A node older than this form ignores it and sends the full
+   * record; a short one has the schema `emem.field_series_short.v1`.
+   */
+  form?: "full" | "short";
+  /** With `form: "short"`: the looks kept for each field, 1 to 96; default 12. */
+  looks?: number;
+}
+
+export interface FieldBoundariesRequest {
+  place?: string;
+  polygon_bbox?: BBox;
+  /** The most outlines to return. */
+  max_features?: number;
+  min_area_m2?: number;
+  /** Settle outlines that overlap. */
+  clean?: boolean;
+  /** Draw the outlines with straighter edges. */
+  regularize?: boolean;
+}
+
+export interface MemoryTokenRequest {
+  cell: string;
+  fact_cid: string;
 }
 
 export interface HeatSolveRequest {

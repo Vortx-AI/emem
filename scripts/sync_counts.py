@@ -36,7 +36,7 @@ import time
 import urllib.request
 
 from lib_patience import patient
-from version_surfaces import PY_SDK, later_patch
+from version_surfaces import OWN_PATCH, later_patch
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -761,7 +761,7 @@ def verify_package_versions() -> list[str]:
         ("server.json", r'"version"\s*:\s*"([^"]+)"'),
         ("web/agent.json", r'"version"\s*:\s*"([^"]+)"'),
     ]
-    hits = []
+    hits, found = [], {}
     for rel, pat in checks:
         path = REPO / rel
         if not path.exists():
@@ -770,8 +770,12 @@ def verify_package_versions() -> list[str]:
         m = re.search(pat, path.read_text(encoding="utf-8", errors="replace"))
         if not m:
             hits.append(f"{rel}: no version field matched {pat!r}")
-        elif m.group(1) != want and not (rel == PY_SDK and later_patch(m.group(1), want)):
+        elif m.group(1) != want and not (rel in OWN_PATCH and later_patch(m.group(1), want)):
             hits.append(f"{rel}: packages version {m.group(1)}, CANON says {want}")
+        found[rel] = m.group(1) if m else None
+    twins = [found.get("sdks/emem-ts/package.json"), found.get("sdks/emem-ts/src/version.ts")]
+    if twins[0] != twins[1]:
+        hits.append(f"sdks/emem-ts: package.json says {twins[0]}, src/version.ts says {twins[1]}")
     return hits
 
 

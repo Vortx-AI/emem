@@ -2,7 +2,7 @@
 
 `@vortxai/emem` is the TypeScript client for the [emem.dev](https://emem.dev)
 Earth memory protocol. Use it when a JavaScript or TypeScript agent must
-read signed Earth-observation facts and keep the receipts for citation.
+read signed Earth-observation facts, check them and cite them.
 On emem.dev a read needs an account: make an API key at
 [emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
 `EMEM_API_KEY`, or pass the `apiKey` option. The client sends it to
@@ -22,14 +22,13 @@ console.log(loc.cell64);
 
 The snippet is TypeScript and uses top-level `await`, so it must run as an
 ES module. Save it as `fuji.mts` and run `npx tsx fuji.mts`. It prints
-the cell64 address of Mount Fuji (`defi.zb592.nUkO.zEzE` on 7 November
+the cell64 address of Mount Fuji (`defi.zb592.netO.zEwa` on 29 December
 2026). For the protocol itself, read
-[docs/quickstart.md](https://github.com/Vortx-AI/emem/blob/main/docs/quickstart.md)
+[the quickstart](https://emem.dev/docs/start/quickstart/)
 and [docs/agents.md](https://github.com/Vortx-AI/emem/blob/main/docs/agents.md).
 
-> We did not run the TypeScript snippets in this README on 7 November 2026,
-> because the test host has no Node.js. On that day we sent the same HTTP
-> requests with `curl`. The outputs shown come from those requests.
+> We ran the snippets of this README that read emem.dev on 29 December 2026,
+> with version 2.5.3 and Node 22.23.2. The outputs shown come from those runs.
 
 ## What the client does
 
@@ -49,13 +48,14 @@ read, as the examples here do.
 npm install @vortxai/emem
 ```
 
-The npm package is `@vortxai/emem`, version 2.4.4 on 7 November 2026. npm
+The npm package is `@vortxai/emem`. npm
 refuses the name `ememdev`, so the package has the `@vortxai` scope. The
 Python client has the name `ememdev` on PyPI.
 
 The client needs Node.js 18 or later. It also runs on Bun, Deno, browsers
 and edge runtimes, because it uses the platform `fetch`. It has no runtime
-dependencies.
+dependencies: the BLAKE3 and Ed25519 code of the offline check is in the
+package (`@noble/hashes` 1.5.0 and `@noble/curves` 1.6.0, MIT).
 
 To build the client from a checkout of this repository:
 
@@ -95,19 +95,21 @@ people load.
 ## Read a fact
 
 ```ts
-import { Client } from "@vortxai/emem";
+import { Client, currentFact } from "@vortxai/emem";
 
 const em = new Client();
 const loc = (await em.locate({ place: "Mount Fuji" })) as { cell64: string };
-const res = (await em.recall({
-  cell: loc.cell64,
-  bands: ["copdem30m.elevation_mean"],
-})) as { facts: Array<{ value: number; fact_cid: string }> };
-console.log(res.facts[0].value);    // 3539.042236328125
-console.log(res.facts[0].fact_cid); // qejpz7cgvk347ordd6vrdtmwzprqlzcnkmotsjton2x4y2jjbplq
+const answer = await em.recall({ cell: loc.cell64, bands: ["copdem30m.elevation_mean"] });
+const fact = currentFact(answer, "copdem30m.elevation_mean");
+console.log(fact?.value, fact?.unit, fact?.fact_cid);
 ```
 
-The values in the comments came from `curl` on 7 November 2026. A recall
+A recall lists its facts oldest first, so `facts[0]` is the oldest reading
+and not the current one. `currentFact` returns the reading that the
+responder marks as current. Current means the newest that emem holds: read
+`observed_at` to see how old it is.
+
+On 29 December 2026 the value was `3751.64599609375` (metres). A recall
 on a cell that has no fact yet fetches the source data first. That first
 call can take tens of seconds.
 
@@ -116,12 +118,32 @@ also prints the receipt. Run it from `sdks/emem-ts` with
 `npx tsx examples/recall.ts`. `tsx` is not a dependency of the package, so
 `npx` downloads it on the first run.
 
+## Read a series and field outlines
+
+```ts
+const box = [75.8, 30.8, 75.81, 30.81] as const; // west, south, east, north
+
+const outlines = await em.fieldBoundaries({ polygon_bbox: box, max_features: 20 });
+const series = await em.fieldSeries({ start_date: "2026-06-01", end_date: "2026-07-31", bbox: box });
+```
+
+A box is four numbers in the order **west, south, east, north** (longitude
+first, as in GeoJSON), or `{ min_lat, min_lng, max_lat, max_lng }`. The call
+rejects with an `EmemError` for a box that cannot be: a latitude past 90, or
+a west that is not below the east. It cannot tell that you swapped latitude
+and longitude when the swapped box is a possible place too. The named form
+has no order to get wrong.
+
+`memoryToken({ cell, fact_cid })` gives the `emem:fact:` token of a fact, and
+`resolve(token)` gives the fact back.
+
 ## Configure the client
 
 | Option | Environment variable | Default | Effect |
 |---|---|---|---|
 | `baseUrl` | `EMEM_BASE_URL` | `https://emem.dev` | Responder root. Set it to use a self-hosted node. |
-| `timeoutMs` | `EMEM_TIMEOUT_SECS` | `180000` ms (180 s) | Stops a request that takes longer. |
+| `timeoutMs` | `EMEM_TIMEOUT_SECS` | `180000` ms (180 s) | The longest one try may take, with the whole reply read. |
+| `maxRetries` | none | `2` | How often a read is sent again. `0` turns it off. |
 | `fetch` | none | `globalThis.fetch` | Use a different `fetch`, for example in tests. |
 | `headers` | none | `{}` | Adds HTTP headers to every request. |
 | `apiKey` | `EMEM_API_KEY` | unset | The account key sent to `baseUrl`. emem.dev needs one for most reads. An empty string sends none. |
@@ -133,16 +155,72 @@ variable.
 ## Handle errors
 
 A response with an HTTP status other than 2xx throws `EmemHTTPError`. It
-has the fields `status`, `url` and `body`. `body` holds the parsed error
-JSON from the responder. `EmemHTTPError` extends `EmemError`, and the
+has the fields `status`, `url`, `body` and `retryAfter`. `body` holds the
+parsed error JSON from the responder. `EmemHTTPError` extends `EmemError`, and the
 package exports both. A refused credential (a 401 such as
 `sign_in_required`, or a 403 `insufficient_scope`) throws `EmemAuthError`,
 which extends `EmemHTTPError`. Its message names where keys are made, and
 `keySent` says whether the request carried a key: `false` means none was
 set, `true` means the key was revoked, expired or mistyped. The message
 never contains the key. When no `fetch` exists, the constructor throws
-`EmemError`. When a request goes past the timeout, the call rejects with
-the `AbortError` of the platform.
+`EmemError`.
+
+A call that takes longer than `timeoutMs` rejects with `EmemTimeoutError`,
+also when the reply began and then stopped. A 429 rejects with
+`EmemRateLimitError`, which extends `EmemHTTPError`; `retryAfter` is the
+number of seconds to wait, when the responder names one.
+
+The client sends a read again after a 429, a 502, a 503 or a connection that
+failed. It does this at most twice, waits as long as `Retry-After` says (or
+about 0.5 s, then 1 s), and rejects at once when the wait would be longer
+than 20 seconds. It never repeats a write (`backfill`) or a call that timed
+out.
+
+## Check an answer offline
+
+**The signature of a receipt covers the fact ids, not the values printed
+beside them.** An answer whose `value` was changed on the way still has a
+good receipt. A fact's id is the BLAKE3 hash of its signed bytes, so the
+check of a value needs those bytes. `verifyFacts` gets them from the open
+route `GET /v1/facts/<cid>`, hashes them on your machine, and compares the
+id, value, unit, band, cell and time with what the answer prints.
+
+```ts
+const verdict = await em.verifyFacts(answer);
+console.log(verdict.ok, verdict.state); // true facts_verified
+if (!verdict.ok) console.log(verdict.why);
+```
+
+With no network, keep the bytes with the answer and give them yourself. The
+subpath `@vortxai/emem/verify` holds the check without the client:
+
+```ts
+import { factIds, verifyFacts, verifyReceiptOffline } from "@vortxai/emem/verify";
+
+const held = new Map<string, Uint8Array>();
+for (const cid of factIds(answer)) {
+  const bytes = await em.factBytes(cid); // once, online
+  if (bytes) held.set(cid, bytes);
+}
+const later = verifyFacts(answer, held); // later, offline
+```
+
+`verdict.checked` and `verdict.notChecked` say in words what the check
+covered. It covers each printed object that carries a value and a fact id (or
+a cell and a band). It does not cover the prose of an answer, a number that
+the responder computed from facts, or the rows of `fieldSeries`, and it does
+not show that a measurement is right: only that this is what the key signed.
+`verifyReceiptOffline(receipt)` checks the signature alone, and its verdict
+has `valuesChecked: false`.
+
+Both trust one key: that of emem.dev, which the package holds as
+`EMEM_DEV_KEY`. A receipt that another key signed gives `foreign_key`,
+however good its signature is, because anybody can make a key. For a node of
+your own, read `responder.pubkey_b32` in its `/.well-known/emem.json` once,
+from the node itself and not from a receipt, and pass it as
+`{ expectedKey }`. The functions
+do not throw. The Python client `ememdev` has the same check, and both run
+the same test cases.
 
 ## Keep the receipt
 
@@ -157,12 +235,14 @@ object. On 7 November 2026 a recall receipt had these fields, among others:
 | `merkle_proof` | Inclusion proof for `fact_cids[0]`, when the log has one |
 | `fact_cids` | The CIDs of the facts that the receipt covers |
 
-To cite a fact, give `receipt.fact_cids[0]` and the responder public key.
+To cite a reading, give its own `fact_cid` (or its `memory_token`) and the
+responder public key. `receipt.fact_cids[0]` is the first fact of the answer,
+which is often not the one you used.
 The responder also publishes the key at
 [`/.well-known/emem.json`](https://emem.dev/.well-known/emem.json), field
-`federation.node.responder_pubkey_b32`.
+`responder.pubkey_b32`.
 
-This package has no offline verifier. To verify a receipt, use one of these:
+To check a receipt without this package, use one of these:
 
 - The browser verifier at [emem.dev/verify](https://emem.dev/verify). Its
   code is [`web/emem-verify-core.js`](https://github.com/Vortx-AI/emem/blob/main/web/emem-verify-core.js).

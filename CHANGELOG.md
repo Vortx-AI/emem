@@ -13,6 +13,15 @@ to verify.
 - The security policy names redb and sled as the storage and all three outside geocoders. The agent card no longer states a 30-day log limit: `log_retention_days` is `null`.
 - The privacy page of the ChatGPT app describes the app with a signed-in account.
 
+### @vortxai/emem 2.5.3, the JavaScript client, and emem-langmem 2.5.1
+
+- `verifyFacts` hashes the signed bytes of each fact on your machine and compares the id, value, unit, band, cell and time with what the answer prints. `verifyReceiptOffline` checks the signature alone and says so. Both are also in `@vortxai/emem/verify`, without the client. They expect emem.dev's key. **A receipt from a node of your own needs `expectedKey`.**
+- New calls: `fieldSeries`, `fieldBoundaries`, `memoryToken`, `resolve`, `factBytes` and `currentFact`.
+- `intent({ q })` and a `polygon_bbox` given as a list sent bodies that the server refused. Both work now. An impossible box is refused before it is sent.
+- The time limit covers the whole reply, and a late one throws `EmemTimeoutError`. A 429 throws `EmemRateLimitError` with `retryAfter`. Reads are sent again at most twice; writes never.
+- `emem-langmem` 2.5.1 mends its page: the example that reads emem.dev sends the account key. The code is the same as in 2.5.0.
+- How to change your code: `sdks/UPGRADE-2.5.3.md`.
+
 ### ememdev 2.5.3, the Python SDK alone
 
 - `claim_reward` and `step_reward` give the reward of one reasoning step from the intervals it states, on your machine. The recipe is `claim_step_reward@2`. `claim_step_reward@1` keeps its result.

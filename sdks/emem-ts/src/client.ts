@@ -18,6 +18,11 @@
  *   POST /v1/fetch             → Client.fetch
  *   POST /v1/backfill          → Client.backfill
  *   POST /v1/intent            → Client.intent
+ *   POST /v1/field_series      → Client.fieldSeries
+ *   POST /v1/field_boundaries  → Client.fieldBoundaries
+ *   POST /v1/memory_token      → Client.memoryToken
+ *   POST /v1/memory_token/resolve → Client.resolve
+ *   GET  /v1/facts/{cid}       → Client.factByCid, Client.factBytes
  *   POST /v1/heat_solve        → Client.heatSolve
  *   POST /v1/wave_solve        → Client.waveSolve
  *   POST /v1/jepa_predict      → Client.jepaPredict
@@ -43,23 +48,33 @@
  * `Authorization: Bearer <key>` to its own base URL only, and not on the
  * routes that answer without an account (see `auth.ts`). A refused
  * credential throws `EmemAuthError`, which names where keys are made.
+ *
+ * A reply that takes too long throws `EmemTimeoutError`. A 429 throws
+ * `EmemRateLimitError`, and `retryAfter` holds the seconds to wait. A read
+ * (see `READ_POSTS`) that meets a 429, 502 or 503, or no connection, is sent
+ * again at most `maxRetries` times (2 by default), and only when the wait is
+ * `MAX_RETRY_WAIT_S` or less. A write is never sent twice.
  */
 
 import type {
   AskRequest,
   BackfillRequest,
+  BBox,
   BoringQuery,
   ClientOptions,
   CompareBandsRequest,
   CompareRequest,
   DiffRequest,
   FetchRequest,
+  FieldBoundariesRequest,
+  FieldSeriesRequest,
   FindSimilarRequest,
   HeatSolveRequest,
   IntentRequest,
   JepaPredictRequest,
   Json,
   LocateRequest,
+  MemoryTokenRequest,
   QueryRegionRequest,
   RecallManyRequest,
   RecallPolygonRequest,
@@ -69,6 +84,7 @@ import type {
   WaveSolveRequest,
 } from "./types.js";
 import { isAuthRefusal, refusalMessage, resolveKey, routeOf, wantsKey } from "./auth.js";
+import { factIds, verifyFacts, type FactsVerdict, type VerifyOptions } from "./verify.js";
 import { VERSION } from "./version.js";
 
 // Read env vars without depending on @types/node — works in Node/Bun/Deno
@@ -84,6 +100,21 @@ const DEFAULT_TIMEOUT_MS = (() => {
   const n = raw ? Number(raw) : NaN;
   return Number.isFinite(n) && n > 0 ? n * 1000 : 180_000;
 })();
+
+const DEFAULT_MAX_RETRIES = 2;
+/** A longer wait than this is the caller's to decide, so the error is thrown. */
+export const MAX_RETRY_WAIT_S = 20;
+
+/** The POST routes that only read, so sending one again changes nothing. */
+export const READ_POSTS: ReadonlySet<string> = new Set(
+  (
+    "locate recall recall_many recall_polygon find_similar compare compare_bands trajectory diff query_region " +
+    "verify ask fetch intent heat_solve wave_solve jepa_predict field_boundaries field_series memory_token " +
+    "memory_token/resolve"
+  )
+    .split(" ")
+    .map((name) => `/v1/${name}`),
+);
 
 const USER_AGENT = `emem-ts/${VERSION} (+https://emem.dev)`;
 
@@ -102,6 +133,8 @@ export class EmemHTTPError extends EmemError {
     readonly url: string,
     readonly body: unknown,
     message?: string,
+    /** Seconds the responder asks you to wait, when it names any. */
+    readonly retryAfter?: number,
   ) {
     super(message ?? `emem responder returned ${status} for ${url}: ${stringify(body)}`);
   }
@@ -120,6 +153,116 @@ export class EmemAuthError extends EmemHTTPError {
   }
 }
 
+/** A 429: too many calls for now, or the plan's calls are used up. See `retryAfter`. */
+export class EmemRateLimitError extends EmemHTTPError {
+  override readonly name: string = "EmemRateLimitError";
+}
+
+/** A reply took longer than `timeoutMs`, whether it never began or stopped half way. */
+export class EmemTimeoutError extends EmemError {
+  override readonly name: string = "EmemTimeoutError";
+  constructor(readonly url: string, readonly timeoutMs: number) {
+    super(
+      `no complete answer from ${url} in ${timeoutMs / 1000} s. A first read of a place can take tens of seconds: give the client a longer timeoutMs, or ask for less.`,
+    );
+  }
+}
+
+/** Seconds from the Retry-After header (a number or a date), else from the body. */
+function retryAfterOf(headers: Headers, body: unknown): number | undefined {
+  const seconds = (v: number): number | undefined => (Number.isFinite(v) ? Math.max(0, v) : undefined);
+  const raw = headers.get("retry-after")?.trim();
+  if (raw) {
+    const n = Number(raw);
+    const got = seconds(Number.isNaN(n) ? (Date.parse(raw) - Date.now()) / 1000 : n);
+    if (got !== undefined) return got;
+  }
+  const o = body as { retry_after_s?: unknown; details?: { retry_after_s?: unknown } | null } | null;
+  if (o && typeof o === "object") {
+    for (const v of [o.retry_after_s, o.details?.retry_after_s]) if (typeof v === "number") return seconds(v);
+  }
+  return undefined;
+}
+
+const CORNERS = ["min_lng", "min_lat", "max_lng", "max_lat"] as const;
+type NamedBox = Record<(typeof CORNERS)[number], number>;
+
+/**
+ * The box with its corners named, which is the only form the server takes.
+ * Throws for a box that cannot be.
+ */
+function namedBox(box: BBox | undefined, name: string): NamedBox | undefined {
+  if (box === undefined || box === null) return undefined;
+  const bad = (what: string): EmemError =>
+    new EmemError(
+      `${name} is {min_lat, min_lng, max_lat, max_lng}, or four numbers [west, south, east, north] (longitude first, as in GeoJSON); ${what}`,
+    );
+  const given = box as unknown;
+  let out: NamedBox;
+  if (Array.isArray(given)) {
+    if (given.length !== 4) throw bad(`got ${given.length} numbers`);
+    out = Object.fromEntries(CORNERS.map((k, i) => [k, given[i]])) as NamedBox;
+  } else {
+    const keys = typeof given === "object" ? Object.keys(given as object) : [];
+    if (keys.length !== 4 || !CORNERS.every((k) => keys.includes(k))) throw bad(`got ${stringify(given)}`);
+    out = given as NamedBox;
+  }
+  for (const k of CORNERS) {
+    const top = k.endsWith("lat") ? 90 : 180;
+    if (typeof out[k] !== "number" || !(Math.abs(out[k]) <= top)) {
+      throw bad(`${k} is ${String(out[k])}, which is not a number within -${top} and ${top}`);
+    }
+  }
+  if (out.min_lat >= out.max_lat) throw bad(`min_lat ${out.min_lat} is not below max_lat ${out.max_lat}`);
+  if (out.min_lng >= out.max_lng) throw bad(`min_lng ${out.min_lng} is not below max_lng ${out.max_lng}`);
+  return out;
+}
+
+/** What a recall prints for one reading. */
+export interface PrintedFact {
+  band: string;
+  value: Json;
+  unit?: string;
+  cell?: string;
+  tslot?: number;
+  fact_cid?: string;
+  signed_at?: string;
+  observed_at?: string;
+  memory_token?: string;
+  current?: boolean;
+  [field: string]: Json | undefined;
+}
+
+/**
+ * The reading of `band` that a recall holds as current, or undefined.
+ *
+ * A recall lists its facts oldest first, so `facts[0]` is the oldest reading
+ * and not the answer. This follows the server's own mark (`answer_by_band`
+ * when the server sends it, `current_by_band`, or a fact's `current`). A
+ * band with no date, such as an elevation, has no mark: then it is the
+ * reading with the latest time slot, and of those the one signed last.
+ *
+ * Current means the newest that emem holds. Read the fact's `observed_at`
+ * to see how old it is.
+ */
+export function currentFact(response: unknown, band: string): PrintedFact | undefined {
+  const r = (response ?? {}) as Record<string, unknown>;
+  const facts = (Array.isArray(r["facts"]) ? (r["facts"] as Array<PrintedFact | null>) : []).filter(
+    (f): f is PrintedFact => typeof f === "object" && f !== null && f.band === band,
+  );
+  for (const index of ["answer_by_band", "current_by_band"]) {
+    const named = (r[index] as Record<string, unknown> | null | undefined)?.[band];
+    const cid = typeof named === "object" && named !== null ? (named as { fact_cid?: unknown }).fact_cid : named;
+    const found = typeof cid === "string" ? facts.find((f) => f.fact_cid === cid) : undefined;
+    if (found) return found;
+  }
+  const marked = facts.find((f) => f.current === true);
+  if (marked) return marked;
+  const later = (a: PrintedFact, b: PrintedFact): boolean =>
+    (a.tslot ?? 0) !== (b.tslot ?? 0) ? (a.tslot ?? 0) > (b.tslot ?? 0) : (a.signed_at ?? "") > (b.signed_at ?? "");
+  return facts.reduce<PrintedFact | undefined>((best, f) => (best === undefined || later(f, best) ? f : best), undefined);
+}
+
 function stringify(v: unknown): string {
   try {
     return typeof v === "string" ? v : JSON.stringify(v);
@@ -136,9 +279,32 @@ function stripUndefined<T extends Record<string, unknown>>(o: T): Partial<T> {
   return out as Partial<T>;
 }
 
+interface Reply {
+  status: number;
+  headers: Headers;
+  bytes: Uint8Array;
+}
+
+function parsed(headers: Headers, bytes: Uint8Array): unknown {
+  const text = new TextDecoder().decode(bytes);
+  return (headers.get("content-type") ?? "").startsWith("application/json") ? (JSON.parse(text) as unknown) : text;
+}
+
+/** A refusal's body: a proxy can label a page as JSON, and the status must still reach the caller. */
+function lenient(reply: Reply): unknown {
+  try {
+    return parsed(reply.headers, reply.bytes);
+  } catch {
+    return new TextDecoder().decode(reply.bytes);
+  }
+}
+
+const sleep = (seconds: number): Promise<void> => new Promise((done) => setTimeout(done, seconds * 1000));
+
 export class Client {
   readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly maxRetries: number;
   private readonly fetchImpl: typeof fetch;
   private readonly extraHeaders: Record<string, string>;
   // Not a property: a key on the instance would print with console.log(client).
@@ -147,6 +313,7 @@ export class Client {
   constructor(options: ClientOptions = {}) {
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
     const fImpl = options.fetch ?? globalThis.fetch;
     if (!fImpl) {
       throw new EmemError(
@@ -166,7 +333,17 @@ export class Client {
     // `get` below passes the latter.
     init: { body?: unknown; query?: Record<string, unknown> | undefined } = {},
   ): Promise<T> {
-    const url = new URL(path.startsWith("/") ? path : `/${path}`, `${this.baseUrl}/`);
+    const { headers, bytes } = await this.exchange(method, path, init);
+    return parsed(headers, bytes) as T;
+  }
+
+  /** One request, sent again where that is safe. Returns a 2xx reply, or throws. */
+  private async exchange(
+    method: "GET" | "POST",
+    path: string,
+    init: { body?: unknown; query?: Record<string, unknown> | undefined; accept?: string },
+  ): Promise<Reply> {
+    const url = new URL(`${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`);
     if (init.query) {
       for (const [k, v] of Object.entries(init.query)) {
         if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
@@ -174,10 +351,11 @@ export class Client {
     }
 
     const headers: Record<string, string> = {
-      accept: "application/json",
+      accept: init.accept ?? "application/json",
       "user-agent": USER_AGENT,
       ...this.extraHeaders,
     };
+    if (init.accept !== undefined) headers["accept"] = init.accept;
     let body: BodyInit | undefined;
     if (init.body !== undefined) {
       headers["content-type"] = "application/json";
@@ -194,40 +372,61 @@ export class Client {
       keySent = true;
     }
 
-    let resp = await this.send(href, method, headers, body);
-    // An open route that asks for an account all the same: once more, with the key.
-    if (resp.status === 401 && key && !keySent && own) {
-      await resp.body?.cancel();
-      headers["authorization"] = `Bearer ${key}`;
-      keySent = true;
-      resp = await this.send(href, method, headers, body);
-    }
-
-    const ct = resp.headers.get("content-type") ?? "";
-    const parsed: unknown = ct.startsWith("application/json")
-      ? await resp.json()
-      : await resp.text();
-    if (!resp.ok) {
-      if (own && isAuthRefusal(resp.status, parsed)) {
-        throw new EmemAuthError(resp.status, href, parsed, keySent);
+    const read = method === "GET" || READ_POSTS.has(path);
+    for (let attempt = 0; ; attempt++) {
+      const again = read && attempt < this.maxRetries;
+      const backoff = 0.5 * 2 ** attempt + Math.random() / 4;
+      let reply: Reply;
+      try {
+        reply = await this.send(href, method, headers, body);
+        // An open route that asks for an account all the same: once more, with the key.
+        if (reply.status === 401 && key && !keySent && own) {
+          headers["authorization"] = `Bearer ${key}`;
+          keySent = true;
+          reply = await this.send(href, method, headers, body);
+        }
+      } catch (e) {
+        // fetch reports a connection that failed as a TypeError.
+        if (!again || !(e instanceof TypeError)) throw e;
+        await sleep(backoff);
+        continue;
       }
-      throw new EmemHTTPError(resp.status, href, parsed);
+      if (reply.status >= 200 && reply.status < 300) return reply;
+
+      const answer = lenient(reply);
+      if (own && isAuthRefusal(reply.status, answer)) {
+        throw new EmemAuthError(reply.status, href, answer, keySent);
+      }
+      const retryAfter = retryAfterOf(reply.headers, answer);
+      const wait = retryAfter ?? backoff;
+      if (again && [429, 502, 503].includes(reply.status) && wait <= MAX_RETRY_WAIT_S) {
+        await sleep(wait);
+        continue;
+      }
+      const Kind = reply.status === 429 ? EmemRateLimitError : EmemHTTPError;
+      throw new Kind(reply.status, href, answer, undefined, retryAfter);
     }
-    return parsed as T;
   }
 
+  /** One try: the request and the whole reply, within `timeoutMs`. */
   private async send(
     href: string,
     method: string,
     headers: Record<string, string>,
     body: BodyInit | undefined,
-  ): Promise<Response> {
+  ): Promise<Reply> {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-    try {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new EmemTimeoutError(href, this.timeoutMs));
+        ctrl.abort();
+      }, this.timeoutMs);
+    });
+    const work = (async (): Promise<Reply> => {
       // A redirect to another origin drops Authorization (Fetch standard,
       // and Node 18+), so the key does not follow one off this node.
-      return await this.fetchImpl(href, {
+      const resp = await this.fetchImpl(href, {
         method,
         headers: { ...headers },
         // `null`, not `undefined`: RequestInit.body is declared
@@ -236,8 +435,15 @@ export class Client {
         body: body ?? null,
         signal: ctrl.signal,
       });
+      return { status: resp.status, headers: resp.headers, bytes: new Uint8Array(await resp.arrayBuffer()) };
+    })();
+    try {
+      // The timer runs until the body is read: a server that sends headers
+      // and then stalls would otherwise be waited for without end.
+      return await Promise.race([work, late]);
     } finally {
       clearTimeout(timer);
+      work.catch(() => {}); // an abort that arrives after the timeout
     }
   }
 
@@ -263,8 +469,8 @@ export class Client {
     return this.post("/v1/recall_many", { ...req });
   }
 
-  recallPolygon(req: RecallPolygonRequest): Promise<Json> {
-    return this.post("/v1/recall_polygon", { ...req });
+  async recallPolygon(req: RecallPolygonRequest): Promise<Json> {
+    return this.post("/v1/recall_polygon", { ...req, polygon_bbox: namedBox(req.polygon_bbox, "polygon_bbox") });
   }
 
   findSimilar(req: FindSimilarRequest): Promise<Json> {
@@ -287,8 +493,10 @@ export class Client {
     return this.post("/v1/diff", { ...req });
   }
 
-  queryRegion(req: QueryRegionRequest): Promise<Json> {
-    return this.post("/v1/query_region", { ...req });
+  async queryRegion(req: QueryRegionRequest): Promise<Json> {
+    // This route alone takes the four numbers, in the same order.
+    const box = namedBox(req.bbox, "bbox");
+    return this.post("/v1/query_region", { ...req, bbox: box && CORNERS.map((k) => box[k]) });
   }
 
   verify(req: VerifyRequest): Promise<Json> {
@@ -307,8 +515,69 @@ export class Client {
     return this.post("/v1/backfill", { ...req });
   }
 
-  intent(req: IntentRequest): Promise<Json> {
-    return this.post("/v1/intent", { ...req });
+  async intent(req: IntentRequest): Promise<Json> {
+    const { q, ...fields } = req;
+    return this.post("/v1/intent", {
+      ...fields,
+      type: req.type ?? "ask",
+      description: req.description ?? q,
+      bbox: namedBox(req["bbox"] as BBox | undefined, "bbox"),
+    });
+  }
+
+  // ── Fields ────────────────────────────────────────────────────────────
+  /** An index over an area through time. The signed record is public. */
+  async fieldSeries(req: FieldSeriesRequest): Promise<Json> {
+    return this.post("/v1/field_series", { index: "ndvi", ...req, bbox: namedBox(req.bbox, "bbox") });
+  }
+
+  /** The outlines of the farm fields in a place or a box, as GeoJSON. */
+  async fieldBoundaries(req: FieldBoundariesRequest): Promise<Json> {
+    return this.post("/v1/field_boundaries", { ...req, polygon_bbox: namedBox(req.polygon_bbox, "polygon_bbox") });
+  }
+
+  // ── Tokens and signed facts ───────────────────────────────────────────
+  /** The `emem:fact:` token of a fact, for another agent to read the same bytes. */
+  memoryToken(req: MemoryTokenRequest): Promise<Json> {
+    return this.post("/v1/memory_token", { ...req });
+  }
+
+  /** The fact that an `emem:fact:` token names. */
+  resolve(token: string): Promise<Json> {
+    return this.post("/v1/memory_token/resolve", { token });
+  }
+
+  /** The same as `resolve`, under the Python client's longer name. */
+  memoryTokenResolve(token: string): Promise<Json> {
+    return this.resolve(token);
+  }
+
+  factByCid(cid: string): Promise<Json> {
+    return this.get(`/v1/facts/${encodeURIComponent(cid)}`);
+  }
+
+  /** The signed bytes of a fact, whose blake3 hash is its id. Undefined when the node does not hold them. */
+  async factBytes(cid: string): Promise<Uint8Array | undefined> {
+    try {
+      return (await this.exchange("GET", `/v1/facts/${encodeURIComponent(cid)}`, { accept: "application/cbor" })).bytes;
+    } catch (e) {
+      if (e instanceof EmemHTTPError && e.status === 404) return undefined;
+      throw e;
+    }
+  }
+
+  /**
+   * Check every fact a response prints: gets the signed bytes of each,
+   * hashes them here, and compares the id, value, unit, band, cell and time.
+   * Call the function `verifyFacts` to give the bytes yourself.
+   */
+  async verifyFacts(response: unknown, options: VerifyOptions = {}): Promise<FactsVerdict> {
+    const held = new Map<string, Uint8Array>();
+    for (const cid of factIds(response)) {
+      const bytes = await this.factBytes(cid);
+      if (bytes) held.set(cid, bytes);
+    }
+    return verifyFacts(response, held, options);
   }
 
   // ── Physics solvers ─────────────────────────────────────────────────

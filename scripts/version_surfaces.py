@@ -141,13 +141,15 @@ SELF_TEST = [
 ]
 
 
-PY_SDK = "sdks/emem-py/pyproject.toml"
+# The clients that a registry takes alone, by a workflow run by hand.
+OWN_PATCH = {"sdks/emem-py/pyproject.toml", "sdks/emem-langmem/pyproject.toml", "sdks/emem-ts/package.json",
+             "sdks/emem-ts/src/version.ts"}
 
 
 def later_patch(own: str, workspace: str) -> bool:
-    """The Python client may be a later patch of the workspace's own minor.
-    PyPI takes it alone (`publish-pypi.yml`, run by hand), and a client fix
-    must not wait for a node release. A new minor still moves every surface."""
+    """A client may be a later patch of the workspace's own minor. PyPI and npm
+    take it alone, and a client fix must not wait for a node release. A new
+    minor still moves every surface."""
     a, b = ([int(x) for x in v.split(".")] for v in (own, workspace))
     return a[:2] == b[:2] and a[2] > b[2]
 
@@ -190,7 +192,7 @@ def main() -> int:
                          f"a checker that finds nothing has not checked anything.")
             continue
         checked += 1
-        if fname == PY_SDK and later_patch(m.group(1), want):
+        if fname in OWN_PATCH and later_patch(m.group(1), want):
             print(f"{fname} is {m.group(1)}, a patch of its own after {want}")
             continue
         if m.group(1) != want:

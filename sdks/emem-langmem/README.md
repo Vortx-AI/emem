@@ -124,12 +124,13 @@ write. The `BaseStore` interface has no place for it, so `EmemStore`
 drops it. To get the receipt, call the MCP tool directly:
 
 ```python
-import json, uuid
+import json, os, uuid
 import httpx
 
 path = "/memories/by_attester/y6dg4qz6/integration-friction-log-2026-08-11.md"
 r = httpx.post(
     "https://emem.dev/mcp",
+    headers={"authorization": f"Bearer {os.environ['EMEM_API_KEY']}"},
     json={
         "jsonrpc": "2.0",
         "id": str(uuid.uuid4()),
@@ -158,9 +159,10 @@ print(v.ok, v.state, v.signer_b32[:8])
 ```
 
 We ran this on 7 November 2026. The receipt had `preimage_version` 2.
-The function checks the signature against the key in the receipt. Compare
-`v.signer_b32` with `federation.node.responder_pubkey_b32` in
-[/.well-known/emem.json](https://emem.dev/.well-known/emem.json).
+The function checks the signature by emem.dev's key, which the client holds.
+For a node of your own, pass `expected_key=`. The signature covers the fact
+ids and not the values printed beside them: `ememdev.Client().verify_facts(body)`
+checks those too.
 You can also paste the receipt into the
 [verify page](https://emem.dev/verify).
 

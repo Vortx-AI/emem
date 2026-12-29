@@ -17,7 +17,7 @@ python -c 'from llama_index.tools.emem import EmemToolSpec; print(EmemToolSpec()
 
 The second line prints the cell64 address of Mount Fuji
 (`defi.zb592.nUkO.zEzE` on 7 November 2026). For the protocol itself, read
-[docs/quickstart.md](https://github.com/Vortx-AI/emem/blob/main/docs/quickstart.md)
+[the quickstart](https://emem.dev/docs/start/quickstart/)
 and [docs/agents.md](https://github.com/Vortx-AI/emem/blob/main/docs/agents.md).
 
 ## What the tools return
@@ -55,6 +55,9 @@ print(fact["cite"])                  # emem:fact:defi.zb592.nUkO.zEzE:qejpz7cg..
 print(emem.resolve_token(fact["cite"])["value"])          # 3539.042236328125
 print(emem.verify_receipt(res["receipt"])["signature_valid"])  # True
 ```
+
+This band has one reading. A band with dates, such as `indices.ndvi`, has many,
+oldest first: take the one with the highest `tslot`, not `facts[0]`.
 
 ## Use the tools in an agent
 

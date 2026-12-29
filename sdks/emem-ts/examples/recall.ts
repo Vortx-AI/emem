@@ -1,5 +1,5 @@
 /**
- * Minimal end-to-end smoke example: locate → recall → cite a receipt.
+ * Minimal end-to-end smoke example: locate → recall → check → cite.
  *
  *   npx tsx examples/recall.ts
  *
@@ -8,7 +8,7 @@
  *   EMEM_BASE_URL=http://localhost:5051 npx tsx examples/recall.ts
  */
 
-import { Client } from "../src/index.js";
+import { Client, currentFact } from "../src/index.js";
 
 async function main(): Promise<void> {
   const em = new Client();
@@ -18,24 +18,15 @@ async function main(): Promise<void> {
   if (!cell) throw new Error(`Mount Fuji did not resolve to a cell64: ${JSON.stringify(loc)}`);
   console.log(`resolved Mount Fuji → cell64 = ${cell}`);
 
-  const facts = (await em.recall({
-    cell,
-    bands: ["copdem30m.elevation_mean"],
-  })) as {
-    facts?: Array<{ band?: string; value?: number; fact_cid?: string; tslot?: number }>;
-    receipt?: { responder_pubkey_b32?: string; fact_cids?: string[] };
-  };
+  const answer = await em.recall({ cell, bands: ["copdem30m.elevation_mean"] });
+  const fact = currentFact(answer, "copdem30m.elevation_mean");
+  if (!fact) throw new Error("emem holds no elevation there");
+  console.log(`  ${fact.band} = ${fact.value} ${fact.unit ?? ""}`);
+  console.log(`  cite it as ${fact.fact_cid}`);
 
-  for (const f of facts.facts ?? []) {
-    console.log(
-      `  ${f.band ?? "?"} = ${f.value ?? "?"} ` +
-        `(cid=${(f.fact_cid ?? "").slice(0, 12)}…, tslot=${f.tslot ?? "?"})`,
-    );
-  }
-
-  const pk = facts.receipt?.responder_pubkey_b32 ?? "";
-  const cids = facts.receipt?.fact_cids ?? [];
-  console.log(`  receipt: signed by ${pk.slice(0, 16)}… over ${cids.length} fact CID(s)`);
+  // For a node of your own, pass its key as { expectedKey }.
+  const verdict = await em.verifyFacts(answer);
+  console.log(`  checked here: ${verdict.state}. ${verdict.why}`);
 }
 
 main().catch((err) => {
