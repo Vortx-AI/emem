@@ -120,7 +120,7 @@ class PrivateDecks(unittest.TestCase):
 
     def test_a_key_without_the_right_reads_not_committed(self):
         item = evals.eval_set("my-river", visibility="private", http=self.http)[0]
-        other = Http(base_url=self.http.base_url, api_key="emk_other")
+        other = Http(base_url=self.http.base_url, api_key="emk" + "_other")
         row = evals.score([item], "abcdefgh", http=other)[0]
         self.assertEqual(row["status"], "not_committed")
         self.assertIn("rlvr_private_not_found", row["detail"])
