@@ -15,6 +15,10 @@ and a version 2 task by `rlvr_reward@2`, with the floor L its rule names,
 or by `rlvr_reward@3`, which is @2 except that quantiles that decrease are
 sorted and then scored, where @2 gives them the floor,
 
+The proposed `rlvr_reward@4` (`limited_reward`, named by no deck) holds
+every quantile, the reference and the outcome to limits the task names, and
+pays (S_ref - S) / scale with no floor and no clip,
+
 with S_ref the reference forecast's score on the same outcome. Abstaining
 earns 0 (the reference's reward); a malformed forecast earns -1 under @1
 and L under @2 and @3.
@@ -25,13 +29,14 @@ Every sum runs in the Rust order (levels in order, from -0.0 as Rust's
 
 from __future__ import annotations
 
+import dataclasses
 import math
-from dataclasses import dataclass
-from typing import Any, Iterable, Optional, Sequence, Tuple
+from dataclasses import dataclass, field
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 from . import _serde
 from ._common import f64, fdiv, text, total_key
-from .task import REWARD_2, REWARD_3, Task, _json_f64, _json_f64_list, fmax
+from .task import REWARD_2, REWARD_3, REWARD_4, RewardRule, Task, TaskError, _json_f64, _json_f64_list, fmax
 
 __all__ = [
     "Forecast",
@@ -51,11 +56,18 @@ __all__ = [
     "bound",
     "is_reward_2",
     "is_reward_3",
+    "is_reward_4",
+    "hold",
+    "share",
+    "top",
+    "check_limits",
+    "limited_reward",
     "UNREVEALED",
     "malformed",
     "score",
     "reward",
     "skill",
+    "skill_counts",
 ]
 
 MALFORMED = -1.0
@@ -151,6 +163,10 @@ class Scored:
     reference_score: Optional[float] = None
     reward: Optional[float] = None
     why: Optional[str] = None
+    counts: Optional[Tuple[float, float]] = field(default=None, compare=False, repr=False)
+    """For a malformed forecast whose outcome is known: the (S, S_ref) that
+    `skill` counts, S = S_ref - reward * scale, as the server's board does. Not
+    part of the signed result, so `to_value` leaves it out."""
 
     def __post_init__(self) -> None:
         need = {
@@ -182,8 +198,8 @@ class Scored:
         return cls("abstained", reference_score=reference_score, reward=reward)
 
     @classmethod
-    def malformed(cls, why: str, reward: float = MALFORMED) -> "Scored":
-        return cls("malformed", why=why, reward=reward)
+    def malformed(cls, why: str, reward: float = MALFORMED, counts: Optional[Tuple[float, float]] = None) -> "Scored":
+        return cls("malformed", why=why, reward=reward, counts=counts)
 
     @classmethod
     def void(cls) -> "Scored":
@@ -322,6 +338,10 @@ def is_reward_3(task: Task) -> bool:
     return task.reward is not None and task.reward.recipe == REWARD_3
 
 
+def is_reward_4(task: Task) -> bool:
+    return task.reward is not None and task.reward.recipe == REWARD_4
+
+
 def unrevealed() -> "Scored":
     """A seal-only commit not revealed by the outcome read, under @1."""
     return Scored.malformed(UNREVEALED, MALFORMED)
@@ -343,11 +363,14 @@ def _clamp(x: float, lo: float, hi: float) -> float:
 
 def reward(task: Task, forecast: Forecast, reference: Forecast, outcome: Optional[float]) -> Scored:
     """Score `forecast` against `outcome` (None: void) and the reference."""
+    if is_reward_4(task):
+        return limited_reward(task, forecast, reference, outcome)
     if forecast.kind == "quantiles" and is_reward_3(task):
         forecast = Forecast.quantiles(sorted(forecast.value, key=total_key))
     why = malformed(task, forecast)
     if why is not None:
-        return Scored.malformed(why, floor(task))
+        ref = None if outcome is None else score(task, reference, float(outcome))
+        return Scored.malformed(why, floor(task), None if ref is None else (ref - floor(task) * task.scale, ref))
     if outcome is None:
         return Scored.void()
     y = float(outcome)
@@ -366,6 +389,75 @@ def reward(task: Task, forecast: Forecast, reference: Forecast, outcome: Optiona
     return Scored.scored(s, s_ref, r)
 
 
+def hold(x: float, limits: Tuple[float, float]) -> float:
+    """`x`, or the limit it is beyond."""
+    return _clamp(x, limits[0], limits[1])
+
+
+def share(levels: Sequence[float]) -> float:
+    """Twice the larger of the mean level and 1 less it: 1 for levels that
+    pair around 0.5."""
+    a = -0.0
+    for tau in levels:
+        a += tau
+    n = float(len(levels))
+    return fdiv(2.0 * fmax(a, n - a), n)
+
+
+def top(levels: Sequence[float], limits: Tuple[float, float], scale: float) -> float:
+    """The most a forecast can earn under `rlvr_reward@4`, and lose."""
+    return fdiv(share(levels) * (limits[1] - limits[0]), scale)
+
+
+def check_limits(task: Task) -> None:
+    """Raise unless `task` is a whole `rlvr_reward@4` task: quantiles, two
+    limits in order, and a floor no higher than the least pay (`-top`), so
+    that no outcome makes a commit better hidden than shown. `Task.validate`
+    refuses `rlvr_reward@4`: no deck may name a recipe that is only proposed."""
+    r = task.reward
+    if not is_reward_4(task) or r.limits is None or task.form.kind != "quantiles":  # type: ignore[union-attr]
+        raise TaskError.Reward()
+    dataclasses.replace(task, reward=RewardRule(REWARD_3, r.floor)).validate()  # type: ignore[union-attr]
+    lo, hi = r.limits  # type: ignore[union-attr]
+    if not (abs(lo) <= MAX_ABS_QUANTILE and abs(hi) <= MAX_ABS_QUANTILE and lo < hi):
+        raise TaskError.Reward()
+    if not r.floor <= -top(task.form.levels, r.limits, task.scale):  # type: ignore[union-attr]
+        raise TaskError.Reward()
+
+
+def limited_reward(task: Task, forecast: Forecast, reference: Forecast, outcome: Optional[float]) -> Scored:
+    """`rlvr_reward@4`: hold every quantile, the reference's and the outcome
+    to the task's limits, then pay (S_ref - S) / scale. A decreasing set
+    of quantiles is not malformed: it is sorted before it is scored, as under
+    `rlvr_reward@3`, which never lowers what it earns."""
+    check_limits(task)
+    levels, limits = task.form.levels, task.reward.limits  # type: ignore[union-attr]
+    n = len(levels)
+    if forecast.kind not in ("quantiles", "abstain"):
+        why = "the task asks for quantiles"
+    elif forecast.kind == "quantiles" and len(forecast.value) != n:
+        why = f"{len(forecast.value)} quantiles for {n} levels"
+    elif forecast.kind == "quantiles" and not all(math.isfinite(v) for v in forecast.value):
+        why = "a quantile that is not a finite number"
+    else:
+        why = None
+
+    def held(values: Sequence[float]) -> float:
+        return quantile_score(levels, sorted((hold(v, limits) for v in values), key=total_key), hold(float(outcome), limits))  # type: ignore[arg-type]
+
+    fits = reference.kind == "quantiles" and len(reference.value) == n
+    if why is not None:
+        ref = held(reference.value) if outcome is not None and fits else None
+        return Scored.malformed(why, floor(task), None if ref is None else (ref - floor(task) * task.scale, ref))
+    if outcome is None or not fits:
+        return Scored.void()
+    s_ref = held(reference.value)
+    if forecast.kind == "abstain":
+        return Scored.abstained(s_ref, 0.0)
+    s = held(forecast.value)
+    return Scored.scored(s, s_ref, fdiv(s_ref - s, task.scale))
+
+
 def raw_reward(task: Task, scored: Scored) -> Optional[float]:
     """(S_ref - S) / scale for a scored forecast, before the recipe's bound;
     None for anything else. Served beside a signed reward, never signed."""
@@ -376,28 +468,47 @@ def raw_reward(task: Task, scored: Scored) -> Optional[float]:
 
 def bound(task: Task, scored: Scored) -> Optional[bool]:
     """Whether the recipe's bound moved the reward: the clip to [-1, 1]
-    under @1, the floor under @2 and @3. None for anything but a scored forecast."""
+    under @1, the floor under @2 and @3, never under @4. None for anything but a scored forecast."""
     raw = raw_reward(task, scored)
     if raw is None:
         return None
     if task.reward is None:
         return not (-1.0 <= raw <= 1.0)
+    if is_reward_4(task):
+        return False
     return raw < task.reward.floor
 
 
 def skill(results: Iterable[Scored]) -> Optional[float]:
     """Skill over a set of scored tasks, for a leaderboard:
-    1 - sum(S) / sum(S_ref), each abstention counted as the reference. A ratio
-    of sums, not a mean of ratios. None when nothing was scored or the
-    reference was perfect throughout."""
-    s, s_ref = 0.0, 0.0
+    1 - sum(S) / sum(S_ref), each abstention counted as the reference and each
+    malformed forecast at the recipe's floor, S = S_ref - floor * scale, as the
+    server's board counts it, so a bad forecast sent malformed gains only what
+    it lost beyond the floor (one scale under `rlvr_reward@1`). A ratio of sums, not a mean of ratios. None when nothing was scored or the
+    reference was perfect throughout. `skill_counts` says how many were counted
+    so."""
+    return skill_counts(results)[0]
+
+
+def skill_counts(results: Iterable[Scored]) -> Tuple[Optional[float], int, int]:
+    """`skill`, how many malformed forecasts it counts at the floor, and how
+    many it had to leave out because the result does not say what the reference
+    scored: one read back from JSON, or one never revealed. With any left out,
+    the skill is too high: compare on the mean reward."""
+    pairs: List[Tuple[float, float]] = []
+    at_floor = left_out = 0
     for r in results:
         if r.status == "scored":
-            s += r.score  # type: ignore[operator]
-            s_ref += r.reference_score  # type: ignore[operator]
+            pairs.append((r.score, r.reference_score))  # type: ignore[arg-type]
         elif r.status == "abstained":
-            s += r.reference_score  # type: ignore[operator]
-            s_ref += r.reference_score  # type: ignore[operator]
-    if s_ref > 0.0:
-        return 1.0 - s / s_ref
-    return None
+            pairs.append((r.reference_score, r.reference_score))  # type: ignore[arg-type]
+        elif r.status == "malformed" and r.counts is not None:
+            pairs.append(r.counts)
+            at_floor += 1
+        elif r.status == "malformed":
+            left_out += 1
+    s, s_ref = 0.0, 0.0
+    for a, b in pairs:
+        s += a
+        s_ref += b
+    return (1.0 - s / s_ref if s_ref > 0.0 else None), at_floor, left_out

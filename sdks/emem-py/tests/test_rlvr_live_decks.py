@@ -138,4 +138,19 @@ def test_a_summary_counts_the_answers_the_skill_leaves_out():
             {"status": "malformed", "reward": -10.0},
         ]
     )
-    assert got["skill"] == 0.5 and got["skill_leaves_out"] == 1 and got["mean_reward"] == -4.75
+    assert got["skill"] is None and got["skill_leaves_out"] == 1 and got["mean_reward"] == -4.75
+    # With the reference's score known, it counts at the floor, as on the board.
+    row = {"status": "malformed", "reward": -10.0, "counts_as": {"score": 22.0, "reference_score": 2.0}}
+    got = evals.summarize([{"status": "scored", "score": 1.0, "reference_score": 2.0, "reward": 0.5}, row])
+    assert got["skill"] == 1 - 23 / 4 and (got["skill_counts_at_floor"], got["skill_leaves_out"]) == (1, 0)
+
+
+def test_a_malformed_result_says_what_it_counts_as():
+    t = read_deck(DECKS["era5-t2m-72h-v2"]["deck"]).tasks_for_day(20_815)[0]
+    ref = Forecast.quantiles([10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0])
+    r = {"reference": {"forecast": ref.to_value()}, "outcome": {"value": 13.5}}
+    item = {"task": json.loads(t.to_json())}
+    s_ref = reward(t, ref, ref, 13.5).score
+    assert evals._counts(item, r, "malformed") == {"score": s_ref + 10.0 * t.scale, "reference_score": s_ref}
+    assert evals._counts(item, r, "unrevealed") == {"score": s_ref + 100.0 * t.scale, "reference_score": s_ref}
+    assert evals._counts(item, r, "scored") is None and evals._counts(item, {}, "malformed") is None and evals._counts({}, r, "malformed") is None

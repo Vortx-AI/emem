@@ -9,6 +9,10 @@
 - `inspect_task`: a UK AISI Inspect task whose scorer calls the pack's
   recipe (inspect-ai 0.3.293).
 
+The desk tasks (`ememdev.rlvr.desk`), which take many turns, have their own
+functions in the same three modules: `make_desk_environment`, `desk_rows` with
+`desk_turn` and `desk_reward`, and `desk_task`.
+
 Each framework is imported only when its adapter is called, so none is a
 dependency of ememdev. A reply that does not parse scores as a malformed
 forecast (-1), so a policy cannot earn an abstention's 0 by writing text

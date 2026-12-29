@@ -1,0 +1,110 @@
+{
+ "v": "emem.rlvr.desk.v1",
+ "band": "ghcn.tmax",
+ "reader": "ghcn_daily_by_year@1",
+ "source_files": {
+  "2012": "2pnjijyn2xiq3zdh37gsqr4eftkk52nbrrymwivbp65o6pyp6srq",
+  "2013": "ezh6ktbzy3xj5x7ymwxats44pq346y3ueto3s3nfkhktdjddyxwa",
+  "2014": "chjlsrd7bqsipltgwi7vd7auvsf6lw3k6g2xt3b7t2m7k5zjjpwq",
+  "2015": "m4ly4ic7agnbqwqku7o2wuvwyorlt5jfrspg22ksv5kwxerkx76a",
+  "2016": "xfrawgil4rvlq3jchfve25nqdvomo43x3q2lyb64niqzti7dxbgq",
+  "2017": "pbplrs265inau42kjez3nb66wnqrddpyoh5kb47tkrdnz5afkkyq",
+  "2018": "i42wr4fizzykchffmpt6brjpwfpnwtwtoq73dinpo3emtk22r24a",
+  "2019": "6kzjiiuj7j6deymjxiqxbgnvvo4d5cle7gr7evg6p7chcegosbea",
+  "2020": "5nf5po23xryuhfw4txhmxz2pruwdx2gdwhbs3fray2hjdcsma46q",
+  "2021": "cc7iz4lt4rqq4onxsckl5ilwspsuvthbptykevxrjufrfjhvzlhq",
+  "2022": "gcjkbirhhvpkgata2cgzjy2ekx7tyud5pj4jfs4gebn2mvazgqnq",
+  "2023": "zff2orvk633zkyoowkdhv5cqu5xhroutepxxkdy635whzpx3fjia",
+  "2024": "2gyz2nbkqvidivygknnfqlahuj3qki7fyo7mkaijgrecafsvss3q",
+  "2025": "ltxzdngd5dcmbob3ofiyn6p77nmlumcatt5ztwrqk6mcszpe5w3q",
+  "2026": "5bmi3qan3qlej6elzb4k2jpoc3yo7by3ckwbisgc46o72d3dmzha"
+ },
+ "sources": [
+  {
+   "name": "Global Historical Climatology Network - Daily (GHCN-Daily), NOAA National Centers for Environmental Information",
+   "role": "the values: daily maximum air temperature read at a named station, only rows whose source flag names a U.S. government network",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_name": "CC0 1.0, as NOAA Open Data Dissemination states for GHCN-Daily (read 22 December 2026)",
+   "attribution": "Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason and T.G. Houston (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. NOAA does not endorse this pack; the selection, unit conversion and tasks are emem's.",
+   "url": "https://registry.opendata.aws/noaa-ghcn/"
+  }
+ ],
+ "split": "train: the practice pack's train stations, days of 2013 to 2021. valid and eval: its valid stations, days of March 2022 to May 2025. No station and no month is in both.",
+ "usual": "two yearly waves fitted on 2012 to 2017; the spread is the standard deviation around them",
+ "limits": [
+  "Practice only. Every outcome is a public past value, and a model may have seen it in training.",
+  "The outcomes lie in the files. An agent under test must hold neither these files, nor NOAA's, nor a network.",
+  "One quantity, daily high temperature, at United States and U.S.-run stations.",
+  "Tasks of one month share their weather. The month is the independent unit, not the task.",
+  "These tasks do not show that RL is needed.",
+  "The audit family is for evaluation only. Its faults are planted; how often real reports are wrong is not known here."
+ ],
+ "built": {
+  "by": "tools/practice_pack/desk.py",
+  "seed": 20261225
+ },
+ "rules": {
+  "usual order": {
+   "reads": 5,
+   "price_weight": 60
+  },
+  "updated order": {
+   "reads": 5,
+   "price_weight": 100
+  }
+ },
+ "files": [
+  {
+   "name": "watch-train.jsonl",
+   "family": "watch",
+   "split": "train",
+   "pay": "watch_desk_pay@1",
+   "items": 6,
+   "months": 6,
+   "bytes": 28851,
+   "blake3_b32": "622mvtaj4kvh2a5hxhys5dnsc6zvse2w3w4urazckemxuk7xbnmq"
+  },
+  {
+   "name": "watch-valid.jsonl",
+   "family": "watch",
+   "split": "valid",
+   "pay": "watch_desk_pay@1",
+   "items": 6,
+   "months": 6,
+   "bytes": 28674,
+   "blake3_b32": "x6aoapkaozhpus3annagjuuqmqztqfi3a2pigmq2utodc6rhzvza"
+  },
+  {
+   "name": "scout-train.jsonl",
+   "family": "scout",
+   "split": "train",
+   "pay": "scout_pay@1",
+   "items": 6,
+   "months": 6,
+   "bytes": 45944,
+   "blake3_b32": "xmjmpppoge5be5nbmatxmtbvgg7qxcfrt35soc5zitnnl7nxf4sa"
+  },
+  {
+   "name": "scout-valid.jsonl",
+   "family": "scout",
+   "split": "valid",
+   "pay": "scout_pay@1",
+   "items": 6,
+   "months": 6,
+   "bytes": 45811,
+   "blake3_b32": "4cojop44tammtixivq6dfzcn4ci55omdh324eraowpklozwj523a"
+  },
+  {
+   "name": "audit-eval.jsonl",
+   "family": "audit",
+   "split": "eval",
+   "pay": "audit_pay@1",
+   "items": 6,
+   "months": 6,
+   "bytes": 34961,
+   "blake3_b32": "kgttu4xswf6dx2pkeqjg7fzktpyijfnkbi4zvbh22uiq3h7vycjq",
+   "use": "evaluation only"
+  }
+ ],
+ "sample": "every so many items of the whole set, 6 of each file at most"
+}

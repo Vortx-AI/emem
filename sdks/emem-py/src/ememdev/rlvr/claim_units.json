@@ -1,0 +1,259 @@
+{
+ "_doc": "How the claim check reads a written number against a signed reading. Each band lists the units a writer may use, as band value = written * scale + offset, with exact decimal or fraction strings, and the reading's stated error (margin, in the band's unit) with its basis. proofs/Emem/Claim.lean states the verdict and proves it; proofs/Emem/ClaimTable.lean checks this table. A unit not listed is not checkable, never guessed. Symbols match without regard to case, as the guard writes them.",
+ "bands": [
+  {
+   "band": "copdem30m.elevation_mean",
+   "unit": "m",
+   "changes": "static",
+   "margin": "4",
+   "margin_basis": "Copernicus DEM GLO-30 product handbook: absolute vertical accuracy better than 4 m for 90% of points (LE90). A 30 m cell, so a summit or a building top is not what it measures.",
+   "units": [
+    {
+     "symbol": "m",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "metre",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "metres",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "meter",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "meters",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "km",
+     "scale": "1000",
+     "offset": "0"
+    },
+    {
+     "symbol": "kilometre",
+     "scale": "1000",
+     "offset": "0"
+    },
+    {
+     "symbol": "kilometres",
+     "scale": "1000",
+     "offset": "0"
+    },
+    {
+     "symbol": "kilometer",
+     "scale": "1000",
+     "offset": "0"
+    },
+    {
+     "symbol": "kilometers",
+     "scale": "1000",
+     "offset": "0"
+    },
+    {
+     "symbol": "cm",
+     "scale": "0.01",
+     "offset": "0"
+    },
+    {
+     "symbol": "ft",
+     "scale": "0.3048",
+     "offset": "0"
+    },
+    {
+     "symbol": "feet",
+     "scale": "0.3048",
+     "offset": "0"
+    },
+    {
+     "symbol": "foot",
+     "scale": "0.3048",
+     "offset": "0"
+    }
+   ]
+  },
+  {
+   "band": "weather.temperature_2m",
+   "unit": "°C",
+   "changes": "hourly",
+   "margin": "0",
+   "margin_basis": "no error stated by the source; the written precision alone decides",
+   "units": [
+    {
+     "symbol": "°C",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "celsius",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "degrees celsius",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "degrees c",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "degc",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "deg c",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "°F",
+     "scale": "5/9",
+     "offset": "-160/9"
+    },
+    {
+     "symbol": "fahrenheit",
+     "scale": "5/9",
+     "offset": "-160/9"
+    },
+    {
+     "symbol": "degrees fahrenheit",
+     "scale": "5/9",
+     "offset": "-160/9"
+    }
+   ]
+  },
+  {
+   "band": "weather.precipitation_mm",
+   "unit": "mm",
+   "changes": "hourly",
+   "margin": "0",
+   "margin_basis": "no error stated by the source; the written precision alone decides",
+   "units": [
+    {
+     "symbol": "mm",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "cm",
+     "scale": "10",
+     "offset": "0"
+    },
+    {
+     "symbol": "inches",
+     "scale": "25.4",
+     "offset": "0"
+    },
+    {
+     "symbol": "inch",
+     "scale": "25.4",
+     "offset": "0"
+    }
+   ]
+  },
+  {
+   "band": "cams.pm25",
+   "unit": "µg/m³",
+   "changes": "hourly",
+   "margin": "0",
+   "margin_basis": "no error stated by the source; the written precision alone decides",
+   "units": [
+    {
+     "symbol": "µg/m³",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "μg/m³",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "µg/m3",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "μg/m3",
+     "scale": "1",
+     "offset": "0"
+    },
+    {
+     "symbol": "ug/m3",
+     "scale": "1",
+     "offset": "0"
+    }
+   ]
+  },
+  {
+   "band": "forest_change.treecover2000",
+   "unit": "%",
+   "changes": "static",
+   "margin": "0",
+   "margin_basis": "Hansen GFC canopy cover in the year 2000, percent of the 30 m pixel; no per-pixel error published",
+   "units": [
+    {
+     "symbol": "%",
+     "scale": "1",
+     "offset": "0"
+    }
+   ]
+  }
+ ],
+ "anchors": [
+  {
+   "band": "weather.temperature_2m",
+   "symbol": "°F",
+   "written": "32",
+   "value": "0"
+  },
+  {
+   "band": "weather.temperature_2m",
+   "symbol": "°F",
+   "written": "212",
+   "value": "100"
+  },
+  {
+   "band": "copdem30m.elevation_mean",
+   "symbol": "km",
+   "written": "1",
+   "value": "1000"
+  },
+  {
+   "band": "copdem30m.elevation_mean",
+   "symbol": "ft",
+   "written": "10000",
+   "value": "3048"
+  },
+  {
+   "band": "weather.precipitation_mm",
+   "symbol": "inches",
+   "written": "1",
+   "value": "25.4"
+  },
+  {
+   "band": "copdem30m.elevation_mean",
+   "symbol": "cm",
+   "written": "100",
+   "value": "1"
+  },
+  {
+   "band": "weather.temperature_2m",
+   "symbol": "fahrenheit",
+   "written": "-40",
+   "value": "-40"
+  }
+ ]
+}

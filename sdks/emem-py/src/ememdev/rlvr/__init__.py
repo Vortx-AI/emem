@@ -12,6 +12,7 @@ third party does not need to trust emem.dev for them:
 
 - `task`: the task, its canonical CBOR and its cid;
 - `score`: proper scores and the reward;
+- `claims`: the reward of a reasoning step from the numbers it states;
 - `baseline`: the reference forecasts;
 - `commit`: the note an agent writes to fix its forecast;
 - `deck`: the rule that assigns tasks;
@@ -33,6 +34,9 @@ the standard library:
   re-checks the rows offline;
 - `evals`: a deck's open tasks as an evaluation set, scored by the
   server's result route;
+- `desk`: tasks of many turns with few reads (what to look at, when to raise
+  an alert, which line to check), paid by a pinned rule, and `desk_rules`:
+  a floor, simple rules, a planner and the ceiling to set a policy beside;
 - `residual`: a forecast's residual and PIT (rule `emem.rlvr.pit.v1`), the
   error signal a learned simulator is corrected with.
 
@@ -57,10 +61,11 @@ from ._common import b32
 from ._http import Http, McpToolError, RlvrHTTPError
 from .anchor import AnchorError, Token, parse_response
 from .baseline import reference
+from .claims import GROUNDED_STEP_REWARD, STEP_REWARD_2, base_rate, check, claim_reward, grounded_reward, open_token, step_reward
 from .commit import Commit, CommitError, Track
 from .deck import Deck
 from .proof import ProofError, TimeProof, existed_by, fixed_in_time
-from .score import MALFORMED, Forecast, Scored, reward, skill
+from .score import MALFORMED, Forecast, Scored, reward, skill, skill_counts
 from .statement import StatementVerdict, verify_statement
 from .task import Form, Op, Reading, Reference, Resolution, Task, TaskError
 from .tsa import SignatureVerdict, verify_token, verify_with_openssl
@@ -79,6 +84,15 @@ __all__ = [
     "MALFORMED",
     "reward",
     "skill",
+    "skill_counts",
+    "STEP_REWARD_2",
+    "claim_reward",
+    "step_reward",
+    "GROUNDED_STEP_REWARD",
+    "base_rate",
+    "check",
+    "grounded_reward",
+    "open_token",
     "reference",
     "Commit",
     "Track",

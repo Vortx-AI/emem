@@ -22,13 +22,26 @@ https://emem.dev/account/connect#keys. The client sends it as
 ``Authorization: Bearer <key>`` to its own base URL only, and not on the
 routes that answer without an account (``ememdev._auth.OPEN``). A refused
 credential raises ``EmemAuthError``, which names where keys are made.
+
+A reply that takes too long raises ``EmemTimeoutError``. A 429 raises
+``EmemRateLimitError``, and ``retry_after`` holds the seconds to wait. A
+read (see ``READ_POSTS``) that meets a 429, 502 or 503, or no connection, is
+sent again at most ``max_retries`` times (2 by default), and only when the
+wait is ``MAX_RETRY_WAIT_S`` or less. A write is never sent twice.
 """
 
 from __future__ import annotations
 
+import asyncio
+import math
 import os
+import random
+import time
+import warnings
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, Union
 
 import httpx
 
@@ -36,6 +49,22 @@ from . import _auth
 
 DEFAULT_BASE_URL = os.environ.get("EMEM_BASE_URL", "https://emem.dev")
 DEFAULT_TIMEOUT = float(os.environ.get("EMEM_TIMEOUT_SECS", "180"))
+
+DEFAULT_MAX_RETRIES = 2
+#: A longer wait than this is the caller's to decide, so the error is raised.
+MAX_RETRY_WAIT_S = 20.0
+_RETRY_STATUSES = (429, 502, 503)
+
+#: The POST routes that only read, so sending one again changes nothing.
+READ_POSTS = frozenset(
+    "/v1/" + name
+    for name in (
+        "locate recall recall_many recall_polygon find_similar compare compare_bands trajectory "
+        "diff query_region verify ask fetch intent at hunt heat_solve wave_solve jepa_predict "
+        "state state_multi state_diff field_boundaries field_series temporal_route "
+        "memory_token memory_token/resolve memory_contradictions verify_receipt"
+    ).split()
+)
 
 # Derive the User-Agent version from the installed distribution (pyproject.toml
 # is the single source), so it never drifts from the shipped package version.
@@ -51,13 +80,42 @@ class EmemError(Exception):
 
 
 class EmemHTTPError(EmemError):
-    """Raised when the responder returns a non-2xx HTTP status."""
+    """Raised when the responder returns a non-2xx HTTP status.
 
-    def __init__(self, status_code: int, url: str, body: Any, message: str | None = None) -> None:
+    ``retry_after`` is the number of seconds the responder asks you to wait,
+    or None when it names none."""
+
+    def __init__(
+        self,
+        status_code: int,
+        url: str,
+        body: Any,
+        message: str | None = None,
+        retry_after: float | None = None,
+    ) -> None:
         self.status_code = status_code
         self.url = url
         self.body = body
+        self.retry_after = retry_after
         super().__init__(message or f"emem responder returned {status_code} for {url}: {body!r}")
+
+
+class EmemRateLimitError(EmemHTTPError):
+    """Raised on a 429: too many calls for now, or the plan's calls are used
+    up. ``retry_after`` holds the seconds to wait, when the responder says."""
+
+
+class EmemTimeoutError(EmemError, httpx.TimeoutException):
+    """Raised when a reply takes longer than the client's timeout. It is an
+    ``httpx.TimeoutException`` too, which is what the client raised before."""
+
+    def __init__(self, url: str, cause: httpx.TimeoutException) -> None:
+        self.url = url
+        httpx.TimeoutException.__init__(
+            self,
+            f"no complete answer from {url} in time ({type(cause).__name__}). A first read of a "
+            "place can take tens of seconds: give the client a longer timeout=, or ask for less.",
+        )
 
 
 class EmemAuthError(EmemHTTPError):
@@ -98,8 +156,19 @@ class _KeyAuth(httpx.Auth):
 
 
 def _raise_for(resp: httpx.Response, base_url: str) -> None:
-    if resp.status_code < 400:
+    if resp.status_code < 300:
         return
+    if resp.status_code < 400:
+        # Redirects are not followed: the key and the request body would go
+        # to an address the caller did not name.
+        to = resp.headers.get("location", "an address it does not name")
+        raise EmemHTTPError(
+            resp.status_code,
+            str(resp.url),
+            resp.text,
+            f"{resp.url} answers {resp.status_code} and points to {to}; "
+            "set base_url to the address that answers",
+        )
     try:
         body: Any = resp.json()
     except ValueError:
@@ -108,11 +177,172 @@ def _raise_for(resp: httpx.Response, base_url: str) -> None:
     if _auth.route(url, base_url) is not None and _auth.is_auth_refusal(resp.status_code, body):
         sent = "authorization" in resp.request.headers
         raise EmemAuthError(resp.status_code, url, body, key_sent=sent)
-    raise EmemHTTPError(resp.status_code, url, body)
+    wait = _retry_after(resp, body)
+    kind = EmemRateLimitError if resp.status_code == 429 else EmemHTTPError
+    raise kind(resp.status_code, url, body, retry_after=wait)
+
+
+def _retry_after(resp: httpx.Response, body: Any = None) -> float | None:
+    """Seconds from the Retry-After header (a number or a date), else from the body."""
+    raw = resp.headers.get("retry-after", "").strip()
+    try:
+        if raw:
+            return _seconds(float(raw))
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(raw)
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            return _seconds((when - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            pass
+    if isinstance(body, Mapping):
+        for holder in (body, body.get("details")):
+            v = holder.get("retry_after_s") if isinstance(holder, Mapping) else None
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                return _seconds(float(v))
+    return None
+
+
+def _seconds(v: float) -> float | None:
+    return max(0.0, v) if math.isfinite(v) else None
+
+
+def _wait_to_retry(
+    method: str, path: str, attempt: int, max_retries: int, resp: httpx.Response | None
+) -> float | None:
+    """How long to wait before this request is sent again, or None to stop.
+    ``resp`` is None when no connection was made."""
+    if attempt >= max_retries or not (method == "GET" or path in READ_POSTS):
+        return None
+    if resp is None:
+        asked = None
+    elif resp.status_code in _RETRY_STATUSES:
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+        asked = _retry_after(resp, body)
+    else:
+        return None
+    wait = asked if asked is not None else 0.5 * 2**attempt + random.uniform(0, 0.25)
+    return wait if wait <= MAX_RETRY_WAIT_S else None
+
+
+def _parse(resp: httpx.Response, base_url: str) -> Any:
+    _raise_for(resp, base_url)
+    if resp.headers.get("content-type", "").startswith("application/json"):
+        return resp.json()
+    return resp.text
 
 
 def _strip_none(d: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in d.items() if v is not None}
+
+
+_CBOR = {"accept": "application/cbor"}
+
+
+def _bytes_or_none(resp: httpx.Response, base_url: str) -> bytes | None:
+    if resp.status_code == 404:
+        return None
+    _raise_for(resp, base_url)
+    return resp.content
+
+
+def _verified_here(receipt: Mapping[str, Any], expected_key: str | None) -> dict[str, Any]:
+    from .verify import verify_receipt_offline
+
+    v = verify_receipt_offline(receipt, expected_key)
+    return {
+        "valid": v.ok,
+        "state": v.state,
+        "why": v.why,
+        "digest_hex": v.digest_hex,
+        "signer_pubkey_b32": v.signer_b32,
+        "preimage_version": v.preimage_version,
+        # Set HERE, after this process did the arithmetic. A responder can
+        # never send this field: a server asserting that its own signature is
+        # good is the thing offline verification exists to remove.
+        "verified_locally": v.ok,
+        "values_checked": False,
+        "checked": list(v.checked),
+        "not_checked": list(v.not_checked),
+    }
+
+
+def current_fact(response: Mapping[str, Any], band: str) -> Any:
+    """The reading of ``band`` that a recall holds as current, or None.
+
+    A recall lists its facts oldest first, so ``facts[0]`` is the oldest
+    reading and not the answer. This follows the server's own mark
+    (``answer_by_band`` when the server sends it, ``current_by_band``, or a
+    fact's ``current``). A band with no date, such as an elevation, has no
+    mark: then it is the reading with the latest time slot, and of those the
+    one signed last.
+
+    Current means the newest that emem holds. Read the fact's ``observed_at``
+    to see how old it is.
+    """
+    facts = [f for f in response.get("facts") or [] if isinstance(f, Mapping) and f.get("band") == band]
+    for index in ("answer_by_band", "current_by_band"):
+        named = (response.get(index) or {}).get(band)
+        cid = named.get("fact_cid") if isinstance(named, Mapping) else named
+        for f in facts:
+            if cid is not None and f.get("fact_cid") == cid:
+                return f
+    for f in facts:
+        if f.get("current") is True:
+            return f
+    return max(facts, key=lambda f: (f.get("tslot") or 0, f.get("signed_at") or ""), default=None)
+
+
+#: A box: ``{"min_lat", "min_lng", "max_lat", "max_lng"}``, or four numbers
+#: in the order ``[west, south, east, north]`` (longitude first, as GeoJSON).
+BBox = Union[Mapping[str, float], Sequence[float]]
+
+_CORNERS = ("min_lng", "min_lat", "max_lng", "max_lat")
+
+
+def _named_bbox(box: Any, name: str) -> dict[str, float] | None:
+    """The box with its corners named, which is the only form the server
+    takes. Raises ValueError for a box that cannot be."""
+    if box is None:
+        return None
+    how = (
+        f'{name} is {{"min_lat", "min_lng", "max_lat", "max_lng"}}, or four numbers '
+        "[west, south, east, north] (longitude first, as in GeoJSON)"
+    )
+    if isinstance(box, Mapping):
+        if set(box) != set(_CORNERS):
+            raise ValueError(f"{how}; this one has {sorted(map(str, box))}")
+        out = {k: box[k] for k in _CORNERS}
+    else:
+        if isinstance(box, (str, bytes)) or len(box) != 4:
+            raise ValueError(f"{how}; got {box!r}")
+        out = dict(zip(_CORNERS, box))
+    for k, v in out.items():
+        top = 90 if k.endswith("lat") else 180
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not -top <= v <= top:
+            raise ValueError(f"{how}; {k} is {v!r}, which is not within -{top} and {top}")
+    for low, high in (("min_lat", "max_lat"), ("min_lng", "max_lng")):
+        if out[low] >= out[high]:
+            raise ValueError(f"{how}; {low} {out[low]!r} is not below {high} {out[high]!r}")
+    return out
+
+
+def _bbox_list(box: Any) -> list[float] | None:
+    """``/v1/query_region`` alone takes the four numbers, in the same order."""
+    named = _named_bbox(box, "bbox")
+    return None if named is None else [named[k] for k in _CORNERS]
+
+
+def _not_sent(method: str, name: str, instead: str) -> None:
+    warnings.warn(
+        f"{method}({name}=...) is not sent: the server has no such field. {instead}",
+        DeprecationWarning,
+        stacklevel=4,
+    )
 
 
 class Client:
@@ -127,6 +357,9 @@ class Client:
         (matches the responder's gateway timeout).
     transport:
         Optional pre-built ``httpx.BaseTransport`` for testing.
+    max_retries:
+        How often a read is sent again after a 429, 502, 503 or a failed
+        connection. Defaults to 2; 0 turns it off. A write is never repeated.
     api_key:
         An emem API key, made at https://emem.dev/account/connect#keys.
         Defaults to ``$EMEM_API_KEY``; an empty string sends none. It goes
@@ -140,8 +373,10 @@ class Client:
         transport: httpx.BaseTransport | None = None,
         *,
         api_key: str | None = None,
+        max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        self.max_retries = max_retries
         self._http = httpx.Client(
             base_url=self.base_url,
             timeout=timeout,
@@ -166,12 +401,25 @@ class Client:
         return self._request("GET", path, params=_strip_none(params or {}))
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+        return _parse(self._send(method, path, **kwargs), self.base_url)
+
+    def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         url = path if path.startswith("/") else f"/{path}"
-        resp = self._http.request(method, url, **kwargs)
-        _raise_for(resp, self.base_url)
-        if resp.headers.get("content-type", "").startswith("application/json"):
-            return resp.json()
-        return resp.text
+        attempt = 0
+        while True:
+            try:
+                resp = self._http.request(method, url, **kwargs)
+                wait = _wait_to_retry(method, url, attempt, self.max_retries, resp)
+                if wait is None:
+                    return resp
+            except httpx.TimeoutException as e:
+                raise EmemTimeoutError(self.base_url + url, e) from e
+            except httpx.ConnectError:
+                wait = _wait_to_retry(method, url, attempt, self.max_retries, None)
+                if wait is None:
+                    raise
+            time.sleep(wait)
+            attempt += 1
 
     # ── Geocoder ────────────────────────────────────────────────────────
     def locate(
@@ -200,7 +448,7 @@ class Client:
         self,
         place: str | None = None,
         *,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         bands: Sequence[str] | None = None,
         max_cells: int | None = None,
@@ -257,7 +505,7 @@ class Client:
         self,
         *,
         geometry: str | None = None,
-        bbox: Sequence[float] | None = None,
+        bbox: BBox | None = None,
         max_cells: int | None = None,
         bands: Sequence[str] | None = None,
         agg: str | None = None,
@@ -310,8 +558,21 @@ class Client:
             _backfill_body(cell, band, start_unix, end_unix, max_facts),
         )
 
-    def intent(self, q: str, *, place: str | None = None, cell: str | None = None) -> Any:
-        return self._post("/v1/intent", _intent_body(q, place, cell))
+    def intent(
+        self,
+        q: str | None = None,
+        *,
+        type: str = "ask",
+        place: str | None = None,
+        cell: str | None = None,
+        **fields: Any,
+    ) -> Any:
+        """One typed question. ``type`` is ``ask`` (the default), ``where_is``,
+        ``what_is_here``, ``is_like``, ``did_change``, ``find_like``,
+        ``confirm`` or ``area_over_time``. ``q`` is the question in words, and
+        ``fields`` are the other fields of the type, for example
+        ``intent(type="did_change", cell=c, band="indices.ndvi", window=[a, b])``."""
+        return self._post("/v1/intent", _intent_body(q, type, place, cell, fields))
 
     # ── Physics solvers ────────────────────────────────────────────────
     def heat_solve(
@@ -434,45 +695,33 @@ class Client:
         receipt: Mapping[str, Any],
         *,
         pubkey_b32: str | None = None,
+        expected_key: str | None = None,
         offline: bool = True,
     ) -> Any:
-        """Check a receipt.
+        """Check a receipt's signature, by the key you trust.
 
-        Offline by default, because the alternative is asking the responder
-        whether the responder is honest. This method used to do only that: a
-        POST to `/v1/verify_receipt`, which is a useful endpoint and is not
-        verification. The crypto to do it here was already a dependency, used
-        to sign writes, and nothing pointed it at reads.
+        That is emem.dev's key, or ``expected_key`` (``pubkey_b32`` is the
+        same thing under its older name). For a node of your own, give that
+        node's key.
 
-        `offline=False` keeps the old behaviour for callers who want the
-        responder's opinion as a second signal, or who installed without the
-        `signing` extra.
+        The signature covers the fact ids, not the values printed beside
+        them. ``verify_facts(response)`` checks the values.
+
+        Offline by default, because the alternative is to ask the responder
+        whether the responder is honest. ``offline=False`` asks it, through
+        ``/v1/verify_receipt``: a second signal, or for an install without
+        the ``signing`` extra.
         """
         if offline:
-            from .verify import verify_receipt_offline
-
-            v = verify_receipt_offline(receipt)
-            return {
-                "valid": v.ok,
-                "state": v.state,
-                "why": v.why,
-                "digest_hex": v.digest_hex,
-                "signer_pubkey_b32": v.signer_b32,
-                "preimage_version": v.preimage_version,
-                # Set HERE, after this process did the arithmetic. A responder
-                # can never send this field: a server asserting that its own
-                # signature is good is the thing offline verification exists to
-                # remove.
-                "verified_locally": v.ok,
-            }
-        return self._post("/v1/verify_receipt", _verify_receipt_body(receipt, pubkey_b32))
+            return _verified_here(receipt, expected_key or pubkey_b32)
+        return self._post("/v1/verify_receipt", _verify_receipt_body(receipt, expected_key or pubkey_b32))
 
     def hunt(
         self,
         event: str,
         *,
         region: str | None = None,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         n_cells: int | None = None,
     ) -> Any:
@@ -489,11 +738,14 @@ class Client:
 
     def attest(
         self,
-        fact: Mapping[str, Any],
-        signature_b32: str,
-        pubkey_b32: str,
+        attestation: Mapping[str, Any],
     ) -> Any:
-        return self._post("/v1/attest", _attest_body(fact, signature_b32, pubkey_b32))
+        """Send a signed batch of facts. ``attestation`` is the whole envelope
+        that ``/openapi.json`` describes: ``batch_root``, ``attester``,
+        ``attester_key_epoch``, ``registry_cid``, ``schema_cid``,
+        ``attested_at``, ``signature`` and ``facts``. Most keys may not write
+        facts; the server says so with a 403."""
+        return self._post("/v1/attest", _attest_body(attestation))
 
     def state(
         self,
@@ -524,11 +776,52 @@ class Client:
         self,
         *,
         place: str | None = None,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         max_polygons: int | None = None,
+        max_features: int | None = None,
+        min_area_m2: float | None = None,
+        clean: bool | None = None,
+        regularize: bool | None = None,
     ) -> Any:
-        return self._post("/v1/field_boundaries", _field_boundaries_body(place, polygon_bbox, polygon_geojson, max_polygons))
+        """The outlines of the farm fields in a place or a box, as GeoJSON.
+
+        ``max_features`` caps how many come back (``max_polygons`` is its
+        older name here). ``clean`` settles outlines that overlap, and
+        ``regularize`` draws them with straighter edges."""
+        return self._post("/v1/field_boundaries", _field_boundaries_body(place, polygon_bbox, polygon_geojson, max_polygons, max_features, min_area_m2, clean, regularize))
+
+    def field_series(
+        self,
+        *,
+        start_date: str,
+        end_date: str,
+        index: str = "ndvi",
+        geometry: Mapping[str, Any] | None = None,
+        bbox: BBox | None = None,
+        fields: Sequence[Mapping[str, Any]] | None = None,
+        max_scenes: int | None = None,
+        min_support_px: int | None = None,
+        season: bool | None = None,
+        form: str | None = None,
+        looks: int | None = None,
+    ) -> Any:
+        """An index over an area through time (``POST /v1/field_series``).
+
+        The signed record is public. With ``geometry`` or ``bbox`` it holds the
+        area as you sent it. With ``fields`` it holds the exact box round them,
+        each ``id`` and a fingerprint of each outline.
+
+        ``form="short"``, with ``fields``, gives a small signed record for a
+        phone or a slow line: the newest ``looks`` of each field (1 to 96, by
+        default 12) with their marks. The full record is made too and named in
+        ``full``. A node older than this form ignores both and sends the full
+        record, so look at ``schema``: ``emem.field_series_short.v1`` is short.
+        """
+        return self._post(
+            "/v1/field_series",
+            _field_series_body(start_date, end_date, index, geometry, bbox, fields, max_scenes, min_support_px, season, form, looks),
+        )
 
     def temporal_route(
         self,
@@ -552,6 +845,11 @@ class Client:
     ) -> Any:
         return self._post("/v1/memory_token/resolve", _memory_token_resolve_body(token))
 
+    def resolve(self, token: str) -> Any:
+        """The fact that an ``emem:fact:`` token names. Short for
+        ``memory_token_resolve``."""
+        return self.memory_token_resolve(token)
+
     def memory_contradictions(
         self,
         cell: str,
@@ -566,10 +864,15 @@ class Client:
         subject_id: str,
         outcome: str,
         *,
+        task: str,
+        subject_kind: str = "fact",
         rating: int | None = None,
         notes: str | None = None,
     ) -> Any:
-        return self._post("/v1/reviews", _reviews_body(subject_id, outcome, rating, notes))
+        """Say how a fact, cell, band or other subject served you. ``outcome``
+        is ``success``, ``partial``, ``failed`` or ``noisy``; ``task`` says in
+        a few words what you used it for."""
+        return self._post("/v1/reviews", _reviews_body(subject_id, outcome, task, subject_kind, rating, notes))
 
     def benchmark_grade(
         self,
@@ -588,6 +891,22 @@ class Client:
 
     def fact_by_cid(self, cid: str) -> Any:
         return self._get(f"/v1/facts/{cid}")
+
+    def fact_bytes(self, cid: str) -> bytes | None:
+        """The signed bytes of a fact, whose blake3 hash is its id. None when
+        the node does not hold them."""
+        resp = self._send("GET", f"/v1/facts/{cid}", headers=_CBOR)
+        return _bytes_or_none(resp, self.base_url)
+
+    def verify_facts(self, response: Mapping[str, Any], *, expected_key: str | None = None) -> Any:
+        """Check every fact a response prints: gets the signed bytes of each,
+        hashes them here, and compares the id, value, unit, band, cell and
+        time. Returns an ``ememdev.verify.FactsVerdict``. See
+        ``ememdev.verify.verify_facts`` to give the bytes yourself."""
+        from .verify import fact_ids, verify_facts
+
+        held = {cid: self.fact_bytes(cid) for cid in fact_ids(response)}
+        return verify_facts(response, held, expected_key=expected_key)
 
     def review_by_subject(self, subject_id: str) -> Any:
         return self._get(f"/v1/reviews/{subject_id}")
@@ -665,7 +984,7 @@ def _recall_many_body(
 
 def _recall_polygon_body(
     place: str | None,
-    polygon_bbox: Sequence[float] | None,
+    polygon_bbox: BBox | None,
     polygon_geojson: Mapping[str, Any] | None,
     bands: Sequence[str] | None,
     max_cells: int | None,
@@ -674,7 +993,7 @@ def _recall_polygon_body(
 ) -> dict[str, Any]:
     return {
         "place": place,
-        "polygon_bbox": list(polygon_bbox) if polygon_bbox else None,
+        "polygon_bbox": _named_bbox(polygon_bbox, "polygon_bbox"),
         "polygon_geojson": polygon_geojson,
         "bands": list(bands) if bands else None,
         "max_cells": max_cells,
@@ -719,14 +1038,14 @@ def _diff_body(cell: str, band: str, tslot_a: int, tslot_b: int) -> dict[str, An
 
 def _query_region_body(
     geometry: str | None,
-    bbox: Sequence[float] | None,
+    bbox: BBox | None,
     max_cells: int | None,
     bands: Sequence[str] | None,
     agg: str | None,
 ) -> dict[str, Any]:
     return {
         "geometry": geometry,
-        "bbox": list(bbox) if bbox else None,
+        "bbox": _bbox_list(bbox),
         "max_cells": max_cells,
         "bands": list(bands) if bands else None,
         "agg": agg,
@@ -779,8 +1098,13 @@ def _backfill_body(
     }
 
 
-def _intent_body(q: str, place: str | None, cell: str | None) -> dict[str, Any]:
-    return {"q": q, "place": place, "cell": cell}
+def _intent_body(
+    q: str | None, type: str, place: str | None, cell: str | None, fields: Mapping[str, Any]
+) -> dict[str, Any]:
+    body = {"type": type, "description": q, "place": place, "cell": cell, **fields}
+    if "bbox" in body:
+        body["bbox"] = _named_bbox(body["bbox"], "bbox")
+    return body
 
 
 def _heat_solve_body(
@@ -839,7 +1163,8 @@ def _at_body(place: str | None, cell: str | None, lat: float | None, lng: float 
         "cell": cell,
         "lat": lat,
         "lng": lng,
-        "bands": list(bands) if bands else None,
+        # This route alone takes the bands as one comma-separated text.
+        "bands": ",".join(bands) if bands and not isinstance(bands, str) else bands or None,
     }
 
 def _verify_receipt_body(receipt: Mapping[str, Any], pubkey_b32: str | None) -> dict[str, Any]:
@@ -848,28 +1173,31 @@ def _verify_receipt_body(receipt: Mapping[str, Any], pubkey_b32: str | None) -> 
         "pubkey_b32": pubkey_b32,
     }
 
-def _hunt_body(event: str, region: str | None, polygon_bbox: Sequence[float] | None, polygon_geojson: Mapping[str, Any] | None, n_cells: int | None) -> dict[str, Any]:
+def _hunt_body(event: str, region: str | None, polygon_bbox: BBox | None, polygon_geojson: Mapping[str, Any] | None, n_cells: int | None) -> dict[str, Any]:
+    _no_geojson("hunt", polygon_geojson)
+    if n_cells is not None:
+        _not_sent("hunt", "n_cells", "The server chooses the sample.")
     return {
         "event": event,
         "region": region,
-        "polygon_bbox": list(polygon_bbox) if polygon_bbox else None,
-        "polygon_geojson": polygon_geojson,
-        "n_cells": n_cells,
+        "polygon_bbox": _named_bbox(polygon_bbox, "polygon_bbox"),
     }
 
+def _no_geojson(method: str, polygon_geojson: Any) -> None:
+    # Dropped without a word, it would answer for the wrong area.
+    if polygon_geojson is not None:
+        raise ValueError(f"{method} takes no outline: the server reads a box. Give polygon_bbox")
+
 def _eudr_dds_body(plots: Sequence[Mapping[str, Any]], operator: Mapping[str, Any] | None, include_evidence: bool) -> dict[str, Any]:
+    if include_evidence:
+        _not_sent("eudr_dds", "include_evidence", "The answer carries each plot's evidence as it is.")
     return {
         "plots": [dict(p) for p in plots],
         "operator": dict(operator) if operator else None,
-        "include_evidence": include_evidence,
     }
 
-def _attest_body(fact: Mapping[str, Any], signature_b32: str, pubkey_b32: str) -> dict[str, Any]:
-    return {
-        "fact": dict(fact),
-        "signature_b32": signature_b32,
-        "pubkey_b32": pubkey_b32,
-    }
+def _attest_body(attestation: Mapping[str, Any]) -> dict[str, Any]:
+    return dict(attestation)
 
 def _state_body(cell: str, view: str, encoder: str | None) -> dict[str, Any]:
     return {
@@ -891,17 +1219,60 @@ def _state_diff_body(cell: str, encoder: str, tslot_a: int, tslot_b: int) -> dic
         "tslot_b": tslot_b,
     }
 
-def _field_boundaries_body(place: str | None, polygon_bbox: Sequence[float] | None, polygon_geojson: Mapping[str, Any] | None, max_polygons: int | None) -> dict[str, Any]:
+def _field_boundaries_body(
+    place: str | None,
+    polygon_bbox: BBox | None,
+    polygon_geojson: Mapping[str, Any] | None,
+    max_polygons: int | None,
+    max_features: int | None,
+    min_area_m2: float | None,
+    clean: bool | None,
+    regularize: bool | None,
+) -> dict[str, Any]:
     return {
         "place": place,
-        "polygon_bbox": list(polygon_bbox) if polygon_bbox else None,
-        "polygon_geojson": polygon_geojson,
-        "max_polygons": max_polygons,
+        "polygon_bbox": _named_bbox(polygon_bbox, "polygon_bbox"),
+        # The server reads the box of the outline; the fields are not cut to it.
+        "polygon_geojson": dict(polygon_geojson) if polygon_geojson is not None else None,
+        "max_features": max_features if max_features is not None else max_polygons,
+        "min_area_m2": min_area_m2,
+        "clean": clean,
+        "regularize": regularize,
     }
+
+def _field_series_body(
+    start_date: str,
+    end_date: str,
+    index: str,
+    geometry: Mapping[str, Any] | None,
+    bbox: BBox | None,
+    fields: Sequence[Mapping[str, Any]] | None,
+    max_scenes: int | None,
+    min_support_px: int | None,
+    season: bool | None,
+    form: str | None,
+    looks: int | None,
+) -> dict[str, Any]:
+    return _strip_none(
+        {
+            "start_date": start_date,
+            "end_date": end_date,
+            "index": index,
+            "geometry": geometry,
+            "bbox": _named_bbox(bbox, "bbox"),
+            "fields": list(fields) if fields is not None else None,
+            "max_scenes": max_scenes,
+            "min_support_px": min_support_px,
+            "season": season,
+            "form": form,
+            "looks": looks,
+        }
+    )
+
 
 def _temporal_route_body(q: str, place: str | None, cell: str | None) -> dict[str, Any]:
     return {
-        "q": q,
+        "intent": q,
         "place": place,
         "cell": cell,
     }
@@ -918,18 +1289,23 @@ def _memory_token_resolve_body(token: str) -> dict[str, Any]:
     }
 
 def _memory_contradictions_body(cell: str, band: str | None, tslot: int | None) -> dict[str, Any]:
+    if tslot is not None:
+        _not_sent("memory_contradictions", "tslot", "Filter the entries of the answer by their tslot.")
     return {
         "cell": cell,
         "band": band,
-        "tslot": tslot,
     }
 
-def _reviews_body(subject_id: str, outcome: str, rating: int | None, notes: str | None) -> dict[str, Any]:
+def _reviews_body(
+    subject_id: str, outcome: str, task: str, subject_kind: str, rating: int | None, notes: str | None
+) -> dict[str, Any]:
     return {
+        "subject_kind": subject_kind,
+        "task": task,
         "subject_id": subject_id,
         "outcome": outcome,
         "rating": rating,
-        "notes": notes,
+        "comment": notes,
     }
 
 def _benchmark_grade_body(answers: Mapping[str, Any]) -> dict[str, Any]:
@@ -953,8 +1329,10 @@ class AsyncClient:
         transport: httpx.AsyncBaseTransport | None = None,
         *,
         api_key: str | None = None,
+        max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        self.max_retries = max_retries
         self._http = httpx.AsyncClient(
             base_url=self.base_url,
             timeout=timeout,
@@ -979,12 +1357,25 @@ class AsyncClient:
         return await self._request("GET", path, params=_strip_none(params or {}))
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+        return _parse(await self._send(method, path, **kwargs), self.base_url)
+
+    async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         url = path if path.startswith("/") else f"/{path}"
-        resp = await self._http.request(method, url, **kwargs)
-        _raise_for(resp, self.base_url)
-        if resp.headers.get("content-type", "").startswith("application/json"):
-            return resp.json()
-        return resp.text
+        attempt = 0
+        while True:
+            try:
+                resp = await self._http.request(method, url, **kwargs)
+                wait = _wait_to_retry(method, url, attempt, self.max_retries, resp)
+                if wait is None:
+                    return resp
+            except httpx.TimeoutException as e:
+                raise EmemTimeoutError(self.base_url + url, e) from e
+            except httpx.ConnectError:
+                wait = _wait_to_retry(method, url, attempt, self.max_retries, None)
+                if wait is None:
+                    raise
+            await asyncio.sleep(wait)
+            attempt += 1
 
     # ── Geocoder ────────────────────────────────────────────────────────
     async def locate(
@@ -1014,7 +1405,7 @@ class AsyncClient:
         self,
         place: str | None = None,
         *,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         bands: Sequence[str] | None = None,
         max_cells: int | None = None,
@@ -1071,7 +1462,7 @@ class AsyncClient:
         self,
         *,
         geometry: str | None = None,
-        bbox: Sequence[float] | None = None,
+        bbox: BBox | None = None,
         max_cells: int | None = None,
         bands: Sequence[str] | None = None,
         agg: str | None = None,
@@ -1125,9 +1516,15 @@ class AsyncClient:
         )
 
     async def intent(
-        self, q: str, *, place: str | None = None, cell: str | None = None
+        self,
+        q: str | None = None,
+        *,
+        type: str = "ask",
+        place: str | None = None,
+        cell: str | None = None,
+        **fields: Any,
     ) -> Any:
-        return await self._post("/v1/intent", _intent_body(q, place, cell))
+        return await self._post("/v1/intent", _intent_body(q, type, place, cell, fields))
 
     # ── Physics solvers ────────────────────────────────────────────────
     async def heat_solve(
@@ -1301,30 +1698,20 @@ class AsyncClient:
         receipt: Mapping[str, Any],
         *,
         pubkey_b32: str | None = None,
+        expected_key: str | None = None,
         offline: bool = True,
     ) -> Any:
         """Check a receipt. Offline by default; see the sync twin."""
         if offline:
-            from .verify import verify_receipt_offline
-
-            v = verify_receipt_offline(receipt)
-            return {
-                "valid": v.ok,
-                "state": v.state,
-                "why": v.why,
-                "digest_hex": v.digest_hex,
-                "signer_pubkey_b32": v.signer_b32,
-                "preimage_version": v.preimage_version,
-                "verified_locally": v.ok,
-            }
-        return await self._post("/v1/verify_receipt", _verify_receipt_body(receipt, pubkey_b32))
+            return _verified_here(receipt, expected_key or pubkey_b32)
+        return await self._post("/v1/verify_receipt", _verify_receipt_body(receipt, expected_key or pubkey_b32))
 
     async def hunt(
         self,
         event: str,
         *,
         region: str | None = None,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         n_cells: int | None = None,
     ) -> Any:
@@ -1341,11 +1728,9 @@ class AsyncClient:
 
     async def attest(
         self,
-        fact: Mapping[str, Any],
-        signature_b32: str,
-        pubkey_b32: str,
+        attestation: Mapping[str, Any],
     ) -> Any:
-        return await self._post("/v1/attest", _attest_body(fact, signature_b32, pubkey_b32))
+        return await self._post("/v1/attest", _attest_body(attestation))
 
     async def state(
         self,
@@ -1376,11 +1761,47 @@ class AsyncClient:
         self,
         *,
         place: str | None = None,
-        polygon_bbox: Sequence[float] | None = None,
+        polygon_bbox: BBox | None = None,
         polygon_geojson: Mapping[str, Any] | None = None,
         max_polygons: int | None = None,
+        max_features: int | None = None,
+        min_area_m2: float | None = None,
+        clean: bool | None = None,
+        regularize: bool | None = None,
     ) -> Any:
-        return await self._post("/v1/field_boundaries", _field_boundaries_body(place, polygon_bbox, polygon_geojson, max_polygons))
+        return await self._post("/v1/field_boundaries", _field_boundaries_body(place, polygon_bbox, polygon_geojson, max_polygons, max_features, min_area_m2, clean, regularize))
+
+    async def field_series(
+        self,
+        *,
+        start_date: str,
+        end_date: str,
+        index: str = "ndvi",
+        geometry: Mapping[str, Any] | None = None,
+        bbox: BBox | None = None,
+        fields: Sequence[Mapping[str, Any]] | None = None,
+        max_scenes: int | None = None,
+        min_support_px: int | None = None,
+        season: bool | None = None,
+        form: str | None = None,
+        looks: int | None = None,
+    ) -> Any:
+        """An index over an area through time (``POST /v1/field_series``).
+
+        The signed record is public. With ``geometry`` or ``bbox`` it holds the
+        area as you sent it. With ``fields`` it holds the exact box round them,
+        each ``id`` and a fingerprint of each outline.
+
+        ``form="short"``, with ``fields``, gives a small signed record for a
+        phone or a slow line: the newest ``looks`` of each field (1 to 96, by
+        default 12) with their marks. The full record is made too and named in
+        ``full``. A node older than this form ignores both and sends the full
+        record, so look at ``schema``: ``emem.field_series_short.v1`` is short.
+        """
+        return await self._post(
+            "/v1/field_series",
+            _field_series_body(start_date, end_date, index, geometry, bbox, fields, max_scenes, min_support_px, season, form, looks),
+        )
 
     async def temporal_route(
         self,
@@ -1404,6 +1825,9 @@ class AsyncClient:
     ) -> Any:
         return await self._post("/v1/memory_token/resolve", _memory_token_resolve_body(token))
 
+    async def resolve(self, token: str) -> Any:
+        return await self.memory_token_resolve(token)
+
     async def memory_contradictions(
         self,
         cell: str,
@@ -1418,10 +1842,12 @@ class AsyncClient:
         subject_id: str,
         outcome: str,
         *,
+        task: str,
+        subject_kind: str = "fact",
         rating: int | None = None,
         notes: str | None = None,
     ) -> Any:
-        return await self._post("/v1/reviews", _reviews_body(subject_id, outcome, rating, notes))
+        return await self._post("/v1/reviews", _reviews_body(subject_id, outcome, task, subject_kind, rating, notes))
 
     async def benchmark_grade(
         self,
@@ -1440,6 +1866,16 @@ class AsyncClient:
 
     async def fact_by_cid(self, cid: str) -> Any:
         return await self._get(f"/v1/facts/{cid}")
+
+    async def fact_bytes(self, cid: str) -> bytes | None:
+        resp = await self._send("GET", f"/v1/facts/{cid}", headers=_CBOR)
+        return _bytes_or_none(resp, self.base_url)
+
+    async def verify_facts(self, response: Mapping[str, Any], *, expected_key: str | None = None) -> Any:
+        from .verify import fact_ids, verify_facts
+
+        held = {cid: await self.fact_bytes(cid) for cid in fact_ids(response)}
+        return verify_facts(response, held, expected_key=expected_key)
 
     async def review_by_subject(self, subject_id: str) -> Any:
         return await self._get(f"/v1/reviews/{subject_id}")

@@ -1,0 +1,663 @@
+{
+ "note": "rlvr_reward@4, proposed: every number held to the task's limits. Rust and Python must both give these bits.",
+ "tasks": [
+  {
+   "task": {
+    "v": 2,
+    "deck": "",
+    "cell": "defi.zb64a.cAzU.zfa27",
+    "band": "era5.t2m_grid",
+    "reader": "cds_era5_timeseries@1",
+    "window": [
+     1796470200,
+     1796473800
+    ],
+    "resolution": {
+     "nearest": {
+      "target": 1796472000
+     }
+    },
+    "lock": 1796211000,
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.05,
+       0.1,
+       0.25,
+       0.5,
+       0.75,
+       0.9,
+       0.95
+      ]
+     }
+    },
+    "reference": {
+     "climatology": {
+      "years": 10,
+      "half_width_days": 7
+     }
+    },
+    "scale": 1.26,
+    "reward": {
+     "recipe": "rlvr_reward@4",
+     "floor": -135.0,
+     "limits": [
+      -100.0,
+      70.0
+     ]
+    }
+   },
+   "cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "cbor_hex": "ac617602646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e646d657261352e74326d5f6772696466726561646572756364735f657261355f74696d6573657269657340316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da1697175616e74696c6573a1666c6576656c7387fb3fa999999999999afb3fb999999999999af93400f93800f93a00fb3feccccccccccccdfb3fee666666666666697265666572656e6365a16b636c696d61746f6c6f6779a26579656172730a6f68616c665f77696474685f6461797307657363616c65fb3ff428f5c28f5c2966726577617264a3667265636970656d726c76725f726577617264403465666c6f6f72f9d838666c696d69747382f9d640f95460",
+   "top": 134.9206349206349
+  },
+  {
+   "task": {
+    "v": 2,
+    "deck": "",
+    "cell": "defi.zb64a.cAzU.zfa27",
+    "band": "sentinel1_raw",
+    "reader": "cds_era5_timeseries@1",
+    "window": [
+     1796470200,
+     1796473800
+    ],
+    "resolution": {
+     "nearest": {
+      "target": 1796472000
+     }
+    },
+    "lock": 1796211000,
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "reference": {
+     "climatology": {
+      "years": 10,
+      "half_width_days": 7
+     }
+    },
+    "scale": 1.4,
+    "reward": {
+     "recipe": "rlvr_reward@4",
+     "floor": -72.0,
+     "limits": [
+      -60.0,
+      40.0
+     ]
+    }
+   },
+   "cid": "kyajd5jxxjhtw3x3livvyssvvu7ilvgbiv522zqz746gbude5yua",
+   "cbor_hex": "ac617602646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e646d73656e74696e656c315f72617766726561646572756364735f657261355f74696d6573657269657340316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da1697175616e74696c6573a1666c6576656c7383fb3fb999999999999af93800fb3feccccccccccccd697265666572656e6365a16b636c696d61746f6c6f6779a26579656172730a6f68616c665f77696474685f6461797307657363616c65fb3ff666666666666666726577617264a3667265636970656d726c76725f726577617264403465666c6f6f72f9d480666c696d69747382f9d380f95100",
+   "top": 71.42857142857143
+  },
+  {
+   "task": {
+    "v": 2,
+    "deck": "",
+    "cell": "defi.zb64a.cAzU.zfa27",
+    "band": "indices.nbr",
+    "reader": "cds_era5_timeseries@1",
+    "window": [
+     1796470200,
+     1796473800
+    ],
+    "resolution": {
+     "nearest": {
+      "target": 1796472000
+     }
+    },
+    "lock": 1796211000,
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.2,
+       0.5,
+       0.9
+      ]
+     }
+    },
+    "reference": {
+     "climatology": {
+      "years": 10,
+      "half_width_days": 7
+     }
+    },
+    "scale": 0.06,
+    "reward": {
+     "recipe": "rlvr_reward@4",
+     "floor": -40.0,
+     "limits": [
+      -1.0,
+      1.0
+     ]
+    }
+   },
+   "cid": "6rxhonkixn3i4ajm733nu62uluxwuafbvprqnipbixx36pjmk7dq",
+   "cbor_hex": "ac617602646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e646b696e64696365732e6e627266726561646572756364735f657261355f74696d6573657269657340316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da1697175616e74696c6573a1666c6576656c7383fb3fc999999999999af93800fb3feccccccccccccd697265666572656e6365a16b636c696d61746f6c6f6779a26579656172730a6f68616c665f77696474685f6461797307657363616c65fb3faeb851eb851eb866726577617264a3667265636970656d726c76725f726577617264403465666c6f6f72f9d100666c696d69747382f9bc00f93c00",
+   "top": 35.55555555555556
+  },
+  {
+   "task": {
+    "v": 2,
+    "deck": "",
+    "cell": "defi.zb64a.cAzU.zfa27",
+    "band": "indices.nbr",
+    "reader": "cds_era5_timeseries@1",
+    "window": [
+     1796470200,
+     1796473800
+    ],
+    "resolution": {
+     "nearest": {
+      "target": 1796472000
+     }
+    },
+    "lock": 1796211000,
+    "form": {
+     "quantiles": {
+      "levels": [
+       0.1,
+       0.5,
+       0.8
+      ]
+     }
+    },
+    "reference": {
+     "climatology": {
+      "years": 10,
+      "half_width_days": 7
+     }
+    },
+    "scale": 0.06,
+    "reward": {
+     "recipe": "rlvr_reward@4",
+     "floor": -40.0,
+     "limits": [
+      -1.0,
+      1.0
+     ]
+    }
+   },
+   "cid": "ourlyrryvtfuku7d3opt3twm34nxyd2xpyweclfpifrcxpwskebq",
+   "cbor_hex": "ac617602646465636b606463656c6c75646566692e7a623634612e63417a552e7a666132376462616e646b696e64696365732e6e627266726561646572756364735f657261355f74696d6573657269657340316677696e646f77821a6b13f5b81a6b1403c86a7265736f6c7574696f6ea1676e656172657374a1667461726765741a6b13fcc0646c6f636b1a6b10013864666f726da1697175616e74696c6573a1666c6576656c7383fb3fb999999999999af93800fb3fe999999999999a697265666572656e6365a16b636c696d61746f6c6f6779a26579656172730a6f68616c665f77696474685f6461797307657363616c65fb3faeb851eb851eb866726577617264a3667265636970656d726c76725f726577617264403465666c6f6f72f9d100666c696d69747382f9bc00f93c00",
+   "top": 35.55555555555556
+  }
+ ],
+ "cases": [
+  {
+   "case": "inside the limits",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     -1.5,
+     -0.8,
+     0.4,
+     1.6,
+     2.9,
+     4.0,
+     4.7
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "scored",
+    "score": 0.48285714285714293,
+    "reference_score": 4.522142857142858,
+    "reward": 3.2057823129251704
+   }
+  },
+  {
+   "case": "the greatest pay: all on one limit, the reference on the other",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0
+    ]
+   },
+   "outcome": 70.0,
+   "scored": {
+    "status": "scored",
+    "score": 0.0,
+    "reference_score": 170.0,
+    "reward": 134.9206349206349
+   }
+  },
+  {
+   "case": "the least pay",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0,
+     -100.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0,
+     70.0
+    ]
+   },
+   "outcome": 70.0,
+   "scored": {
+    "status": "scored",
+    "score": 170.0,
+    "reference_score": 0.0,
+    "reward": -134.9206349206349
+   }
+  },
+  {
+   "case": "quantiles that decrease are sorted, then scored",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     4.7,
+     4.0,
+     2.9,
+     1.6,
+     0.4,
+     -0.8,
+     -1.5
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "scored",
+    "score": 0.48285714285714293,
+    "reference_score": 4.522142857142858,
+    "reward": 3.2057823129251704
+   }
+  },
+  {
+   "case": "a forecast wholly beyond the upper limit",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     80.0,
+     81.0,
+     82.0,
+     83.0,
+     84.0,
+     1000000000.0,
+     1e+300
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "scored",
+    "score": 67.85,
+    "reference_score": 4.522142857142858,
+    "reward": -50.260204081632644
+   }
+  },
+  {
+   "case": "an outcome beyond the upper limit",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     60.0,
+     62.0,
+     64.0,
+     66.0,
+     68.0,
+     72.0,
+     75.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 71.5,
+   "scored": {
+    "status": "scored",
+    "score": 1.8,
+    "reference_score": 72.37214285714285,
+    "reward": 56.00963718820861
+   }
+  },
+  {
+   "case": "a reference wholly beyond",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     -1.5,
+     -0.8,
+     0.4,
+     1.6,
+     2.9,
+     4.0,
+     4.7
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -300.0,
+     -300.0,
+     -300.0,
+     -300.0,
+     -300.0,
+     -300.0,
+     -300.0
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "scored",
+    "score": 0.48285714285714293,
+    "reference_score": 102.15,
+    "reward": 80.68820861678005
+   }
+  },
+  {
+   "case": "the reference copied",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "scored",
+    "score": 4.522142857142858,
+    "reference_score": 4.522142857142858,
+    "reward": 0.0
+   }
+  },
+  {
+   "case": "abstain",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": "abstain",
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "abstained",
+    "reference_score": 4.522142857142858,
+    "reward": 0.0
+   }
+  },
+  {
+   "case": "void",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": null,
+   "scored": {
+    "status": "void"
+   }
+  },
+  {
+   "case": "three quantiles for seven levels",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "quantiles": [
+     0.0,
+     1.0,
+     2.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "malformed",
+    "why": "3 quantiles for 7 levels",
+    "reward": -135.0
+   }
+  },
+  {
+   "case": "a probability",
+   "task_cid": "b2rpjyl7slyaj4g3prbsrxjx6d4pxtb6fhvuymtvv2xnuawmtlva",
+   "forecast": {
+    "probability": 0.5
+   },
+   "reference": {
+    "quantiles": [
+     -14.2,
+     -13.3,
+     -10.75,
+     -6.5,
+     -2.25,
+     0.3,
+     1.15
+    ]
+   },
+   "outcome": 2.15,
+   "scored": {
+    "status": "malformed",
+    "why": "the task asks for quantiles",
+    "reward": -135.0
+   }
+  },
+  {
+   "case": "radar",
+   "task_cid": "kyajd5jxxjhtw3x3livvyssvvu7ilvgbiv522zqz746gbude5yua",
+   "forecast": {
+    "quantiles": [
+     -16.0,
+     -12.25,
+     -8.5
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.0,
+     -11.5,
+     -9.0
+    ]
+   },
+   "outcome": -11.75,
+   "scored": {
+    "status": "scored",
+    "score": 0.6666666666666666,
+    "reference_score": 0.4166666666666666,
+    "reward": -0.17857142857142863
+   }
+  },
+  {
+   "case": "radar below the lower limit",
+   "task_cid": "kyajd5jxxjhtw3x3livvyssvvu7ilvgbiv522zqz746gbude5yua",
+   "forecast": {
+    "quantiles": [
+     -70.0,
+     -65.0,
+     -20.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -14.0,
+     -11.5,
+     -9.0
+    ]
+   },
+   "outcome": -66.0,
+   "scored": {
+    "status": "scored",
+    "score": 2.666666666666666,
+    "reference_score": 47.166666666666664,
+    "reward": 31.78571428571429
+   }
+  },
+  {
+   "case": "levels that do not pair",
+   "task_cid": "6rxhonkixn3i4ajm733nu62uluxwuafbvprqnipbixx36pjmk7dq",
+   "forecast": {
+    "quantiles": [
+     -0.25,
+     0.125,
+     0.7
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     0.1,
+     0.3,
+     0.6
+    ]
+   },
+   "outcome": -0.4,
+   "scored": {
+    "status": "scored",
+    "score": 0.32833333333333337,
+    "reference_score": 0.5666666666666667,
+    "reward": 3.9722222222222214
+   }
+  },
+  {
+   "case": "the least pay of levels with a mean under 0.5",
+   "task_cid": "ourlyrryvtfuku7d3opt3twm34nxyd2xpyweclfpifrcxpwskebq",
+   "forecast": {
+    "quantiles": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "reference": {
+    "quantiles": [
+     -1.0,
+     -1.0,
+     -1.0
+    ]
+   },
+   "outcome": -1.0,
+   "scored": {
+    "status": "scored",
+    "score": 2.1333333333333333,
+    "reference_score": 0.0,
+    "reward": -35.55555555555556
+   }
+  }
+ ]
+}

@@ -1,11 +1,13 @@
 """Training exports: emem's RLVR records as dataset rows that keep their
 provenance, and an offline check of those rows.
 
-Two sources give rows:
+Three sources give rows:
 
 - a key's trace (`GET /v1/rlvr/trace/<pk8>`, and its training lines with
   `?format=jsonl`): live commits that resolved, each row under the trace's
   root, with the sealed note's reveal and the `rlvr_reward@1` token;
+- a private deck (`export_private`): your own forecasts, each with the signed
+  `emem.rlvr.private_reward.v1` record your account can read;
 - a closed replay episode (`POST /v1/rlvr/episodes/close` or
   `GET /v1/rlvr/episodes/<id>`): each answer's signed
   `emem.rlvr.replay_reward.v1` record, which names the transcript's handle.
@@ -51,8 +53,10 @@ __all__ = [
     "fetch_facts",
     "rows_from_trace",
     "rows_from_episode",
+    "rows_from_private",
     "export_trace",
     "export_episode",
+    "export_private",
     "write_jsonl",
     "read_jsonl",
     "write_parquet",
@@ -64,6 +68,9 @@ __all__ = [
 
 ROW_SCHEMA = "emem.rlvr.dataset_row.v1"
 REPLAY_SCHEMA = "emem.rlvr.replay_reward.v1"
+PRIVATE_SCHEMA = "emem.rlvr.private_reward.v1"
+PRIVATE_WAITS = ("pending", "waiting", "not_logged")
+"""What a private deck's task list says of a forecast that is not settled."""
 TASK_TOKEN_PREFIX = "emem:task:"
 # The reward records cite hourly ERA5 facts: a fact's valid time is its
 # tslot times this (crates/emem-api-rest/src/rlvr_episode.rs, recheck_answer).
@@ -426,6 +433,121 @@ def _residual_of(row: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
     return r.to_value() if r is not None else None
 
 
+def rows_from_private(results: Iterable[Mapping[str, Any]], with_proof: bool = False) -> List[Dict[str, Any]]:
+    """Dataset rows from the private answers of `GET /v1/rlvr/result`, one per
+    settled forecast. A void, late or unrevealed forecast has no signed record,
+    so its row says only that. The proof of time holds the salts that tie the
+    public log entry to your forecast for good, so it is left out unless you
+    ask with `with_proof`."""
+    out = []
+    for r in results:
+        status = str(r.get("status"))
+        if status.startswith(PRIVATE_WAITS):
+            continue
+        rw = r.get("reward") or {}
+        claim = rw.get("body") or {}
+        b = claim.get("value") or {}
+        scored, outcome, reference = b.get("scored") or {}, b.get("outcome") or {}, b.get("reference") or {}
+        task = b.get("task_body")
+        window = (task or {}).get("window")
+        proof = r.get("proof") or {}
+        signed = rw.get("signed") or {}
+        out.append(
+            {
+                "v": ROW_SCHEMA,
+                "source": "private",
+                "key": r.get("key"),
+                "deck": r.get("deck"),
+                "deck_name": r.get("deck_name"),
+                "task": r.get("task"),
+                "task_token": f"{TASK_TOKEN_PREFIX}{r.get('task')}",
+                "task_json": task,
+                "cell": claim.get("cell"),
+                "band": claim.get("band"),
+                "lock": r.get("lock"),
+                "lock_unix": _unix(r.get("lock")),
+                "window": [_iso(t) for t in window] if window else None,
+                "window_unix": window,
+                "track": b.get("track") or r.get("track"),
+                "forecast": b.get("forecast") if b else r.get("forecast"),
+                "outcome": outcome.get("value"),
+                "outcome_valid": _iso(outcome.get("valid")),
+                "outcome_token": outcome.get("token"),
+                "outcome_received": _iso(outcome.get("received")),
+                "outcome_read_after": r.get("outcome_read_after"),
+                "outcome_observed_by_emem": b.get("outcome_observed_by_emem"),
+                "outcome_says": b.get("outcome_says"),
+                "reference": reference.get("forecast"),
+                "reference_rule": reference.get("rule"),
+                "reference_readings": reference.get("readings"),
+                "score": scored.get("score"),
+                "reference_score": scored.get("reference_score"),
+                "reward": b.get("reward") if b else (r.get("result") or {}).get("reward"),
+                "status": status,
+                "why": r.get("why") or scored.get("why"),
+                "reward_token": rw.get("token"),
+                "reward_record": {
+                    "schema": PRIVATE_SCHEMA,
+                    "cid": signed.get("cid"),
+                    "pubkey_b32": signed.get("pubkey_b32"),
+                    "sig_b32": signed.get("sig_b32"),
+                    "body": claim,
+                    "body_cbor_hex": rw.get("body_cbor_hex"),
+                } if rw else None,
+                "fixed_in_time": proof.get("fixed_in_time"),
+                "anchored_at": _iso(b.get("anchored_at")),
+                "proof": dict(proof) if with_proof else None,
+                "residual": None,
+                "provenance": {"leaf_index": proof.get("leaf_index"), "held_by": r.get("held_by")},
+            }
+        )
+    for row in out:
+        row["residual"] = _residual_of(row)
+    return out
+
+
+def export_private(
+    deck: str,
+    *,
+    org: Optional[str] = None,
+    http: Optional[Http] = None,
+    path: Optional[str] = None,
+    with_proof: bool = False,
+    have: Iterable[str] = (),
+) -> List[Dict[str, Any]]:
+    """Every settled forecast of a private deck that your key can read (scope
+    `rlvr.private`), as dataset rows; `path` writes them (JSONL). `deck` is
+    its name or cid, `org` an organisation's id or "me". One request a day of
+    the deck and one a forecast; tasks in `have` are not read again. The rows
+    hold your forecasts and outcomes in clear: keep the file as you keep the
+    data."""
+    http = http or Http()
+    q = {"visibility": "private", "org": org}
+    get = lambda p, **k: http.request("GET", p, params={**q, **k}, auth=True).json()  # noqa: E731
+    known = set(have)
+    decks = [d for d in get("/v1/rlvr/decks").get("decks", []) if deck in (d.get("name"), d.get("cid"))]
+    if not decks:
+        raise ValueError(f"this key reads no private deck {deck!r}")
+    results = []
+    days = [str(x) for d in decks for x in d.get("rounds", [])]
+    for day in dict.fromkeys(days):
+        got = get("/v1/rlvr/tasks", deck=deck, day=day)
+        owner = (got.get("held_by") or {}).get("id")
+        for t in got.get("tasks", []):
+            if t["cid"] in known:
+                continue
+            for c in t.get("commits") or []:
+                if str(c.get("status")).startswith(PRIVATE_WAITS):
+                    continue
+                results.append(http.request(
+                    "GET", f"/v1/rlvr/result/{t['cid']}/{c['pk8']}", params={"visibility": "private", "org": owner or org}, auth=True
+                ).json())
+    rows = rows_from_private(results, with_proof)
+    if path:
+        write_jsonl(rows, path)
+    return rows
+
+
 def export_trace(
     key: str,
     *,
@@ -699,6 +821,11 @@ def verify(
     responder's Ed25519 signature over it holds, under `pubkey_b32` when
     given, which you should pin) and `row_bytes` (the row's fields are the
     signed body's).
+    For a private row: `record` (the node's signature over the reward record,
+    as for a replay row), `row_bytes`, `reference` (made again from the past
+    readings in the record), `time` (the commit was fixed before the lock and
+    the outcome lies in the window, as the record states them) and, for a row
+    with its proof, `seal` (the salts open the log entry to this forecast).
 
     A check that needs blake3 or cryptography and finds it missing, or
     whose inputs the row lacks, is reported with `holds` None."""
@@ -749,6 +876,8 @@ def verify(
                 v.checks.append(roots[tok])
         elif r.get("source") == "replay":
             _check_replay_row(v, r, have_b3, pubkey_b32)
+        elif r.get("source") == "private" and r.get("reward_record"):
+            _check_private_row(v, r, have_b3, pubkey_b32)
         _check_reward(v, r)
         _check_residual(v, r)
         if facts is not None:
@@ -918,6 +1047,93 @@ def _check_replay_row(v: RowVerdict, r: Mapping[str, Any], have_b3: bool, pinned
     v.checks.append(
         Check("row_bytes", not bad, "the row's fields are the signed body's" if not bad else f"differs from the signed body in {bad}")
     )
+
+
+def _check_private_row(v: RowVerdict, r: Mapping[str, Any], have_b3: bool, pinned: Optional[str]) -> None:
+    from . import _cbor
+    from .baseline import reference as make_reference
+    from .score import Forecast
+    from .task import Reading
+
+    rec = r["reward_record"]
+    claim = rec.get("body") or {}
+    b = claim.get("value") or {}
+    if not have_b3:
+        v.checks.append(Check("record", None, "blake3 is not installed"))
+    else:
+        from ._common import blake3
+
+        try:
+            raw = bytes.fromhex(rec["body_cbor_hex"])
+            key = (pinned or rec["pubkey_b32"]).strip().lower()
+            why = None
+            if _b32(blake3(raw)) != rec.get("cid") or not str(r.get("reward_token")).endswith(":" + str(rec.get("cid"))):
+                why = "the record's bytes do not hash to its cid"
+            elif not _close(_cbor.decode(raw), claim):
+                why = "the record's bytes are not the record shown"
+            elif key != str(rec["pubkey_b32"]).lower():
+                why = f"the record names key {rec['pubkey_b32']}, not the pinned {key}"
+            ok = False if why else _ed25519(_b32d(key), _b32d(rec["sig_b32"]), blake3(b"emem.memory_write|derive|/v1/derive|", blake3(raw)))
+        except (KeyError, ValueError, TypeError, AttributeError) as e:
+            ok, why = False, f"the record does not read: {e}"
+        said = "the node's signature over the record holds" + ("" if pinned else " (the key the record names, not a pinned one: pass pubkey_b32)")
+        if ok is None:
+            said = "cryptography is not installed: pip install 'ememdev[signing]'"
+        v.checks.append(Check("record", ok, why or (said if ok is not False else "the signature does not hold")))
+    outcome, reference, scored = b.get("outcome") or {}, b.get("reference") or {}, b.get("scored") or {}
+    pairs = {
+        "task": b.get("task"), "task_json": b.get("task_body"), "deck": b.get("deck"), "key": b.get("key"), "cell": claim.get("cell"),
+        "band": claim.get("band"), "forecast": b.get("forecast"), "outcome": outcome.get("value"), "outcome_token": outcome.get("token"),
+        "outcome_observed_by_emem": b.get("outcome_observed_by_emem"), "reference": reference.get("forecast"),
+        "score": scored.get("score"), "reference_score": scored.get("reference_score"), "reward": b.get("reward"),
+        "lock_unix": b.get("lock"), "status": scored.get("status"),
+    }
+    bad = [k for k, want in pairs.items() if not _close(r.get(k), want)]
+    v.checks.append(Check("row_bytes", not bad, "the row's fields are the signed body's" if not bad else f"differs from the signed body in {bad}"))
+    try:
+        task = _task_of(r)
+        made = make_reference(task, [Reading(int(t), float(y)) for t, y in reference["readings"]])
+        same = made is not None and _close(made.to_value(), Forecast.from_value(reference["forecast"]).to_value())
+        v.checks.append(Check("reference", same, "made again from the record's past readings" if same else "the past readings make another reference"))
+        at, valid = b["anchored_at"], outcome["valid"]
+        late = [w for w, wrong in (("the commit was not fixed before the lock", at >= task.lock),
+                                   ("the outcome is outside the window", not task.window[0] <= valid <= task.window[1])) if wrong]
+        v.checks.append(Check("time", not late, "; ".join(late) or "as the record states: fixed before the lock, the outcome in the window"))
+    except (KeyError, ValueError, TypeError, ImportError) as e:
+        v.checks.append(Check("reference", False, f"the record does not read: {e}"))
+    if r.get("proof") and have_b3:
+        v.checks.append(_opens(r))
+
+
+def _opens(r: Mapping[str, Any]) -> Check:
+    """Whether the proof's salts open the log entry to the row's forecast."""
+    from . import _cbor
+    from ._common import blake3
+    from .commit import Commit
+    from .result_file import entry_holds
+
+    p = r["proof"]
+    try:
+        c, rec = p["record"], p["reveal"]
+        raw = bytes.fromhex(rec["commit_hex"])
+        seal = _b32(blake3(b"emem.rlvr.seal.v1\n", raw, bytes.fromhex(rec["salt_hex"])))
+        body = _cbor.encode({k: c[k] for k in ("v", "deck", "task", "key", "seal")})
+        commitment = blake3(b"emem.rlvr.private.v1\n", bytes.fromhex(p["salt_hex"]), body)
+        entry = _cbor.decode(bytes.fromhex(p["entry_cbor_hex"]))
+        said = Commit.parse(raw)
+        why = [
+            w for w, wrong in (
+                ("the seal does not open to the forecast", seal != c["seal"]),
+                ("the salts do not open the commitment", commitment.hex() != p["commitment_hex"]),
+                ("the log entry does not hold the commitment",
+                 not entry_holds(p, entry, commitment) or _b32(blake3(bytes.fromhex(p["entry_cbor_hex"]))) != p["entry_hash_b32"]),
+                ("the sealed forecast is not the row's",
+                 said.task != r.get("task") or c["task"] != r.get("task") or not _close(said.forecast.to_value(), r.get("forecast"))),
+            ) if wrong
+        ]
+    except (KeyError, ValueError, TypeError, AttributeError) as e:
+        why = [f"the proof does not read: {e}"]
+    return Check("seal", not why, "; ".join(why) or "the salts open the log entry to this task and forecast")
 
 
 def _task_of(r: Mapping[str, Any]) -> Any:

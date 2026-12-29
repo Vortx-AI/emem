@@ -8,6 +8,7 @@ and hashes, and with `==` (never an approximate compare) for every float.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import pathlib
@@ -128,7 +129,9 @@ def test_nine_scored_cases_and_skill():
         )
         assert again == s
         results.append(s)
-    assert score.skill(results) == GOLDEN["skill"]
+    # The crate's `skill` leaves a malformed forecast out; the board and this kit count its floor.
+    assert score.skill_counts([dataclasses.replace(s, counts=None) for s in results]) == (GOLDEN["skill"], 0, 2)
+    assert score.skill_counts(results)[1:] == (2, 0)
 
 
 def test_scored_floats_are_bit_identical():

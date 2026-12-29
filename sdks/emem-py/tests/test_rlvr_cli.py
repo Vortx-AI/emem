@@ -105,3 +105,130 @@ def test_json_output(capsys):
     assert v["existed_by"] == 1_795_956_866
     assert v["existed_by_utc"] == "2026-11-29T12:54:26Z"
     assert v["signature"]["state"] == "verified"
+
+
+RESULT = str(V / "result-public.json")
+
+
+def test_a_saved_result_is_checked_with_no_other_file(capsys):
+    code, out = run(capsys, RESULT, "--ca-file", ROOTS)
+    assert code == 0, out
+    assert out.startswith("existed by 2026-12-12T09:49:34Z")
+    assert "fixed in time: before the task's lock 1797075000" in out
+    assert "the reveal opens the commitment" in out
+    assert 'forecast: {"quantiles": [26.45, 27.95, 29.27]}' in out
+    code, out = run(capsys, RESULT, "--json")
+    assert code == 3 and json.loads(out)["forecast"] == {"quantiles": [26.45, 27.95, 29.27]}
+
+
+def test_a_changed_saved_result_is_a_broken_link(capsys, tmp_path):
+    p = tmp_path / "r.json"
+
+    def changed(f):
+        v = json.loads(pathlib.Path(RESULT).read_text())
+        f(v["proof_bundle"])
+        p.write_text(json.dumps(v))
+        code, out = run(capsys, str(p), "--ca-file", ROOTS)
+        assert code == 1, out
+        return out
+
+    def forecast(b):
+        raw = bytes.fromhex(b["commit"]["reveal"]["commit_hex"]).replace(b"27.95", b"28.95")
+        b["commit"]["reveal"]["commit_hex"] = raw.hex()
+
+    assert "does not open the sealed note" in changed(forecast)
+    assert "not for this note" in changed(lambda b: b["commit"].update(note=b["commit"]["note"].replace("5u2", "5u3")))
+    assert "broken link" in changed(lambda b: b.update(task_cbor_hex=b["task_cbor_hex"][:-2] + "00"))
+    assert "not the one the time proof is about" in changed(lambda b: b["time_proof"].update(entry_hash_b32="a" * 52))
+    assert "no time proof: too late" in changed(lambda b: (b.pop("time_proof"), b.update(late_because="too late")))
+    assert "lacks a part" in changed(lambda b: b.pop("commit"))
+
+
+def test_a_result_before_its_lock_and_a_proof_with_no_token(capsys, tmp_path):
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps({"deck_name": "d", "status": "pending", "proof_bundle": None}))
+    code, out = run(capsys, str(p))
+    assert code == 1 and "save it again after the lock" in out
+    code, out = run(capsys, PROOF)
+    assert code == 1 and "needs the authority's token" in out
+
+
+def test_a_private_result_opens_by_its_two_salts():
+    from ememdev.rlvr import _cbor
+    from ememdev.rlvr._common import b32, blake3 as b3
+    from ememdev.rlvr.commit import Commit, Track, seal
+    from ememdev.rlvr.result_file import ResultFileError, open_result
+    from ememdev.rlvr.score import Forecast
+
+    pub = json.loads(pathlib.Path(RESULT).read_text())["proof_bundle"]
+    c = Commit.new(pub["task_cid"], Forecast.from_value({"quantiles": [1.0, 2.0, 3.0]}), Track.from_value("tools"))
+    record = {"v": 1, "deck": "b" * 52, "task": c.task, "key": "c" * 52, "seal": b32(seal(c, b"\1" * 32))}
+    made = b3(b"emem.rlvr.private.v1\n", b"\2" * 32, _cbor.encode(record))
+    # The CBOR map the log holds, as crates/emem-rlvr/src/private.rs writes it.
+    entry = b"\xa2\x64kind\x78\x19emem.salted_commitment.v1\x6acommitment\x58\x20" + made
+    v = {
+        "deck_name": "mine",
+        "proof": {
+            "task_cbor_hex": pub["task_cbor_hex"],
+            "record": dict(reversed(list(record.items()))),
+            "salt_hex": "02" * 32,
+            "commitment_hex": made.hex(),
+            "entry_cbor_hex": entry.hex(),
+            "reveal": {"commit_hex": c.to_bytes().hex(), "salt_hex": "01" * 32},
+            "time_proof": {**pub["time_proof"], "entry_hash_b32": b32(b3(entry))},
+            "anchor": pub["anchor"],
+        },
+    }
+    assert open_result(v).forecast == {"quantiles": [1.0, 2.0, 3.0]}
+    for k, bad in [("salt_hex", "03" * 32), ("reveal", {"commit_hex": c.to_bytes().hex(), "salt_hex": "04" * 32})]:
+        with pytest.raises(ResultFileError):
+            open_result({**v, "proof": {**v["proof"], k: bad}})
+
+
+def test_a_private_result_in_a_batch_opens_only_at_its_place():
+    from ememdev.rlvr import _cbor
+    from ememdev.rlvr._common import b32, blake3 as b3
+    from ememdev.rlvr._translog import leaf_hash, node_hash
+    from ememdev.rlvr.commit import Commit, Track, seal
+    from ememdev.rlvr.export import _opens
+    from ememdev.rlvr.result_file import ResultFileError, open_result
+    from ememdev.rlvr.score import Forecast
+
+    pub = json.loads(pathlib.Path(RESULT).read_text())["proof_bundle"]
+    c = Commit.new(pub["task_cid"], Forecast.from_value({"quantiles": [1.0, 2.0, 3.0]}), Track.from_value("tools"))
+    record = {"v": 1, "deck": "b" * 52, "task": c.task, "key": "c" * 52, "seal": b32(seal(c, b"\1" * 32))}
+    made = b3(b"emem.rlvr.private.v1\n", b"\2" * 32, _cbor.encode(record))
+    index, path = 40_961, [bytes([d + 1]) * 32 for d in range(16)]
+    root = leaf_hash(made)
+    for d, h in enumerate(path):
+        root = node_hash(h, root) if index >> d & 1 else node_hash(root, h)
+    kind = b"emem.salted_commitment_batch.v1"
+    # The CBOR map the log holds, as crates/emem-rlvr/src/batch.rs writes it.
+    entry = b"\xa2\x64kind\x78" + bytes([len(kind)]) + kind + b"\x64root\x58\x20" + root
+    batch = {"size": 65_536, "index": index, "path_b32": [b32(h) for h in path], "root_b32": b32(root)}
+    proof = {
+        "schema": "emem.rlvr.private_proof.v2",
+        "task_cbor_hex": pub["task_cbor_hex"],
+        "record": record,
+        "salt_hex": "02" * 32,
+        "commitment_hex": made.hex(),
+        "entry_cbor_hex": entry.hex(),
+        "entry_hash_b32": b32(b3(entry)),
+        "batch": batch,
+        "reveal": {"commit_hex": c.to_bytes().hex(), "salt_hex": "01" * 32},
+        "time_proof": {**pub["time_proof"], "entry_hash_b32": b32(b3(entry))},
+        "anchor": pub["anchor"],
+    }
+    row = {"task": c.task, "forecast": {"quantiles": [1.0, 2.0, 3.0]}}
+    assert open_result({"deck_name": "mine", "proof": proof}).forecast == row["forecast"]
+    assert _opens({**row, "proof": proof}).holds is True
+    for bad in (
+        {"index": index ^ 1}, {"index": index + 65_536}, {"index": -1}, {"index": True}, {"size": 131_072}, {"path_b32": batch["path_b32"][1:]},
+        {"path_b32": batch["path_b32"] + [b32(bytes(32))]}, {"path_b32": batch["path_b32"][::-1]}, {"root_b32": b32(bytes(32))},
+    ):
+        wrong = {**proof, "batch": {**batch, **bad}}
+        with pytest.raises(ResultFileError):
+            open_result({"deck_name": "mine", "proof": wrong})
+        assert _opens({**row, "proof": wrong}).holds is False, bad
+    with pytest.raises(ResultFileError):
+        open_result({"deck_name": "mine", "proof": {k: v for k, v in proof.items() if k != "batch"}})

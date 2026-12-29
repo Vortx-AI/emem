@@ -17,9 +17,10 @@ and the server signs the list of what it served.
     obs, reward, terminated, truncated, info = env.step(action)
     info["rewards"], info["transcript"]["token"]
 
-One episode is one step: `step` answers every task it is given, closes the
-episode and returns the mean reward over the tasks that scored, with each
-task's reward, status and signed record in `info`. Gymnasium is not needed;
+One episode is one step: `step` answers every task of the episode, one that
+the action does not name with "abstain", closes the episode and returns the
+mean reward over the tasks with an outcome (`rlvr_mean@2`), with each task's
+reward, status and signed record in `info`. Gymnasium is not needed;
 `ReplayEnv.gymnasium()` wraps the environment in a `gymnasium.Env` when it
 is installed.
 
@@ -35,9 +36,11 @@ import datetime as _dt
 import json
 import random
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from ._common import FIRST_MEAN_RULE, MEAN_RULE
 from ._http import Http, McpToolError, RlvrHTTPError
+from .notice import say_notice
 from .score import Forecast
 
 __all__ = [
@@ -50,10 +53,13 @@ __all__ = [
     "STOP_CODES",
 ]
 
-# The deck to train on. It issues no new live task after 27 December 2026, and
-# it is still the deck to replay: its successor `era5-t2m-72h-v2` has no
-# episodes, and the server refuses one with `episode_deck_not_offered`. For
-# live tasks, `evals.live_deck` names the deck that issues them.
+# The deck a replay opens when none is named: the one with years of past days.
+# Its reward is clipped, so a forecast that is not honest can earn more: use it
+# to learn the calls and to evaluate, not to train a model you will use. It
+# issues no new live task after 27 December 2026. Its successor
+# `era5-t2m-72h-v2` has replays from its first day, 28 December 2026, once a
+# day's outcome is published, about 6 days after it. For live tasks,
+# `evals.live_deck` names the deck that issues them.
 DEFAULT_DECK = "era5-t2m-72h"
 
 # A refusal with one of these codes ends a batch run: no later episode in the
@@ -215,6 +221,7 @@ class ReplayEnv:
         opened = self.http.post_json("/v1/rlvr/episodes", body, auth=True)
         self.opened = opened
         self.episode = opened.get("episode")
+        say_notice(opened.get("deck") or deck, self.http)
         return self._observation(opened), {
             "episode": self.episode,
             "handle": opened.get("handle"),
@@ -223,18 +230,25 @@ class ReplayEnv:
         }
 
     def step(self, action: Mapping[str, Any]) -> Tuple[Dict[str, Any], float, bool, bool, Dict[str, Any]]:
-        """Answer each task named in `action` (task cid -> forecast), close
-        the episode, and return `(observation, reward, terminated, truncated,
-        info)`.
+        """Answer each task of the episode by `action` (task cid ->
+        forecast), close the episode, and return `(observation, reward,
+        terminated, truncated, info)`.
 
-        `reward` is the mean reward over the tasks with a reward record
-        (scored, abstained or malformed; 0.0 when none has one, and
-        `info["scored"]` says how many). An answer the server could not
-        score yet (`episode_not_scored`) is sent again with backoff.
-        `info["rewards"]` and
-        `info["status"]` give each task's reward and status: scored,
-        abstained, malformed, void (no outcome, no record), unanswered (not
-        in `action`), or refused:<code> (the server did not take the answer).
+        `reward` is `rlvr_mean@2`: the mean over the tasks with an outcome.
+        A task that `action` does not name is sent as "abstain"
+        (`info["unanswered"]` lists it), and an answer the server refused
+        counts the task's floor (0 when the network or a busy server lost it), so the tasks in the mean never depend on the
+        action. `info["counted"]` gives what each task counts and
+        `info["scored"]` how many there are; with none, the reward is 0.0.
+        `info["mean_of_answered"]` is the mean before `ememdev` 2.5.3
+        (`rlvr_mean@1`), over the answered tasks alone, to read old runs by.
+
+        An answer the server could not score yet (`episode_not_scored`) is
+        sent again with backoff; if it still cannot, the task has no outcome
+        here and does not count. `info["rewards"]` and `info["status"]` give
+        each task's reward and status: scored, abstained, malformed, void (no
+        outcome, no record), or refused:<code> (the server did not take the
+        answer).
         `info["records"]` holds the signed replay reward records,
         `info["transcript"]` the signed transcript's token, cid and
         signature, `info["proof"]` both with the log note and its inclusion
@@ -248,11 +262,9 @@ class ReplayEnv:
             raise KeyError(f"not tasks of this episode: {unknown}")
         status: Dict[str, str] = {}
         answered: Dict[str, Any] = {}
+        outage: Set[str] = set()
         for cid in tasks:
-            if cid not in action:
-                status[cid] = "unanswered"
-                continue
-            fv = forecast_value(action[cid], forms[cid])
+            fv = forecast_value(action.get(cid, "abstain"), forms[cid])
             for attempt in range(self.http.retries + 1):
                 try:
                     got = self.tool("answer", task=cid, forecast=fv)
@@ -267,6 +279,8 @@ class ReplayEnv:
                 except RlvrHTTPError as e:
                     # Whether it was taken shows in the records at close.
                     status[cid] = f"refused:{e.code}"
+                    if e.status in (0, 429) or e.status >= 500:
+                        outage.add(cid)
                 break
         view = self.http.post_json("/v1/rlvr/episodes/close", {"episode": self.episode}, auth=True)
         records = list(view.get("answers") or [])
@@ -282,7 +296,8 @@ class ReplayEnv:
                 bodies[cid] = b
                 rewards[cid] = b.get("reward")
                 status[cid] = (b.get("scored") or {}).get("status", status.get(cid, "answered"))
-        scored = [r for c, r in rewards.items() if isinstance(r, (int, float)) and status.get(c) != "void"]
+        counted = _counted(self.opened.get("tasks", []), rewards, status, outage)
+        unanswered = [c for c in tasks if c not in action]
         env = view.get("transcript") or {}
         transcript = {k: env.get(k) for k in ("token", "cid", "pubkey_b32", "sig_b32", "digest_hex", "body")}
         info = {
@@ -291,7 +306,12 @@ class ReplayEnv:
             "as_of": (self.opened.get("bound") or {}).get("as_of"),
             "rewards": rewards,
             "status": status,
-            "scored": len(scored),
+            "counted": counted,
+            "scored": len(counted),
+            "unanswered": unanswered,
+            "mean_rule": MEAN_RULE,
+            "mean_of_answered": _mean(r for c, r in rewards.items() if isinstance(r, (int, float)) and c in action and status.get(c) != "void"),
+            "mean_of_answered_rule": FIRST_MEAN_RULE,
             "records": records,
             "bodies": bodies,
             "transcript": transcript,
@@ -312,7 +332,7 @@ class ReplayEnv:
         obs = self._observation(self.opened)
         obs["status"] = "closed"
         self.opened, self.episode = None, None
-        return obs, float(_mean(scored) or 0.0), True, False, info
+        return obs, float(_mean(counted.values()) or 0.0), True, False, info
 
     def close(self) -> None:
         """Close the open episode, if any, so it stops counting against the
@@ -398,7 +418,10 @@ class EpisodeResult:
     as_of: str
     handle: Optional[str] = None
     mean_reward: Optional[float] = None
+    """`rlvr_mean@2`, or None when no task had an outcome."""
     rewards: Dict[str, Optional[float]] = field(default_factory=dict)
+    counted: Dict[str, float] = field(default_factory=dict)
+    """What each task with an outcome counts in a mean."""
     status: Dict[str, str] = field(default_factory=dict)
     transcript_token: Optional[str] = None
     rows: List[Dict[str, Any]] = field(default_factory=list)
@@ -418,12 +441,23 @@ class RunSummary:
         return [r for e in self.results for r in e.rows]
 
     def mean_reward(self) -> Optional[float]:
-        return _mean(
-            x
-            for e in self.results
-            for c, x in e.rewards.items()
-            if isinstance(x, (int, float)) and e.status.get(c) != "void"
-        )
+        """`rlvr_mean@2` over every task of the episodes that ran."""
+        return _mean(x for e in self.results for x in e.counted.values())
+
+
+def _counted(tasks: Iterable[Mapping[str, Any]], rewards: Mapping[str, Optional[float]], status: Mapping[str, str], outage: Set[str]) -> Dict[str, float]:
+    """What each task with an outcome counts in `rlvr_mean@2`. An answer lost
+    to the network or to a busy server counts as an abstention, not the floor."""
+    out: Dict[str, float] = {}
+    for t in tasks:
+        cid, r, said = t["cid"], rewards.get(t["cid"]), status.get(t["cid"], "")
+        if said == "void" or said == "refused:episode_not_scored":
+            continue
+        if isinstance(r, (int, float)):
+            out[cid] = float(r)
+        elif said.startswith("refused:"):
+            out[cid] = 0.0 if cid in outage else float(((t.get("task") or {}).get("reward") or {}).get("floor", -1.0))
+    return out
 
 
 Policy = Callable[[Dict[str, Any], ReplayEnv], Mapping[str, Any]]
@@ -473,10 +507,15 @@ def run_replays(
         try:
             obs, info = env.reset(as_of=as_of, deck=deck)
             res.handle = info.get("handle")
-            action = policy(obs, env)
+            try:
+                action = policy(obs, env)
+            except McpToolError as e:
+                # A tool the policy called refused (bad arguments, say). Its
+                # tasks stay in the mean, as abstentions, and the run goes on.
+                res.error, action = e.code, {}
             _, reward, _, _, step_info = env.step(action)
             res.mean_reward = reward if step_info["scored"] else None
-            res.rewards, res.status = step_info["rewards"], step_info["status"]
+            res.rewards, res.status, res.counted = step_info["rewards"], step_info["status"], step_info["counted"]
             res.transcript_token = step_info["transcript"].get("token")
             res.rows = export.rows_from_episode(step_info["view"], info["opened"])
         except RlvrHTTPError as e:
@@ -486,11 +525,6 @@ def run_replays(
                 summary.results.append(res)
                 summary.stopped_by = e.code
                 break
-        except McpToolError as e:
-            # A tool the policy called refused (bad arguments, say): this
-            # episode ends, the run goes on.
-            res.error = e.code
-            _close_quietly(env)
         except BaseException:
             # The policy's own error: close the episode so it does not hold
             # one of the account's open slots, then let the error out.

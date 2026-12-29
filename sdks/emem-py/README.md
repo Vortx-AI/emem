@@ -4,7 +4,7 @@
 
 `ememdev` is the Python client for the [emem.dev](https://emem.dev) Earth
 memory protocol. Use it when a Python program or agent must read signed
-Earth-observation facts and keep the receipts for citation. On emem.dev a read
+Earth-observation facts, check them and cite them. On emem.dev a read
 needs an account: make an API key at
 [emem.dev/account/connect](https://emem.dev/account/connect#keys) and set
 `EMEM_API_KEY`. The client sends it to emem.dev and to no other host.
@@ -15,25 +15,10 @@ export EMEM_API_KEY=emk_...   # your key
 python -c 'from ememdev import Client; print(Client().locate("Mount Fuji")["cell64"])'
 ```
 
-The second line prints the cell64 address of Mount Fuji (`defi.zb592.nemu.zEvO`
-on 24 December 2026). For the protocol itself, read the
-[quickstart](https://emem.dev/docs/start/quickstart/)
+The second line prints the cell64 address of Mount Fuji (`defi.zb592.netO.zEwa`
+on 25 December 2026). For the protocol itself, read
+[the quickstart](https://emem.dev/docs/start/quickstart/)
 and [docs/agents.md](https://github.com/Vortx-AI/emem/blob/main/docs/agents.md).
-
-## Ask a question
-
-```python
-from ememdev import Client
-
-with Client() as em:
-    print(em.ask("Is there water in Chilika Lake?")["direct_answer"]["sentence"])
-```
-
-On 24 December 2026 this printed:
-
-```text
-Yes: open water. At Chilika Lake, water index (MNDWI) 0.84 on the Sentinel-2 scene of 2026-12-12 (12 days ago). Rule: MNDWI above 0 reads as open water (Xu 2006).
-```
 
 ## What the client does
 
@@ -76,17 +61,55 @@ pip install "ememdev[signing]"
 ## Read a fact
 
 ```python
-from ememdev import Client
+from ememdev import Client, current_fact
 
 with Client() as em:
     cell = em.locate("Mount Fuji")["cell64"]
-    facts = em.recall(cell, bands=["copdem30m.elevation_mean"])
-    print(facts["facts"][0]["value"])
+    answer = em.recall(cell, bands=["copdem30m.elevation_mean"])
+    fact = current_fact(answer, "copdem30m.elevation_mean")
+    print(fact["value"], fact["unit"])
 ```
 
-On 24 December 2026 this printed `3766.73486328125` (metres). If no fact
+A recall lists its facts oldest first, so `answer["facts"][0]` is the oldest
+reading and not the current one. `current_fact` returns the reading that the
+responder marks as current. Current means the newest that emem holds: read
+`fact["observed_at"]` to see how old it is.
+
+On 25 December 2026 the value was `3751.64599609375` (metres). If no fact
 is in memory for the cell, `recall` fetches the source first. That first
 read can take tens of seconds; the client timeout is 180 seconds.
+
+## Read a series and field outlines
+
+```python
+from ememdev import Client
+
+box = [75.80, 30.80, 75.81, 30.81]   # west, south, east, north
+
+with Client() as em:
+    outlines = em.field_boundaries(polygon_bbox=box, max_features=20)
+    series = em.field_series(start_date="2026-06-01", end_date="2026-07-31", bbox=box)
+```
+
+A box is four numbers in the order **west, south, east, north** (longitude
+first, as in GeoJSON), or `{"min_lat", "min_lng", "max_lat", "max_lng"}`. The
+client refuses a box that cannot be, with a `ValueError`: a latitude past 90,
+or a west that is not below the east. It cannot tell that you swapped
+latitude and longitude when the swapped box is a possible place too. The
+named form has no order to get wrong.
+
+For a phone or a slow line, ask for the newest looks only. It works with
+`fields`, not with `bbox`:
+
+```python
+    small = em.field_series(start_date="2026-06-01", end_date="2026-07-31",
+                            fields=[{"id": "a", "geometry": outline}],
+                            form="short", looks=6)
+```
+
+The full record is signed too, and `small["full"]` names it. A server without
+this form sends the full record. The short one has `small["schema"]` equal to
+`emem.field_series_short.v1`.
 
 ## Sign in with an API key
 
@@ -139,7 +162,29 @@ asyncio.run(main())
 | `EMEM_TIMEOUT_SECS`  | `180`              | HTTP timeout in seconds. It matches the gateway timeout. |
 | `EMEM_API_KEY`       | unset              | The account key sent to `EMEM_BASE_URL`. emem.dev needs one for most reads. |
 
-You can also give `base_url=`, `timeout=` and `api_key=` to the constructor.
+You can also give `base_url=`, `timeout=`, `api_key=` and `max_retries=` to the
+constructor.
+
+## Handle errors, limits and slow answers
+
+| Error | When | What it carries |
+|---|---|---|
+| `EmemHTTPError` | Any status other than 2xx. | `status_code`, `body`, `retry_after` |
+| `EmemRateLimitError` | A 429. | the same; `retry_after` is the seconds to wait, or `None` |
+| `EmemAuthError` | A credential was refused. | the same, and `key_sent` |
+| `EmemTimeoutError` | The responder was silent for longer than `timeout`. | `url` |
+
+The first three are `EmemHTTPError`s, and all four are `EmemError`s.
+`EmemTimeoutError` is an `httpx.TimeoutException` too. `timeout` is the
+longest wait for the next piece of an answer, as in `httpx`, and not the
+length of the whole call.
+
+The client sends a read again after a 429, a 502, a 503 or a connection that
+could not be made. It does this at most twice, waits as long as `Retry-After`
+says (or about 0.5 s, then 1 s), and raises the error at once when the wait
+would be longer than 20 seconds. It never repeats a write (`attest`,
+`reviews`, `eudr_dds`, `backfill`, `benchmark_grade`) or a call that timed
+out. `Client(max_retries=0)` turns this off.
 
 ## Write a signed note
 
@@ -204,32 +249,79 @@ fields:
 - `merkle_proof`: the inclusion proof for `fact_cids[0]`, if the log recorded one.
 - `fact_cids[]`: the BLAKE3 CIDs of all facts in the response.
 
-To cite an answer, quote `receipt.fact_cids[0]` and the responder pubkey.
-Anyone can verify the signature offline. With the `signing` extra installed,
-`ememdev.verify` does the check in your process:
+To cite a reading, quote its own `fact_cid` (or its `memory_token`) and the
+responder pubkey. `receipt.fact_cids[0]` is the first fact of the answer,
+which is often not the one you used.
+
+### Check the values
+
+**The signature covers the fact ids, not the values printed beside them.** An
+answer whose `value` was changed on the way still has a good receipt. A
+fact's id is the BLAKE3 hash of its signed bytes, so the check of a value
+needs those bytes. `verify_facts` gets them from the open route
+`GET /v1/facts/<cid>`, hashes them on your machine, and compares the id,
+value, unit, band, cell and time with what the answer prints. It needs the
+`signing` extra.
 
 ```python
 from ememdev import Client
-from ememdev.verify import verify_receipt_offline
 
 with Client() as em:
     cell = em.locate("Mount Fuji")["cell64"]
-    resp = em.recall(cell, bands=["copdem30m.elevation_mean"])
-    v = verify_receipt_offline(resp["receipt"])
-    print(v.ok, v.state, v.signer_b32)
+    answer = em.recall(cell, bands=["copdem30m.elevation_mean"])
+    verdict = em.verify_facts(answer)
+    print(verdict.ok, verdict.state)        # True facts_verified
+
+    answer["facts"][0]["value"] = 9999
+    verdict = em.verify_facts(answer)
+    print(verdict.ok, verdict.state)        # False mismatch
+    print(verdict.why)
 ```
 
-On 24 December 2026 this printed `True verified 777er3yi...` with
-`preimage_version` 2. The function checks the signature against the key in
-the receipt. Compare `v.signer_b32` with the key you trust, for example
-`federation.node.responder_pubkey_b32` in
-`https://emem.dev/.well-known/emem.json`. On 24 December 2026 the two keys
-were the same. The function does not raise and does not use the network.
-If no check ran, `v.ok` is `False` and `v.state` gives the cause.
-Without the extra, the state is `crypto_unavailable`. If the local encoders
-disagree with the Rust test vectors, the state is `self_test_failed`.
-`Client.verify_receipt()` is different: it asks the
-responder to do the check.
+With no network, keep the bytes with the answer and give them yourself:
+
+```python
+from ememdev.verify import fact_ids, verify_facts
+
+held = {cid: em.fact_bytes(cid) for cid in fact_ids(answer)}   # once, online
+verdict = verify_facts(answer, held)                           # later, offline
+```
+
+`verdict.checked` and `verdict.not_checked` say in words what the check
+covered. It covers each printed object that carries a value and a fact id (or
+a cell and a band). It does not cover the prose of an answer, a number that
+the responder computed from facts, or the rows of `field_series`, and it
+does not show that a measurement is right: only that this is what the key
+signed. A missing fact, a changed value and a fact that no receipt lists each
+make `ok` false.
+
+### Check the signature alone
+
+`verify_receipt_offline(receipt)` and `Client.verify_receipt(receipt)` check
+the signature. Their verdict has `values_checked` false, and `why` says that
+the values were not checked.
+
+### Which key is trusted
+
+Both checks trust one key: that of emem.dev, which the package holds as
+`EMEM_DEV_KEY` (`777er3yi...`). It is also `responder.pubkey_b32` in
+`https://emem.dev/.well-known/emem.json`. A receipt that another key
+signed gives `foreign_key`, however good its signature is, because anybody
+can make a key. A node shows its own key in the same place: read
+`responder.pubkey_b32` in `http://<your node>/.well-known/emem.json` once, from
+the node itself and not from a receipt, and pass it:
+
+```python
+verdict = em.verify_facts(answer, expected_key="<your node's responder_pubkey_b32>")
+```
+
+The offline functions do not raise and do not use the network. Without the
+extra, the state is `crypto_unavailable`. If the local encoders disagree with
+the Rust test vectors, the state is `self_test_failed`. In both cases `ok` is
+false. `Client.verify_receipt(receipt, offline=False)` is different: it asks
+the responder to do the check.
+
+### Keep the receipt whole
 
 Keep and forward the receipt whole. `ememdev` returns it without changes;
 store it and pass it on the same way. From `preimage_version: 2`, the
@@ -350,8 +442,16 @@ with the `publish` scope. An episode's own MCP address needs no key.
   lines) and a replay episode's records as dataset rows that keep their
   provenance, written as JSONL or Parquet (with the `parquet` extra), and
   `verify`, which re-checks the rows offline (with the `signing` extra).
+- `ememdev.rlvr.claims`: the reward of a reasoning step. `grounded_reward`
+  pays for a number whose `emem:fact:` token opens a record with the same
+  place, band, time and value (`examples/rlvr_grounded_step_trl.py`).
 - `ememdev.rlvr.evals`: a deck's open tasks as an evaluation set, a fixed
-  rule that reads a model's answer, and scores from the result route.
+  rule that reads a model's answer, and scores from the result route. With
+  `visibility="private"` they work on a deck your account or organisation
+  owns, and the key needs `rlvr.private` in place of `publish`:
+  `examples/rlvr_private_river_flow.py` does it on river-flow rows you have.
+- `claim_reward` and `step_reward`: the reward of one reasoning step from the
+  intervals it states (`claim_step_reward@2`), computed on your machine.
 
 ```python
 from ememdev.rlvr.env import ReplayEnv
@@ -362,18 +462,50 @@ obs, reward, done, _, info = env.step({t["cid"]: [20.0, 23.0, 26.0] for t in obs
 print(reward, info["status"], info["transcript"]["token"])
 ```
 
-To practise without an account, use the
-[practice pack](https://huggingface.co/datasets/ememdev/practice-pack-2026-12):
-past tasks with signed readings, public domain. Our models and test results
-are on [Hugging Face](https://huggingface.co/ememdev).
-
-Replay runs on past days, on the deck `era5-t2m-72h`. For live tasks,
+Replay runs on past days, by default on the deck `era5-t2m-72h`. Its reward is
+clipped, so use it to evaluate and to try the calls, not to train:
+[which task set to train on](https://emem.dev/docs/train-and-evaluate.html#which-task-set-to-train-on). For live tasks,
 `evals.eval_set()` without a deck asks the server which weather deck is live,
 so your program does not stop when a deck ends.
 
 The guide, with the limits (replay is leak-limited, a live task is
 contamination-resistant, the live outcome is an ERA5 reanalysis value), is at
 [emem.dev/docs/train-and-evaluate.html](https://emem.dev/docs/train-and-evaluate.html).
+
+## Name your fields' crops from about ten you know
+
+`ememdev.crops` (from 2.5.3) learns from fields whose crop you know, and gives a best guess
+for your other fields. It learns on your computer. Your outlines go to
+emem.dev, and your crops do not.
+
+```python
+from ememdev import Client
+from ememdev.crops import calls_needed, local_crops, read_fields
+
+with Client() as em:
+    print(calls_needed(fields), "calls")            # each counts as one series
+    series = read_fields(em, fields, "2025-06-01", "2026-04-30")
+answer = local_crops(series, {"f1": "wheat", "f2": "mustard"})  # about ten of each
+print(answer["held_out"])                           # how often it is right on your own fields
+print(answer["fields"]["f7"]["best_guess"])
+```
+
+- `fields` maps a name to a GeoJSON Polygon. The signed record of each call
+  is public. It holds the exact box round the fields of that call and a
+  fingerprint of each outline, not its corners. A person who has an outline
+  can confirm it, and with one field in a call the box is the box of that
+  field. Do not send an outline you must keep private.
+- `held_out` is the accuracy on your own fields. Each named field is guessed
+  by a model that saw neither it nor any named field within 300 m.
+- On open labels in India and Pakistan (28 areas), ten named fields a label
+  gave the right label to 0.73 of the other fields, as a mean over labels
+  (0.66 to 0.80). The nearest named field's crop gave 0.54. For fields more
+  than 2 km from every named one it was 0.70. The test read 3 x 3 pixels at
+  labelled points. The kit reads the median of a whole field, for which the
+  share is not measured.
+- A field with a crop you did not name still gets one of the crops you named.
+  Name some fields for each main crop, and some as "other".
+- It holds for one season and one area. Do it again for the next.
 
 ## License
 

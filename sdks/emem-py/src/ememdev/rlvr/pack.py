@@ -59,13 +59,16 @@ import time
 from collections import defaultdict
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from . import _cbor
+from ._common import MEAN_RULE
 from ._http import Http, RlvrHTTPError
 from ._parquet import read_table
-from .baseline import reference as make_reference
-from .evals import _PICKED
+from .baseline import moved_usual, reference as make_reference
+from .evals import _PICKED, reward_words, usual_words
 from .export import Check, _b32, _b32d, _ed25519, _fact_reading, _preimage_v1
+from .notice import say_notice
 from .score import Forecast, Scored, reward as score_reward, score as score_of
 from .task import Reading, Task
 
@@ -106,10 +109,12 @@ UNITS = {
     "era5.t2m": "degrees Celsius",
     "era5.t2m_grid": "degrees Celsius",
     "ghcn.tmax": "degrees Celsius",
+    "ghcn.tmax_settled": "degrees Celsius",
     "sentinel1_raw": "dB (Sentinel-1 VV backscatter)",
     "indices.ndsi": "NDSI, from -1 to 1",
     "indices.nbr": "NBR, from -1 to 1",
     "modis.ndvi_mean": "NDVI, from -1 to 1",
+    "s2.ndvi_change_30d": "NDVI, the middle of the 30 days that end on the day, minus the middle of the 30 days that end 32 days earlier",
 }
 HOUR_S = 3_600
 
@@ -368,6 +373,23 @@ class Pack:
         f = forecast if isinstance(forecast, Forecast) else Forecast.from_value(forecast)
         return score_reward(self.task(cid), f, ref, y)
 
+    def simple_rules(self, cid: str) -> Dict[str, Forecast]:
+        """The forecasts of the rules that need no training, by name, from
+        what a forecaster may see: `usual` (the reference, reward 0),
+        `newest` (the newest reading with the usual spread) and `moved_usual`
+        (`baseline.moved_usual`). On a task that asks no quantiles, `usual`
+        alone."""
+        usual = self.reference(cid)
+        if usual is None:
+            return {}
+        out = {"usual": usual}
+        if usual.kind == "quantiles":
+            seen = [r["value"] for r in self.readings_of(cid, "context", admitted_only=True) if r["value"] is not None]
+            newest = seen[-1] if seen else None
+            out["newest"] = moved_usual(usual, newest, 1.0)
+            out["moved_usual"] = moved_usual(usual, newest)
+        return out
+
     def observation(self, cid: str) -> Dict[str, Any]:
         """What an agent may see for task `cid` at its lock: the task, and the
         context and reference readings the bound admits. Never the outcome.
@@ -402,13 +424,25 @@ class Pack:
             "split": r["split"],
         }
 
-    def prompt(self, cid: str, last: int = 14) -> str:
+    def asked(self, cid: str, n: int = 3) -> List[Tuple[str, str, str]]:
+        """The readings a prompt with `cite` asks the model to state: the
+        newest `n` admitted context readings, as (cell, band, time). It is the
+        `asked` of `claims.grounded_reward`."""
+        o = self.observation(cid)
+        return [(o["cell"], o["band"], c["valid_iso"]) for c in o["context"][-n:]] if n > 0 else []
+
+    def prompt(self, cid: str, last: int = 14, usual: bool = False, cite: bool = False) -> str:
         """A question for a language model, from `observation` only: the task,
-        and the newest `last` context readings."""
+        and the newest `last` context readings. With `usual` it also states
+        the usual range (the reference the reward is measured against, made
+        from earlier years) and the reward rule, so a model knows what it is
+        paid for. With `cite` each reading carries its `emem:fact:` token, and
+        the prompt also asks for the readings of `asked`, each with its token."""
         o = self.observation(cid)
         levels = (o["form"].get("quantiles") or {}).get("levels")
         ctx = o["context"][-last:] if last else []
-        lines = [f"{c['valid_iso']}: {c['value']}" for c in ctx]
+        token = lambda c: f" [emem:fact:{o['cell']}:{c['fact']}]" if cite else ""  # noqa: E731
+        lines = [f"{c['valid_iso']}: {c['value']}{token(c)}" for c in ctx]
         unit = UNITS.get(o["band"], "the band's unit")
         if levels is not None:
             ask = (
@@ -428,15 +462,34 @@ class Pack:
             f"Forecast {o['band']} (read with {o['reader']}{klass}) at {o['place'] or o['cell']} "
             f"(cell {o['cell']}), {which}. It is now {o['lock_iso']}; "
             f"readings published by now end at {_iso(o['bound']['newest_admissible'])}. "
-            f"The last {len(lines)} readings{same}:\n" + "\n".join(lines) + f"\n{ask}"
+            f"The last {len(lines)} readings{same}:\n" + "\n".join(lines) + (self._usual_text(cid) if usual else "") + f"\n{ask}"
+            + (self._cite_text(cid, ctx) if cite and ctx else "")
         )
 
-    def item(self, cid: str) -> Dict[str, Any]:
+    def _cite_text(self, cid: str, ctx: Sequence[Mapping[str, Any]]) -> str:
+        times = ", ".join(at for _, _, at in self.asked(cid, min(3, len(ctx))))
+        unit = self._facts_unit(ctx[-1]["fact"])
+        example = json.dumps({"cell": "...", "band": "...", "when": "...", "value": 0.0, "unit": unit, "cite": "emem:fact:..."})
+        return (
+            f"\nIn the same JSON object, under \"claims\", state the readings of {times}, "
+            f"one object for each, and cite the token printed beside it: {example}."
+        )
+
+    def _facts_unit(self, fact: str) -> str:
+        return str(_cbor.decode(self.facts[fact]["cbor"]).get("unit") or "")
+
+    def _usual_text(self, cid: str) -> str:
+        t = self.task(cid)
+        ref = self.reference(cid)
+        said = usual_words(t.form.to_value(), None if ref is None else ref.to_value())
+        return f"\n{said}\n{reward_words(t.to_value())}" if said else f"\n{reward_words(t.to_value())}"
+
+    def item(self, cid: str, usual: bool = False, cite: bool = False) -> Dict[str, Any]:
         """An evaluation item in the shape `evals.parse_answer` reads."""
         o = self.observation(cid)
         return {
             "id": cid,
-            "input": self.prompt(cid),
+            "input": self.prompt(cid, usual=usual, cite=cite),
             "task": o["task_json"],
             "metadata": {k: o[k] for k in ("deck", "place", "cell", "band", "reader", "lock", "target", "window", "split")},
         }
@@ -691,6 +744,7 @@ def build(
     source is not asked again in a loop. Needs an account key with the
     publish scope."""
     http = http or Http()
+    say_notice(deck, http)
     once = replace(http, retries=0)
     body: Dict[str, Any] = {"deck": deck, "from": start, "to": end, "fill": fill}
     if context_days is not None:
@@ -823,14 +877,25 @@ def _finite(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
-def summarize(pack: Pack, forecasts: Mapping[str, Any]) -> Dict[str, Any]:
-    """The mean reward of `forecasts` (task cid -> forecast) over the tasks
-    with a reward, and the count by status."""
+def summarize(pack: Pack, forecasts: Mapping[str, Any], tasks: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+    """The mean reward of `forecasts` (task cid -> forecast) by `rlvr_mean@2`,
+    and the count by status. With `tasks`, each of them counts, and one that
+    `forecasts` does not name counts as an abstention. Without it the mean is
+    over the forecasts given, and `leaves_out` says how many tasks of the pack
+    with an outcome they do not name: compare two models on the same tasks."""
+    cids = list(forecasts) if tasks is None else list(dict.fromkeys(tasks))
     by: Dict[str, int] = defaultdict(int)
     rs = []
-    for cid, f in forecasts.items():
-        s = pack.reward(cid, f)
+    for cid in cids:
+        s = pack.reward(cid, forecasts.get(cid, "abstain"))
         by[s.status] += 1
         if _finite(s.reward):
             rs.append(s.reward)
-    return {"by_status": dict(by), "mean_reward": (sum(rs) / len(rs)) if rs else None, "n": len(rs)}
+    named = set(cids)
+    return {
+        "by_status": dict(by),
+        "mean_reward": (sum(rs) / len(rs)) if rs else None,
+        "mean_rule": MEAN_RULE,
+        "n": len(rs),
+        "leaves_out": sum(1 for c in pack.task_ids() if c not in named),
+    }

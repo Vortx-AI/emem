@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -132,6 +133,85 @@ class StandardLibraryOnly(unittest.TestCase):
         self.assertEqual(p('{"probability": 1.5}', PROB_ITEM), {"probability": 1.5})
         self.assertIsNone(p("0.2 or 0.3", PROB_ITEM))
 
+    def test_read_answer_reads_a_reasoning_models_reply(self):
+        r = evals.read_answer
+        want = {"quantiles": [10.0, 12.5, 14.0]}
+        good = '{"quantiles": [10, 12.5, 14]}'
+        for text in [
+            good,
+            "<think>the last 14 days, near 3</think>" + good,
+            "of 0.1 the last 3 were</think>\n```json\n" + good + "\n```",
+            "<thinking>a <think>b</think> 7</thinking>" + good + " I used 14 readings.",
+            "Answer: " + good + " Done.",
+            'First {"quantiles": [1, 2, 3]}, no: ' + good,
+            '{"task": "abc", "quantiles": [10, 12.5, 14], "note": {"n": 3}}',
+            '{"forecast": {"quantiles": [10, 12.5, 14]}, "days": [1, 2, 3]}',
+            '{"0.1": 10, "0.5": 12.5, "0.9": 14}',
+            '{"quantiles": {"0.10": 10, "q0.5": "12.5", "0.9": 14}, "unit": "C"}',
+            "The set {a, b} and an open \" quote. " + good,
+            "10, 12.5 and 14",
+            "0.9: 14, 0.1: 10, 0.5 = 12.5",
+        ]:
+            self.assertEqual(r(text, QUANTILE_ITEM), want, text)
+        self.assertEqual(r('{"task": "x", "probability": 0.3}', PROB_ITEM), {"probability": 0.3})
+        self.assertEqual(r("<think>0.9? no</think>0.35", PROB_ITEM), {"probability": 0.35})
+        for text in ["abstain", "<think>10 11 12</think> Abstain.", "**abstain**"]:
+            self.assertEqual(r(text, QUANTILE_ITEM), "abstain", text)
+
+    def test_read_answer_guesses_nothing(self):
+        r = evals.read_answer
+        for text in [
+            "", None, "<think>10, 12, 14", "10, 12, 14</think>", "about 12",
+            '{"low": 10, "mid": 12, "high": 14}',
+            '{"quantiles": [10, 12, 14',
+            '{"quantiles": "10, 12, 14"}',
+            '{"quantiles": [10, null, 14]}', '{"quantiles": [10, true, 14]}', '{"quantiles": [NaN, 12, 14]}',
+            '{"quantiles": {"0.1": 10, "0.5": 12}}',
+            '{"quantiles": [10, 12, 1e999]}', '{"quantiles": []}',
+            '{"probability": 0.2}',
+        ]:
+            self.assertIsNone(r(text, QUANTILE_ITEM), text)
+        # Kept as given: the recipe scores it.
+        self.assertEqual(r('{"quantiles": [14, 12]}', QUANTILE_ITEM), {"quantiles": [14.0, 12.0]})
+        self.assertEqual(r('{"probability": 1.5}', PROB_ITEM), {"probability": 1.5})
+        self.assertIsNone(r('{"probability": true}', PROB_ITEM))
+        with self.assertRaises(ValueError):
+            r("x", QUANTILE_ITEM, "rlvr_answer@9")
+
+    def test_the_first_answer_rule_still_reads_as_it_did(self):
+        r = evals.read_answer
+        thought = '<think>the last 14 days, near 3</think>{"quantiles": [10, 12, 14]}'
+        self.assertIsNone(r(thought, QUANTILE_ITEM, "rlvr_answer@1"))
+        self.assertEqual(r("abstain", QUANTILE_ITEM, "rlvr_answer@1"), "abstain")
+        self.assertEqual(r("[1, 2, 3]", QUANTILE_ITEM, "rlvr_answer@1"), {"quantiles": [1.0, 2.0, 3.0]})
+
+    def test_read_answer_reads_what_the_apps_prompt_asks_for(self):
+        # web/app/src/features/rlvr/lib.ts, modelPrompt: "Return a JSON object
+        # with task set to the exact task ID and quantiles set to ...".
+        lib = os.path.join(os.path.dirname(__file__), "..", "..", "..", "web", "app", "src", "features", "rlvr", "lib.ts")
+        if os.path.exists(lib):
+            with open(lib, encoding="utf-8") as f:
+                self.assertIn("Return a JSON object with task set to the exact task ID and ", f.read())
+        cid = "a2" * 26
+        text = json.dumps({"task": cid, "quantiles": [10, 12, 14]})
+        self.assertEqual(evals.read_answer(text, QUANTILE_ITEM), {"quantiles": [10.0, 12.0, 14.0]})
+        self.assertEqual(evals.read_answer(json.dumps({"task": cid, "probability": 0.4}), PROB_ITEM), {"probability": 0.4})
+
+    def test_no_text_makes_read_answer_slow_or_raise(self):
+        n = 400_000
+        good = '{"quantiles": [1, 2, 3]}'
+        for text in [
+            "{" * n, '{"a":' * n, '{"a":[' * n, '{"a":[{},' * n, "[" * n + good, '{"a":"' * n, '{"' * n,
+            "{}" * n, '{"quantiles":[' + "1," * n, '{"quantiles": ' + "9" * n + "}", '{"quantiles": [' + "9" * n + "]}",
+            "<think>" * n, "</think>" * n, "<think></think>" * n, "\\" * n, '"' * n, " " * n + "1", "1 " * n, "\u0000" * n,
+            '{"a":' * 900 + "1" + "}" * 900, ('{"a":[' + "{}," * 60) * 900,
+        ]:
+            t = time.perf_counter()
+            for item in (QUANTILE_ITEM, PROB_ITEM):
+                evals.read_answer(text, item)
+            self.assertLess(time.perf_counter() - t, 5, text[:12])
+        self.assertEqual(evals.read_answer("x" * n + good, QUANTILE_ITEM), {"quantiles": [1.0, 2.0, 3.0]})
+
     def test_cbor_decode_reads_what_encode_writes(self):
         for v in [0, 23, 24, 255, 65_536, -1, -500, 0.5, 1.8, -0.0, 1e300, "text", [1, [2, 3]], {"a": 1, "b": [0.25, "x"]}]:
             self.assertEqual(_cbor.decode(_cbor.encode(v)), v)
@@ -158,6 +238,18 @@ class StandardLibraryOnly(unittest.TestCase):
             with self.assertRaises(RlvrHTTPError) as e:
                 h.post_json("/v1/rlvr/episodes", {})
             self.assertEqual((e.exception.status, e.exception.code), (429, "episode_cap_day"))
+            self.assertEqual(waits, [])
+
+    def test_a_spent_plan_is_not_waited_for(self):
+        # Retry-After runs to the first of the next month; the run stops now.
+        body = {"code": "over_plan", "error": "over_plan", "message": "This account's plan is spent.",
+                "details": {"code": "over_plan", "period": "month", "retry_after_s": 777600}}
+        with Scripted([(429, body, {"retry-after": "777600"}), (200, {}, {})]) as s:
+            waits = []
+            h = Http(base_url=s.url, api_key="k", sleep=waits.append)
+            with self.assertRaises(RlvrHTTPError) as e:
+                h.post_json("/v1/rlvr/episodes", {})
+            self.assertEqual((e.exception.status, e.exception.code), (429, "over_plan"))
             self.assertEqual(waits, [])
 
     def test_a_json_rpc_error_names_its_code(self):
@@ -210,9 +302,15 @@ class StandardLibraryOnly(unittest.TestCase):
             {"status": "not_committed"},
         ]
         s = evals.summarize(res)
-        self.assertEqual(s["by_status"], {"scored": 1, "abstained": 1, "malformed": 1, "not_committed": 1})
-        self.assertAlmostEqual(s["mean_reward"], -0.5 / 3)
-        self.assertAlmostEqual(s["skill"], 1 - 3.0 / 4.0)
+        # Each item counts; no skill is stated over a part of them.
+        self.assertEqual((s["skill"], s["skill_leaves_out"], s["counted"]), (None, 2, 4))
+        self.assertEqual((s["mean_reward"], s["mean_rule"]), (-0.5 / 4, "rlvr_mean@2"))
+        self.assertAlmostEqual(s["mean_of_answered"], -0.5 / 3)
+        late = {"status": "late", "counts_as": {"score": 2.0, "reference_score": 2.0}}
+        s = evals.summarize(res[:2] + [late, {"status": "void"}, {"status": "pending: the outcome is read after x"}])
+        self.assertEqual((s["counted"], s["pending"], s["skill_leaves_out"]), (3, 1, 0))
+        self.assertAlmostEqual(s["mean_reward"], 0.5 / 3)
+        self.assertAlmostEqual(s["skill"], 1 - 5.0 / 6.0)
 
 
 @unittest.skipUnless(HAVE_SIGNING, "the stand-in needs the `signing` extra")
@@ -245,11 +343,13 @@ class AgainstTheStandin(unittest.TestCase):
             self.assertTrue(terminated)
             self.assertFalse(truncated)
             self.assertEqual(obs["status"], "closed")
-            self.assertEqual(info["status"][second], "unanswered")
+            # A task the action does not name is sent as an abstention.
+            self.assertEqual((info["status"][second], info["unanswered"]), ("abstained", [second]))
             self.assertIn(info["status"][first], ("scored", "malformed", "abstained"))
-            self.assertEqual(reward, info["rewards"][first])
-            self.assertIsNone(info["rewards"][second])
-            self.assertEqual(len(info["records"]), 1)
+            self.assertEqual(info["rewards"][second], 0.0)
+            self.assertEqual((reward, info["mean_rule"]), (info["rewards"][first] / 2, "rlvr_mean@2"))
+            self.assertEqual((info["mean_of_answered"], info["mean_of_answered_rule"]), (info["rewards"][first], "rlvr_mean@1"))
+            self.assertEqual(len(info["records"]), 2)
             self.assertTrue(info["transcript"]["token"].startswith(f"emem:episode:{info['handle']}:"))
             self.assertEqual(info["proof"]["records"], info["records"])
             self.assertEqual(info["proof"]["transcript"]["token"], info["transcript"]["token"])
@@ -353,6 +453,9 @@ class AgainstTheStandin(unittest.TestCase):
         with self.Standin() as s:
             summary = run_replays(refused, ["2026-09-01", "2026-09-02"], deck="test-t2m", http=self.http(s), pace_s=0)
             self.assertEqual([r.error for r in summary.results], ["episode_unknown_tool"] * 2)
+            # The tasks of such an episode stay in the mean, as abstentions.
+            self.assertEqual([len(r.counted) for r in summary.results], [2, 2])
+            self.assertEqual(summary.mean_reward(), 0.0)
             self.assertIsNone(summary.stopped_by)
             with self.assertRaises(ZeroDivisionError):
                 run_replays(broken, ["2026-09-03"], deck="test-t2m", http=self.http(s), pace_s=0)

@@ -28,8 +28,9 @@ from .. import _auth
 DEFAULT_BASE_URL = "https://emem.dev"
 
 # A 429 with one of these codes is a cap for the rest of the UTC day or the
-# month: retrying inside the run cannot pass it.
-NOT_RETRYABLE_429 = frozenset({"episode_cap_day", "episode_over_plan"})
+# month: retrying inside the run cannot pass it. `over_plan` carries a
+# Retry-After that runs to the first of the next month.
+NOT_RETRYABLE_429 = frozenset({"episode_cap_day", "episode_over_plan", "over_plan"})
 
 
 class RlvrHTTPError(Exception):

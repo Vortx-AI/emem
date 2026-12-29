@@ -13,7 +13,19 @@ to verify.
 - The security policy names redb and sled as the storage and all three outside geocoders. The agent card no longer states a 30-day log limit: `log_retention_days` is `null`.
 - The privacy page of the ChatGPT app describes the app with a signed-in account.
 
-### ememdev 2.5.2, the Python SDK alone (prepared, not on PyPI yet)
+### ememdev 2.5.3, the Python SDK alone
+
+- `claim_reward` and `step_reward` give the reward of one reasoning step from the intervals it states, on your machine. The recipe is `claim_step_reward@2`. `claim_step_reward@1` keeps its result.
+- `ememdev.crops` gives a best guess for the crop of your other fields from about ten that you know, and measures itself on your own fields. `Client.field_series` is new.
+- `ememdev.rlvr.desk` holds tasks of many turns with few reads: a watch desk, the one with measured room over the simple rule (+0.067 on `valid`, +0.055 on `train`); a scout, an exercise with no room shown over the simple rule; and an audit desk that is for evaluation only. `ememdev rlvr desk` prints a floor, simple rules, a planner and the ceiling, and scores and replays runs. There are adapters for OpenEnv, `verifiers` and Inspect, so far run only against stand-ins. A model's text is read by `desk_action@1`. These tasks do not show that RL is needed.
+- A 429 `over_plan` is not tried again: the client stops, because the plan starts again on the first of the next month.
+- `Client.verify_facts` checks each printed value against the signed bytes of its fact. `current_fact` returns the reading that is current.
+- `ememdev.rlvr.evolve` learns from settled outcomes and says whether that helped. `ememdev rlvr audit` looks for rewards that need no answer.
+- `ememdev.rlvr.desk` reads a desk about fields (`--family look`) and pays each kind of question against its own mark.
+- A question with an outcome and no answer now counts in the mean. `mean_of_answered` keeps the older mean.
+- The script `tools/verifiers/emem-verify-receipt/verify.py` compares every place where an answer prints a fact, and the unit.
+
+### ememdev 2.5.2, the Python SDK alone
 
 - `ememdev.rlvr.evals.eval_set()` without a deck takes the weather deck that is live, from `GET /v1/rlvr/decks`. It had the name `era5-t2m-72h`, which issues no task after 27 December 2026 and so gave an empty list. `evals.live_deck` gives the name alone.
 - A deck that you name yourself and that has ended gives a warning with the name of its successor.

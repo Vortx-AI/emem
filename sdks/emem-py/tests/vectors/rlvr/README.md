@@ -7,6 +7,7 @@ files for the signature check.
 | file | source |
 |---|---|
 | `golden.json` | Written by `crates/emem-rlvr/tests/golden.rs`. |
+| `golden_limits.json` | Written by `tests/test_rlvr_limits.py`; Rust reads it in `crates/emem-rlvr/tests/golden_limits.rs`. |
 | `statement.json` | Written by `crates/emem-rlvr/tests/statement.rs`. |
 | `anchored.txt` | The bytes the three responses below stamp. |
 | `digicert.tsr`, `sectigo.tsr`, `freetsa.tsr` | RFC 3161 responses for the SHA-256 of `anchored.txt`, requested on 2026-11-29 with `openssl ts -query -data anchored.txt -sha256 -cert -no_nonce`. |
@@ -41,3 +42,12 @@ tests do not depend on the bundle of the machine they run on:
 they were kept: DigiCert and Sectigo with `-CAfile
 /etc/ssl/certs/ca-certificates.crt`, FreeTSA with `-CAfile
 freetsa-cacert.pem`.
+
+`result-public.json` is the proof part of a result emem.dev served for its own
+house forecast on 25 December 2026 (`GET /v1/rlvr/result/<task>/<key>`).
+
+`batch.json` holds three batches of private commitments (0, 1 and 500 of
+them) with the paths of the first and the last. `tests/test_rlvr_batch.py`
+builds it without the Rust code; `crates/emem-rlvr/tests/batch_vector.rs`
+must reach the same bytes. Its random bytes are a fixed stream, for the
+vector only.

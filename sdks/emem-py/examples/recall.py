@@ -1,4 +1,4 @@
-"""Minimal end-to-end smoke example: locate → recall → cite a receipt.
+"""Minimal end-to-end smoke example: locate → recall → check → cite.
 
 Run against the public hosted instance:
 
@@ -11,7 +11,7 @@ Or against a local responder:
 
 from __future__ import annotations
 
-from ememdev import Client
+from ememdev import Client, current_fact
 
 
 def main() -> None:
@@ -20,18 +20,16 @@ def main() -> None:
         cell = loc["cell64"]
         print(f"resolved Mount Fuji → cell64 = {cell}")
 
-        facts = em.recall(cell, bands=["copdem30m.elevation_mean"])
-        for f in facts.get("facts", []):
-            print(
-                f"  {f.get('band')} = {f.get('value')} "
-                f"(cid={f.get('cid')[:12]}…, tslot={f.get('tslot')})"
-            )
+        answer = em.recall(cell, bands=["copdem30m.elevation_mean"])
+        fact = current_fact(answer, "copdem30m.elevation_mean")
+        if fact is None:
+            raise SystemExit("emem holds no elevation there")
+        print(f"  {fact['band']} = {fact['value']} {fact.get('unit') or ''}")
+        print(f"  cite it as {fact['fact_cid']}")
 
-        receipt = facts.get("receipt") or {}
-        print(
-            f"  receipt: signed by {receipt.get('responder_pubkey', '?')[:16]}…"
-            f" over {len(receipt.get('fact_cids') or [])} fact CID(s)"
-        )
+        # For a node of your own, pass its key as expected_key=.
+        verdict = em.verify_facts(answer)
+        print(f"  checked here: {verdict.state}. {verdict.why}")
 
 
 if __name__ == "__main__":

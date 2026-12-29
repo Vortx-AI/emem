@@ -22,24 +22,30 @@ https://emem.dev/account/connect#keys and set EMEM_API_KEY, or pass
 
 Quick start:
 
-    from ememdev import Client
+    from ememdev import Client, current_fact
 
     em = Client()  # defaults to https://emem.dev, key from $EMEM_API_KEY
     cell = em.locate("Mount Fuji")["cell64"]
     facts = em.recall(cell, bands=["copdem30m.elevation_mean"])
-    print(facts["facts"][0]["value"])
+    print(current_fact(facts, "copdem30m.elevation_mean")["value"])
 """
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
 __all__ = [
     "verify_receipt_offline",
+    "verify_facts",
     "Verdict",
+    "FactsVerdict",
+    "EMEM_DEV_KEY",
     "AsyncClient",
     "Client",
+    "current_fact",
     "EmemError",
     "EmemHTTPError",
     "EmemAuthError",
+    "EmemRateLimitError",
+    "EmemTimeoutError",
     # Signing surface, resolved lazily below so `import ememdev` needs no
     # crypto. Available with the `signing` extra: pip install ememdev[signing].
     "EmemSigner",
@@ -58,7 +64,13 @@ _LAZY_EXPORTS = {
     "EmemAuthError": ("ememdev.client", "EmemAuthError"),
     "EmemError": ("ememdev.client", "EmemError"),
     "EmemHTTPError": ("ememdev.client", "EmemHTTPError"),
+    "EmemRateLimitError": ("ememdev.client", "EmemRateLimitError"),
+    "EmemTimeoutError": ("ememdev.client", "EmemTimeoutError"),
+    "current_fact": ("ememdev.client", "current_fact"),
+    "EMEM_DEV_KEY": ("ememdev.verify", "EMEM_DEV_KEY"),
+    "FactsVerdict": ("ememdev.verify", "FactsVerdict"),
     "Verdict": ("ememdev.verify", "Verdict"),
+    "verify_facts": ("ememdev.verify", "verify_facts"),
     "verify_receipt_offline": ("ememdev.verify", "verify_receipt_offline"),
     "EmemSigner": ("ememdev.signing", "EmemSigner"),
     "load_signer": ("ememdev.identity", "load_signer"),

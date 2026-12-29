@@ -170,3 +170,12 @@ class RustError(Exception):
         return not self == other
 
     __hash__ = Exception.__hash__
+
+
+MEAN_RULE = "rlvr_mean@2"
+"""How a mean reward over many tasks is made: each task given counts, unless it
+is void or its outcome is not read yet. A task with no answer counts as an
+abstention, 0, and an answer that was refused counts the task's floor."""
+FIRST_MEAN_RULE = "rlvr_mean@1"
+"""The rule before `ememdev` 2.5.3: the mean over the tasks that were answered.
+Do not compare it with `MEAN_RULE`."""

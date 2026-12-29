@@ -14,7 +14,8 @@ Usage:
               the values printed beside them. DIR holds <cid>.cbor files, each
               the body of GET /v1/facts/<cid> with `Accept: application/cbor`.
               Each must hash to its cid, and its cell, band, tslot, value and
-              signed_at must equal the fact of that id in the saved response.
+              signed_at (and unit, where printed) must equal what the saved
+              response prints, in every place where it prints that fact.
 
 Accepts a bare receipt or a whole response with a top-level `receipt`.
 Exits 0 with "VALID" + diagnostic lines on success, 1 with "INVALID" on a
@@ -192,7 +193,7 @@ def build_preimage(receipt: dict, version: int) -> bytes:
     if receipt.get("scope"):
         raise Unsupported("scope")
     as_of = receipt.get("as_of")
-    if isinstance(as_of, dict) and any(as_of.get(k) for k in ("valid_time", "transaction_time")):
+    if isinstance(as_of, dict) and any(as_of.get(k) is not None for k in ("valid_time", "transaction_time")):
         raise Unsupported("as_of")
     if receipt.get("edge_cids") or receipt.get("edges"):
         raise Unsupported("edges")
@@ -268,26 +269,74 @@ def _cbor(b: bytes, i: int = 0):
     return {20: False, 21: True, 22: None}.get(n), i
 
 
+_WRAPS = ("Primary", "Derivative", "Absence", "primary", "derivative", "absence")
+_FIELDS = ("cell", "band", "tslot", "value", "unit", "signed_at")
+
+
 def _flat_fact(f):
-    """A fact as {cell, band, tslot, value, signed_at}, whichever wrapping it has."""
+    """The compared fields that a fact carries, whichever wrapping it has."""
     if isinstance(f, dict):
-        for k in ("Primary", "Derivative", "Absence", "primary", "derivative", "absence"):
+        for k in _WRAPS:
             if isinstance(f.get(k), dict):
                 f = f[k]
                 break
-        return {k: f.get(k) for k in ("cell", "band", "tslot", "value", "signed_at")}
+        return {k: f[k] for k in _FIELDS if k in f}
     return {}
+
+
+def _beside(f: dict) -> dict:
+    """The compared fields printed beside a wrapped fact. A reader sees them too."""
+    if any(isinstance(f.get(k), dict) for k in _WRAPS):
+        return {k: f[k] for k in _FIELDS if k in f}
+    return {}
+
+
+def _printed_facts(response: dict) -> list:
+    """(where, fact) for every place where the response prints a fact. An answer
+    can print one fact twice, and a reader sees one of the two."""
+    out, stack = [], [("", response, False)]
+    while stack:
+        path, node, listed = stack.pop()
+        if isinstance(node, dict):
+            if listed or ("value" in node and (node.get("fact_cid") or node.get("cid"))):
+                out.append((path or "the response", node))
+            stack += [
+                (f"{path}.{k}" if path else k, v, False) if not (k == "facts" and isinstance(v, list))
+                else (f"{path}.{k}" if path else k, v, True)
+                for k, v in reversed(list(node.items())) if k not in ("receipt", "fact")
+            ]
+        elif isinstance(node, list):
+            stack += [(f"{path}[{i}]", v, listed) for i, v in reversed(list(enumerate(node)))]
+        elif listed:
+            out.append((path, {}))
+    return out
+
+
+def _differs(k: str, shown: dict, signed: dict) -> bool:
+    """Whether a printed field says something other than the signed one. A null
+    says nothing, except as the value: a signed number printed as null is a
+    changed value. JSON has no NaN, so a signed NaN is printed as null."""
+    p, s = shown[k], signed.get(k)
+    if k != "value" and p is None:
+        return False
+    if isinstance(s, float) and (s != s or s in (float("inf"), float("-inf"))):
+        return p is not None
+    return p != s or isinstance(p, bool) != isinstance(s, bool)
 
 
 def check_facts(response: dict, receipt: dict, folder: Path) -> bool:
     """The second claim: each fact id is the hash of the value printed beside it."""
-    printed = {}
-    for f in response.get("facts") or []:
-        cid = (f.get("fact_cid") or f.get("cid")) if isinstance(f, dict) else None
-        if cid:
-            printed[cid] = _flat_fact(f)
     ok = True
-    for cid in receipt.get("fact_cids", []):
+    printed, beside = {}, {}
+    for where, f in _printed_facts(response):
+        cid = f.get("fact_cid") or f.get("cid")
+        if cid not in receipt.get("fact_cids", []):
+            print(f"{where}: INVALID      it names {cid!r}, which is not a fact this receipt lists")
+            ok = False
+        else:
+            printed.setdefault(cid, []).append((where, _flat_fact(f)))
+            beside.setdefault(cid, []).append((where, _beside(f)))
+    for cid in dict.fromkeys(receipt.get("fact_cids", [])):
         path = folder / f"{cid}.cbor"
         if not path.exists():
             print(f"fact {cid[:12]}… NOT CHECKED  no {path.name} in {folder}")
@@ -302,11 +351,16 @@ def check_facts(response: dict, receipt: dict, folder: Path) -> bool:
         if cid not in printed:
             print(f"fact {cid[:12]}… BYTES MATCH  the response prints no fact with this id to compare")
             continue
-        diff = [k for k in signed if printed[cid].get(k) is not None and printed[cid][k] != signed[k]]
+        empty = [where for where, f in printed[cid] if "value" in signed and "value" not in f]
+        if empty:
+            print(f"fact {cid[:12]}… INVALID      {empty[0]} prints no value, and a value was signed")
+            ok = False
+            continue
+        diff = [(where, k, f[k]) for where, f in printed[cid] + beside[cid] for k in f if _differs(k, f, signed)]
         if diff:
             ok = False
-            for k in diff:
-                print(f"fact {cid[:12]}… INVALID      {k}: printed {printed[cid][k]!r}, signed {signed[k]!r}")
+            for where, k, shown in diff:
+                print(f"fact {cid[:12]}… INVALID      {where} {k}: printed {shown!r}, signed {signed.get(k)!r}")
         else:
             print(f"fact {cid[:12]}… MATCH        {signed.get('band')} = {signed.get('value')!r} at tslot {signed.get('tslot')}")
     return ok

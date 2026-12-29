@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Iterable, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 from . import _cbor, _json, _serde
 from ._common import (
@@ -39,6 +39,7 @@ __all__ = [
     "MAX_MEMBERS",
     "REWARD_2",
     "REWARD_3",
+    "REWARD_4",
     "MAX_LATENCY_S",
     "MAX_CLIMATOLOGY_YEARS",
     "MAX_HALF_WIDTH_DAYS",
@@ -63,6 +64,10 @@ REWARD_2 = "rlvr_reward@2"
 REWARD_3 = "rlvr_reward@3"
 """`rlvr_reward@2`, but quantiles that decrease are sorted and then scored,
 where @2 gives them the floor."""
+REWARD_4 = "rlvr_reward@4"
+"""Proposed, and named by no deck: every number held to the limits its rule
+names, with no floor and no clip on a scored forecast (`score.check_limits`,
+proofs/Emem/Limits.lean). `Task.validate` refuses it."""
 MAX_LATENCY_S = 366 * 86_400
 """The longest publication delay an available persistence may name."""
 MAX_CLIMATOLOGY_YEARS = 100
@@ -160,22 +165,42 @@ class Resolution:
 class RewardRule:
     """How a version 2 task turns a score into a reward: `recipe` is
     `rlvr_reward@2` or `rlvr_reward@3`, `floor` the least reward a commit can earn (finite,
-    below 0), which a malformed or unrevealed commit earns."""
+    below 0), which a malformed or unrevealed commit earns. `limits` is for
+    the proposed `rlvr_reward@4` alone, and a rule without it has the bytes it
+    always had: the values `[lo, hi]` every number is held to."""
 
     recipe: str
     floor: float
+    limits: Optional[Tuple[float, float]] = None
 
     def __post_init__(self) -> None:
         text(self.recipe, "recipe")
         object.__setattr__(self, "floor", f64(self.floor, "floor"))
+        if self.limits is not None:
+            lo, hi = self.limits
+            object.__setattr__(self, "limits", (f64(lo, "limits[0]"), f64(hi, "limits[1]")))
 
     def to_value(self) -> Any:
-        return {"recipe": self.recipe, "floor": self.floor}
+        out: Dict[str, Any] = {"recipe": self.recipe, "floor": self.floor}
+        if self.limits is not None:
+            out["limits"] = list(self.limits)
+        return out
 
     @classmethod
     def from_value(cls, v: Any) -> "RewardRule":
+        limits = None
+        if isinstance(v, dict):
+            if "limits" in getattr(v, "dups", ()):
+                raise ValueError("duplicate field `limits`")
+            limits = v.get("limits")
+        elif isinstance(v, list) and len(v) == 3:
+            v, limits = v[:2], v[2]
         recipe, floor = _serde.struct(v, ["recipe", "floor"], "RewardRule")
-        return cls(_json_text(recipe, "recipe"), _json_f64(floor, "floor"))
+        if limits is not None:
+            limits = _json_f64_list(limits, "limits")
+            if len(limits) != 2:
+                raise ValueError("invalid length, expected an array of length 2")
+        return cls(_json_text(recipe, "recipe"), _json_f64(floor, "floor"), None if limits is None else tuple(limits))
 
 
 @dataclass(frozen=True)
@@ -542,7 +567,11 @@ class Task:
             if self.v != VERSION or self.form.kind == "ensemble":
                 raise TaskError.Reward()
         elif not (
-            self.v == VERSION_2 and r.recipe in (REWARD_2, REWARD_3) and math.isfinite(r.floor) and r.floor < 0.0
+            self.v == VERSION_2
+            and r.recipe in (REWARD_2, REWARD_3)
+            and r.limits is None
+            and math.isfinite(r.floor)
+            and r.floor < 0.0
         ):
             raise TaskError.Reward()
         if self.reference.kind == "climatology" and self.reference.years == 0:
@@ -613,6 +642,8 @@ class Task:
             value["form"]["quantiles"]["levels"] = [_fold_zero(x) for x in self.form.levels]
         elif self.form.kind == "probability":
             value["form"]["probability"]["threshold"] = _fold_zero(self.form.threshold)  # type: ignore[arg-type]
+        if self.reward is not None and self.reward.limits is not None:
+            value["reward"]["limits"] = [_fold_zero(x) for x in self.reward.limits]
         return _cbor.encode(value)
 
     def cid(self) -> str:

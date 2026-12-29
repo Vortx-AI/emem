@@ -239,6 +239,21 @@ def test_leaderboard_skill_is_a_ratio_of_sums():
     assert score.skill([Scored.void()]) is None
 
 
+def test_a_bad_forecast_sent_malformed_does_not_raise_the_skill():
+    from test_rlvr_golden import history, quantile_task
+
+    t = quantile_task()
+    ref = baseline.reference(t, history(t))
+    q = Forecast.quantiles
+    good, bad, broken = (score.reward(t, f, ref, 275.1) for f in (q([275.0, 275.1, 275.2]), q([266.0, 267.0, 268.0]), q([3.0, 2.0, 1.0])))
+    assert broken.counts == (broken.counts[1] - broken.reward * t.scale, bad.reference_score)
+    assert score.skill([good, broken]) < score.skill([good]), "it costs"
+    assert score.skill_counts([good, broken])[1:] == (1, 0)
+    assert broken.to_value() == {"status": "malformed", "why": "quantiles that decrease", "reward": -1.0}
+    assert score.skill_counts([good, Scored.malformed("x")]) == (score.skill([good]), 0, 1), "said, not hidden"
+    assert score.reward(t, q([3.0, 2.0, 1.0]), ref, None).counts is None
+
+
 def test_ops_hold_as_named():
     assert Op.GT.holds(1.0, 0.0) and not Op.GT.holds(0.0, 0.0)
     assert Op.GE.holds(0.0, 0.0)
