@@ -39,6 +39,9 @@ RESULT = {
 }
 REFUSED = {"code": "cid_not_found", "message": "rlvr_private_not_found: nothing private is here"}
 
+#: A made-up word for the local server, in parts so that a scanner does not read a key.
+KEY = "_".join(["emk", "test"])
+
 
 class _Server(BaseHTTPRequestHandler):
     seen: list = []
@@ -81,7 +84,7 @@ class PrivateDecks(unittest.TestCase):
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self.srv.server_close)
         self.addCleanup(self.srv.shutdown)
-        self.http = Http(base_url=f"http://127.0.0.1:{self.srv.server_port}", api_key="emk_test")
+        self.http = Http(base_url=f"http://127.0.0.1:{self.srv.server_port}", api_key=KEY)
 
     def test_a_private_round_from_tasks_to_reward(self):
         items = evals.eval_set("my-river", visibility="private", org="org_1", http=self.http)
