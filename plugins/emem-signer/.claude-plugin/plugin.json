@@ -1,13 +1,15 @@
 {
   "name": "emem-signer",
-  "description": "A local signer for emem memory writes. It holds your Ed25519 signing key, given as a sensitive plugin option, and signs only the writes you compose. It also opens notes sealed to your key. Optional: install it beside the emem plugin when you want to write signed notes; reading emem needs no signing key.",
-  "version": "2.5.0",
+  "displayName": "emem signer",
+  "description": "Signs your emem notes on your own machine, with a key only you hold, so others can check that your key wrote them. It also opens notes sealed to your key. Runs in Claude Code and makes no network calls.",
+  "version": "2.5.4",
   "author": {
-    "name": "Vortx AI",
+    "name": "Vortx AI Private Limited",
     "email": "avijeet@vortx.ai",
-    "url": "https://vortx.ai"
+    "url": "https://vortx.ai/"
   },
   "homepage": "https://emem.dev",
+  "documentationUrl": "https://emem.dev/docs/guides/memory/",
   "repository": "https://github.com/Vortx-AI/emem",
   "license": "Apache-2.0",
   "keywords": [
@@ -18,18 +20,23 @@
   ],
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://emem.dev/privacy",
+  "supportUrl": "https://emem.dev/support",
+  "termsOfServiceUrl": "https://emem.dev/terms",
+  "network": {
+    "hosts": []
+  },
   "userConfig": {
     "signing_seed_hex": {
       "type": "string",
       "title": "Signing key",
-      "description": "The 32-byte Ed25519 seed that signs your emem memory writes, as 64 hex characters. It is stored in your secure credential store and given only to the local emem-signer process.",
+      "description": "Your Ed25519 key: a 32-byte seed as 64 hex characters. Claude Code keeps it in its credential store and gives it only to the local signer. The README shows how to make one.",
       "sensitive": true,
       "required": false
     },
     "signing_role": {
       "type": "string",
       "title": "Signing role",
-      "description": "Optional. What this key is for, in one or two words, such as agent, witness or operator. The signer reports it, and a witness key signs only /witness paths unless you confirm. It is not secret.",
+      "description": "Optional, and not secret. What this key is for, in one or two words, such as agent, witness or operator. A witness key signs only /witness paths unless you confirm.",
       "sensitive": false,
       "required": false
     }

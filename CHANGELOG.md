@@ -7,6 +7,14 @@ to verify.
 
 ## [Unreleased]
 
+### emem-signer 2.5.4, the Claude Code plugin alone
+
+- Security: in every earlier version, `signer_sign_digest` signed any 32 bytes. That included the digest that authorises deleting every note under your key. It now needs `body_hash_hex` from the same refusal, and signs only the digest of a derivation. **If you have the signer, update it:** run `claude plugin marketplace update emem`, then `claude plugin update emem-signer@emem`. Your key stays.
+- `base` must be a `file_cid` or `absent`. The two signing tools are no longer marked read-only. A witness key follows its role for derivations too.
+- A bad request no longer ends the signer. Text is read as UTF-8 on every platform: where Python has another default, an accented letter gave a signature that did not match the note.
+- When Python has no `cryptography` package, the signer gives one command that puts it in the plugin's own folder. It works where a plain `pip install` is blocked.
+- The README, the licence file and the listing fields are ready for the Claude plugin directory.
+
 ### The privacy notice says what the server does
 
 - Corrected: how long access log lines stay, that single lines cannot be found or deleted, where the server is, who hosts it and who runs the language model, that a picture in an A2A message goes to a vision model, which geocoders can receive a typed place name, what the export leaves out, what stays after an account is closed, and how long a backup can hold it. The notice lists each correction with the date since when it was wrong. Rules that delete old log lines are in place since 25 December 2026.

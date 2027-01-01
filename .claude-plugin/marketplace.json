@@ -45,12 +45,12 @@
       "name": "emem-signer",
       "displayName": "emem signer",
       "source": "./plugins/emem-signer",
-      "description": "Optional local signer for emem memory writes: your key stays in a sensitive option and one local process.",
-      "version": "2.5.0",
+      "description": "Signs your emem notes on your own machine, with a key only you hold, so others can check that your key wrote them. It also opens notes sealed to your key. Runs in Claude Code and makes no network calls.",
+      "version": "2.5.4",
       "author": {
-        "name": "Vortx AI",
+        "name": "Vortx AI Private Limited",
         "email": "avijeet@vortx.ai",
-        "url": "https://vortx.ai"
+        "url": "https://vortx.ai/"
       },
       "homepage": "https://emem.dev",
       "repository": "https://github.com/Vortx-AI/emem",
