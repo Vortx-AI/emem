@@ -1,18 +1,18 @@
 ---
 name: emem-document-evidence
-description: Turns a scanned document into signed, checkable evidence with emem. It runs OCR on an image. Then it parses a pesticide-residue lab report: analytes, results in mg/kg, LOQ, printed MRL, exceedances. Or it parses a land record: owners, parcel ids, areas in hectares, places, dates. Each value carries its line and byte offset, and emem signs each step. Use when an agent must extract fields from a lab certificate, a 7/12 extract, a khasra or a CAR record. Use it when the agent must hand them on with proof of the image and text they came from. It states which hashes and signatures to compute again, so that a third party can check the chain with its own tools and no trust in emem.
+description: Turns a scanned document into signed, checkable evidence with emem. It runs OCR on an image. Then it parses a land record into owners, parcel ids, areas in hectares, places and dates. Each value carries its line and byte offset, and emem signs each step. For a pesticide-residue lab report it lists unchecked candidate rows only, with no verdict and no comparison with a limit; the reader failed a test on real reports, so do not rely on its values. Use when an agent must extract fields from a 7/12 extract, a khasra or a CAR record, or must sign the OCR text of a certificate. Use it when the agent must hand them on with proof of the image and text they came from. It states which hashes and signatures to compute again, so that a third party can check the chain with its own tools and no trust in emem.
 ---
 
 # emem-document-evidence
 
 | | |
 |---|---|
-| Use it when | An agent must read fields from a residue lab report or a land record, and must show which image and text each field came from. |
-| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
+| Use it when | An agent must read fields from a land record, or the text of any document image, and must show which image and text each field came from. |
+| You need | A PNG, JPEG, TIFF, WebP, GIF or BMP image of 8 MiB or less, or the document text. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. For the independent check, a BLAKE3 tool and an Ed25519 tool that you already trust. |
 | You get | The OCR text with a signed receipt, the parsed fields with a second signed receipt, and the line and byte offset of each value. |
 | Calls | `POST /v1/ocr` (MCP `emem_ocr`), `POST /v1/lab_report_parse`, `POST /v1/land_record_parse`, and `GET /.well-known/emem.json` for the published key. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only the image or text that you give them, and responses that an earlier step saved. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/.well-known/emem.json`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only the image or text that you give them, and responses that an earlier step saved. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `/.well-known/emem.json`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 Each call signs its output. A hash chains each call to the call before it:
 
@@ -25,6 +25,18 @@ Each call signs its output. A hash chains each call to the call before it:
 The responder does not store the document or the result. Each receipt
 is complete in itself. The check in step 3 needs only the response,
 and the document if you have it.
+
+## Lab reports: do not rely on the values
+
+In our test on 20 real reports (25 December 2026) this reader read 18 %
+of the results right, missed most, and gave wrong numbers. Do not rely
+on any value; read the report itself.
+
+`POST /v1/lab_report_parse` puts these words in `_warning`, at the top
+of the answer and in the signed `result`. It gives no verdict and no
+comparison with a limit. Its rows are unchecked candidates: they help to
+find a line in the report. Never quote a value, a "not detected" or a
+pass from them. Give the user the warning together with any row.
 
 ## Limits
 
@@ -54,8 +66,8 @@ The body has this shape:
 
 Send `ocr_req.json` as the body of `POST https://emem.dev/v1/ocr`.
 Through MCP, call `emem_ocr` with the same object as its arguments.
-Save the answer as `ocr.json`. Then
-read it:
+The MCP server of the plugin lists this tool. Save the answer as
+`ocr.json`. Then read it:
 
 ```sh
 jq '{engine, lang, image_blake3_b32, text_blake3_b32, provenance_class}' ocr.json
@@ -92,32 +104,12 @@ Send `parse_req.json` as the body of
 `lab.json`. Then read it:
 
 ```sh
-jq '{verdict: .result.verdict, exceedances: .result.exceedances, sample_id: .result.sample_id.value,
-     rows: [.result.rows[] | {analyte, raw: .result.raw, kind: .result.kind, result_mg_kg,
-                              mrl_mg_kg, exceeds_printed_mrl, line_no}]}' lab.json
+jq '{warning: .result._warning, sample_id: .result.sample_id.value,
+     rows: [.result.rows[] | {status, analyte, raw: .result.raw, result_mg_kg, line_no, line}]}' lab.json
 ```
 
-To parse your own text and compare each row with the EU MRL in force,
-add `product`:
-
-```sh
-jq -Rs '{text: ., product: "rice"}' report.txt > text_req.json
-```
-
-The body has this shape:
-
-```json
-{"text": "<the text of report.txt>", "product": "rice"}
-```
-
-Send `text_req.json` as the body of
-`POST https://emem.dev/v1/lab_report_parse`. Save the answer as
-`lab_text.json`. Then read it:
-
-```sh
-jq '{verdict: .result.verdict, lookup: .result.eu_mrl_lookup.status,
-     rows: [.result.rows[] | {analyte, result_mg_kg, eu_mrl: .eu_mrl.display, exceeds: .eu_mrl.exceeds}]}' lab_text.json
-```
+To parse your own text, send `{"text": "<the text of report.txt>"}` to
+the same route.
 
 For a land record, send the same body to
 `POST https://emem.dev/v1/land_record_parse`. When the parse runs OCR
@@ -127,22 +119,20 @@ for a land record, the default language is `eng+hin+mar`.
 
 | Field in `result` | Content |
 |---|---|
-| `rows[]` | One row for each analyte: `analyte`, `result` (`kind` is `value`, `not_detected` or `below_limit`, with `raw`), `result_mg_kg`, `loq_mg_kg`, `mrl_mg_kg`, `exceeds_printed_mrl`, `unit`. |
-| `verdict` | `exceeds_printed_mrl`, `within_printed_mrls`, `undetermined_rows` (a row has a printed MRL that the parser cannot compare), `no_mrl_printed` or `no_rows_found`. A `product` lookup that finds an exceedance sets `exceeds_eu_mrl`. |
-| `exceedances` | The number of rows above the printed MRL, or null when no MRL was read. |
+| `_warning` | What our test found. The same words are at the top of the answer. |
+| `rows[]` | One unchecked candidate for each analyte (`status` is `unchecked_candidate`): `analyte`, `result` with `raw` as printed, `result_mg_kg`, `loq_mg_kg`, `unit`. `result.kind` is `value`, `ambiguous` or `not_read`, and null where the text says not detected or below a limit. |
+| `verdict`, `exceedances`, `rows[].mrl_mg_kg`, `rows[].exceeds_printed_mrl` | Withheld: always null. |
+| `withheld` | The withheld fields and the reason. |
 | `sample_id`, `report_date` | The labelled value, or null when no label says so. |
 | `dates[]` | Each date on each line, with its `label` and a day-first `iso` reading. `iso` is null for a date that does not exist. |
 | `accreditation`, `methods`, `columns`, `header_line_no` | What the report prints about the laboratory, the methods and the table header. |
-| `eu_mrl_lookup` | Only with `product`. `status` is `applied`, `product_not_found`, `product_ambiguous` (with `candidates`) or `unavailable`. It also gives the product code, `rows_matched` and `rows_unmatched`. |
-
-Without `product`, the parser compares each result only with the MRL
-that the report prints. With `product`, the responder reads the MRLs in
-force from the EU Pesticides Database (DG SANTE, Regulation (EC) No
-396/2005). Then it adds `eu_mrl` to each matched row. The `reading` text in
-the response still says that the parser does not check the EU MRL
-database. That text is out of date for a call with `product`.
+| `eu_mrl_lookup` | Only when the body has `product`: `status` is `withheld`, and `rows[].eu_mrl` is null. The route makes no lookup in the EU Pesticides Database. |
 
 ### Land record fields
+
+This reader has never been tested against real records. Check every
+value on the page. The answer carries this sentence as `_warning`,
+beside the signed `result`.
 
 | Field in `result` | Content |
 |---|---|
@@ -182,7 +172,7 @@ This check has limits:
   `emem_verify_receipt` does not take it, because it reads only the
   receipts of fact reads.
 
-Without `product`, the parser is deterministic. Send the same text
+The parser is deterministic. Send the same text
 again, and `text_blake3_b32` and `result_blake3_b32` come back the
 same. On 12 November 2026 two parses of one report text, 6 s apart,
 gave the same two hashes. This shows that the responder still reads
@@ -261,18 +251,16 @@ The test image was a rendered residue report with three analytes and a
 printed MRL of 0.01 mg/kg. It also had `Test Report No: ER/2026/0912`
 and `Sample ID: BAS-RICE-044`. The text in `report.txt` was the same.
 
-| Path | Result |
-|---|---|
-| OCR (`tesseract 5.5.0`), then parse with `ocr` | Tesseract put the LOQ and MRL columns in separate blocks. Each row came back with `mrl_mg_kg: null`, and the verdict was `no_mrl_printed`. The parse route accepted the signed OCR response, so the responder had checked its signature and its text hash. |
-| Parse with `text` and `product: "rice"` | Tricyclazole 0.012 mg/kg against the printed MRL 0.01: `exceeds_printed_mrl: true`. The EU lookup matched 3 of 3 rows to product 0500060 Rice, with MRL `0.01*` for each. The verdict was `exceeds_eu_mrl`, with 1 exceedance. |
+The run used parser `doc_parse@2`, which still gave verdicts and limits.
+Tesseract put the LOQ and MRL columns in separate blocks, so no row had
+its MRL and the verdict was `no_mrl_printed`. The report prints an MRL,
+and tricyclazole at 0.012 mg/kg was above it. The parse route accepted
+the signed OCR response, so the responder had checked its signature and
+its text hash.
 
-Both paths gave `sample_id` `BAS-RICE-044`. A run on 28 September 2026
-gave the report number there. The parser no longer makes that mistake.
-
-The OCR path shows the purpose of this skill. The chain proved exactly
-which image and text gave the answer. It did not make the reading
-correct. When a verdict depends on a column, find that column in the OCR
-text.
+The chain proved exactly which image and text gave the answer. It did
+not make the reading correct. Since `doc_parse@3` the route gives no
+verdict.
 
 ## Errors
 
@@ -304,6 +292,5 @@ for the 502 rows. Read the specific code in `details.code`.
 - **The parser is not a registry.** It does not check a land record
   against the land registry. It does not check a signature on the
   document.
-- **The EU lookup is a match by name.** Read `rows_unmatched`. An
-  analyte that the lookup cannot match has no `eu_mrl`, and it does not
-  add to the EU exceedance count.
+- **A lab report row is a candidate.** Read the report itself before you
+  state a result, a "not detected" or a limit.

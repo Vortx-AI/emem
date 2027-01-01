@@ -12,7 +12,7 @@ description: Turns a file into signed, resolvable tokens with emem. Cuts the fil
 | You get | An `emem:tree:<file_cid>` token for the file, a `#row=<i>` token for each unit, and for each row its leaf, its audit path and the root. |
 | Calls | `POST /v1/tree/path` (the root over your rows), `emem_memory_create` (signed write), `GET /v1/tree/<file_cid>?row=<i>` (MCP `emem_tree`). For a unit at a public URL: `emem_range_hash`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the `/v1/tree` routes, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: the `/v1/tree` routes. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 > **Signed in.** The file tools of your account do this for you. To keep a file on your machine, hash it there and send only the index (`emem_files_index`), or import the note the offline encoder prints (`emem_files_import`); emem signs the root and never receives the bytes. To let your agents read the text through emem, use `emem_files_add`. Then `emem_files_read` returns one section with its proof, and `emem_files_search` finds sections. For a scanned page or a photo of text, `emem_files_ocr` reads the text from the image and keeps it as a text file; the image is not kept, and OCR text can be wrong, so check it against the image. The steps below publish a tree in public under your own key, and need the publish scope.
 
@@ -180,7 +180,9 @@ hash and the size of the unit. It does not show the bytes.
 
 ## Step 5: resolve and check one unit
 
-All calls in this step are reads. They need no key. The example uses a
+All calls in this step are reads. The tree routes are open; on emem.dev
+the note read in item 2 needs your emem account key in `Authorization:
+Bearer`, as every read of `/memories/` does. The example uses a
 published note: the section index of the emem README, signed on 6
 November 2026. It has 15 rows. Use your own path and `file_cid` in
 place of these.
@@ -190,7 +192,7 @@ place of these.
    and save the answer as `row.json`.
 
    The MCP tool `emem_tree` with `{"file_cid": "...", "row": "3"}`
-   returns the same JSON.
+   returns the same JSON. The MCP server of the plugin lists it.
 2. Get the raw bytes of the note. Keep the bytes as the server sends
    them, because they must hash to the `file_cid`. Send a GET to
    `https://emem.dev/memories/by_attester/k572x7go/readme/tree-20261106.md`
@@ -247,7 +249,33 @@ The two `404` rows came back from live calls on 7 November 2026. The
 | 404 | `cid_not_found` | The responder holds no note with this `file_cid`. | Check the `file_cid`. Use the value from the create result. |
 | 404 | `row_not_found` | No row has this number or label. The error gives `rows`. | Use a number below `rows`, or an exact label. |
 | 409 | `root_mismatch` | The rows of the note do not fold to its `root:`. | Write the table again by the rules of step 3. Check its root with `POST /v1/tree/path` before you publish. |
-| 422 | `not_a_tree` or `no_rows` | The note is not pointer.v1 or directory.v1, or no table row parsed. | Start the note with the front matter of step 3, with `emem: pointer.v1`, and write each row as step 3 says. |
+| 422 | `not_a_tree` or `no_rows` | The note is not pointer.v1, pointer.v2 or directory.v1, or no table row parsed. | Start the note with the front matter of step 3, with `emem: pointer.v1`, and write each row as step 3 says. |
+
+## Large files: pointer.v2
+
+For a file with many units (a COG, an array, weights), write a
+`pointer.v2` note instead. The rows go in a JSONL table that the note
+names by `table:` (an https url, or `·` with the table as one fenced
+`jsonl` block in the note) and `table_blake3:`. Each row is
+`{"i", "kind", "offset", "length", "blake3", "meta"}`, and `kind` is
+`header`, `chunk`, `gap`, `index` or `metadata`. Any `meta` key (for
+example `part` or `at`) is bound into the leaf as written.
+
+```
+leaf = blake3(0x00 || kind u8 || u64_be(offset) || u64_be(length) || blake3(unit) || blake3(JCS(meta)))
+node = blake3(0x01 || left || right)       the RFC 6962 tree
+kind: 1 header, 2 chunk, 3 gap, 4 index, 5 metadata
+```
+
+The responder checks the table and the root when you write the note:
+409 `table_mismatch` when the table bytes do not hash to
+`table_blake3:`, 409 `root_mismatch` when the rows do not fold to
+`root:`, 422 for a bad field. `GET /v1/tree/<file_cid>?row=<i>` then
+gives `leaf_b32`, `path_b32`, `index`, `tree_size` and `root_b32`.
+Check the path with the RFC 9162 walk over `index` and `tree_size`.
+The full field list, the walk and a fixed test vector are in
+[docs/memory.md](https://emem.dev/docs/memory.html), section
+"pointer.v2".
 
 ## The hash rules
 

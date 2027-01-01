@@ -8,11 +8,11 @@ description: Prepares emem facts for use in research. A reviewer must know what 
 | | |
 |---|---|
 | Use it when | You cite emem values in a paper, report, thesis or dataset, or a reviewer asks how you got a figure. |
-| You need | A `cell64` and the bands you cite. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A `cell64` and the bands you cite. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | The fields that define each value, an estimand sentence for each band, and a methods and data-availability text with tokens. |
 | Calls | `emem_recall`, then `emem_change_attribution` if a value changed (MCP). Or `POST /v1/recall`, `GET /v1/materializers` and `POST /v1/change_attribution`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except token resolution, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: token resolution. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 A signed fact proves which responder served which bytes. It does not
 say which quantity those bytes estimate. A reviewer needs both: the
@@ -124,6 +124,7 @@ the responder computes the value again and compares it with your value.
 | Operation | Rule in the receipt | Accepted |
 |---|---|---|
 | `mean` or `sum` over more than two parents | `reduction_ulp_window` | A gap of 4 ULP or less (`ulp_tolerance`). The order of floating-point additions changes the last bits. |
+| the same, more than 4 ULP away | `reduction_error_bound` | A difference of at most `n * 2^-51 * sum(abs(x))` (divided by `n` for a mean). No order of adding the same values lands further out. |
 | `delta`, a classification, or a reduction over two parents | `canonical_float_equality` | Only the same value, bit for bit. |
 
 The recomputation receipt always reports `rule` and the measured
@@ -138,8 +139,8 @@ Call `emem_change_attribution` with this body:
 {"cell": "defi.zb493.zezo.zcb35"}
 ```
 
-Without MCP, send the same body to the REST endpoint,
-`POST https://emem.dev/v1/change_attribution`.
+The plugin's MCP server lists `emem_change_attribution`. A client
+without MCP sends the same body to the REST endpoint, `POST https://emem.dev/v1/change_attribution`.
 Save the answer as `change.json`. Then print a summary:
 
 ```sh

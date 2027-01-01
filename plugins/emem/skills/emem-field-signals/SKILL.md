@@ -8,11 +8,11 @@ description: Answers agronomy questions about one farm field with signed evidenc
 | | |
 |---|---|
 | Use it when | The user asks about one farm field: its edges, a residue burn, the crop water use, or the look of the plot. |
-| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | Field polygons with a licence, a burn verdict, an evapotranspiration total in mm, or a PNG. The burn, water and series answers also give the fact cids that they used and a signed `receipt`. |
 | Calls | `POST /v1/field_boundaries`, `POST /v1/field_burn_scar`, `POST /v1/field_actual_et`, `GET /v1/scene.png`, `POST /v1/field_series`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 ## Pick the call
 
@@ -21,17 +21,19 @@ Each question is one call.
 | Call | Answers | Signed receipt |
 |---|---|---|
 | `POST /v1/field_boundaries` (MCP `emem_field_boundaries`) | The field polygons inside a bbox or place, from Fields of The World (CC-BY-4.0). | No |
-| `POST /v1/field_burn_scar` | Was residue burned between two dates: `burn`, `signal_only`, `no_burn` or `inconclusive`. | Yes |
+| `POST /v1/field_burn_scar` | Was residue burned between two dates: `burn`, `looks_burnt_or_freshly_worked`, `signal_only`, `no_burn` or `inconclusive`. | Yes |
 | `POST /v1/field_actual_et` | Actual evapotranspiration over a window, in mm and m³/ha. | Yes |
 | `GET /v1/scene.png?bbox=w,s,e,n` | A true-colour Sentinel-2 crop of the plot at native 10 m, up to 1024 px a side. | No. Response headers name the scene. |
 | `POST /v1/field_series` (MCP `emem_field_series`) | An index over the field for each scene: `ndvi`, `ndwi`, `ndmi` (alias `lswi`), `evi`, or Sentinel-1 `vv`, `vh`, `vh_vv`. | Yes |
 
-`emem_field_boundaries` and `emem_field_series` are tools of the MCP
-server of the plugin, and take the same JSON body as the REST route in
-the table. Without MCP, send the body to the REST route.
+The MCP server of the plugin lists `emem_field_boundaries` and
+`emem_field_series`. If a call answers `No such tool available`, ask the user to
+reconnect emem: the connection lists it.
 
-`field_burn_scar` and `field_actual_et` have no MCP tool. Send their
-bodies to the REST routes. The two routes take the same body:
+`field_burn_scar` and `field_actual_et` have no tool. They are REST routes
+that need an account key. In a chat, answer what you can with
+`emem_field_series` and say that these two were not run. The two routes
+take the same body:
 
 | Field | Meaning |
 |---|---|
@@ -66,9 +68,10 @@ The `_emem_truncation` field names what the server left out. To get
 every polygon, use the REST route.
 
 `clean: true` resolves overlapping and duplicate polygons. Then
-`synthesis.overlap_after_m2` must be 0. The responder reads the product
-for each map tile, so polygons extend past your bbox. `total_area_m2`
-is the area over the tiles read, not over the bbox. Quote `license` and
+`synthesis.overlap_after_m2` must be 0. A field that touches your bbox
+comes back whole, so polygons extend past it. `tile_join` counts the
+map-tile parts that were joined and the patches under 500 m² left out. `total_area_m2`
+is the area of the whole fields, not of the bbox. Quote `license` and
 `attribution` with any map.
 
 On 7 November 2026 this call gave 19 input polygons and 17 output
@@ -103,7 +106,7 @@ sensors:
 | Sensor | Fires when |
 |---|---|
 | NBR, (B8A - B12) / (B8A + B12) | The NBR drop (dNBR) is 0.2 or more. A drop alone can also be a harvest. |
-| NDTI, (B11 - B12) / (B11 + B12) | The NDTI drop is 0.1 or more. This tillage index separates burning from tillage or mulch. |
+| NDTI, (B11 - B12) / (B11 + B12) | The NDTI drop is 0.1 or more. A drop makes a fire likelier, but harvest or ploughing to bare soil can lower it too. |
 | `modis.burned_area_monthly` | MCD64A1 marks a burn date in the pair. It is 500 m and monthly. |
 
 The call does not read the stored `indices.ndti` band. That band is a
@@ -121,7 +124,8 @@ The verdict for the field:
 
 | Verdict | Meaning | What to say |
 |---|---|---|
-| `burn` | On one pair of dates, the field median is `likely_burn` or better, or `max(2, 10 %)` of the blocks clear on both dates are. `events[]` lists each event. | A burn, with the date and the series tokens. |
+| `burn` | On one pair of dates both Sentinel-2 indices fell, on the field median or on `max(2, 10 %)` of the blocks clear on both dates, and MCD64A1 marks a burn date between them. `events[]` lists each event, with `confirmed: true`. | A burn, with the date and the series tokens. |
+| `looks_burnt_or_freshly_worked` | An event of class `likely_burn`, with no MODIS burn date to confirm a fire (`confirmed: false`). Harvest and ploughing can look the same. | "Looks burnt or freshly worked". Never say "burnt". |
 | `signal_only` | One sensor fired, but no event passed the test. | A signal for triage. It is not evidence. |
 | `no_burn` | No sensor fired, with at least 2 clear dates over the field. | No burn signature found in the window. |
 | `inconclusive` | Fewer than 2 clear Sentinel-2 dates over the field, or a series that could not be read. | Not enough clear imagery yet. Never say "no burning". |
@@ -161,7 +165,9 @@ its 8 days.
 |---|---|
 | `complete` | Composites cover 90 % or more of the window. |
 | `partial` | Composites cover less than 90 %. The sum counts only the covered days. It does not extrapolate. |
-| `no_valid_composite` | No composite. MOD16 gives this for urban, water and barren pixels, and for dates that it has not published yet. |
+| `no_valid_composite` | Every date was read, and there is no composite. MOD16 gives this for urban, water and barren pixels, and for dates that it has not published yet. |
+| `timed_out` | MODIS did not finish in `budget_ms`. This says nothing about the field. Ask again in a few minutes. |
+| `read_failed` | The MODIS source failed. This says nothing about the field. Ask again later. |
 
 The value is MOD16A2 at one 463 m pixel over the field centre. A field
 smaller than the pixel shares it with its neighbours. The value is the
@@ -204,6 +210,11 @@ pixels that a third party can hash again, use
 [`emem-field-tokens`](../emem-field-tokens/SKILL.md).
 
 ## Step 5: get an index for each scene
+
+The signed record is public, in the open log and to anyone who holds the
+token. With `geometry` it holds the outline as you sent it. With `fields` it
+holds the exact box round the fields, each `id`, and a fingerprint of each
+outline. Do not send an outline that must stay private.
 
 Send this body to `POST https://emem.dev/v1/field_series`:
 

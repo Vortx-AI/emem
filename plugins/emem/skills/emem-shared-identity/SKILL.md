@@ -1,6 +1,6 @@
 ---
 name: emem-shared-identity
-description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing: a field, a corridor, an asset, a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads need an account on emem.dev; writing to the shared identity space needs a key and tier T3.
+description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing. The thing can be a field, a corridor, an asset, or a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads need an account on emem.dev; writing to the shared identity space needs a key and tier T3.
 ---
 
 # emem-shared-identity
@@ -12,7 +12,7 @@ description: Makes two agents refer to the same object. Finds an existing canoni
 | You get | Ranked candidate identities with their attribution, or one `emem:entity:<cid>` token. |
 | Calls | `emem_entity_resolve` (read), `emem_entity_link` and `emem_entity` (writes). REST: `/v1/entity/*`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/entity/<entity_cid>`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/entity/<entity_cid>`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 This skill covers the words half of referential drift. The values half
 is [`emem-referential-drift`](../emem-referential-drift/SKILL.md). That
@@ -178,13 +178,13 @@ Ask the responder which tiers it computes:
 
 ```http
 GET https://emem.dev/v1/enlist
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
-No MCP tool reads this route, so it is REST. On emem.dev it needs an
-emem API key: ask the user for one made at
-https://emem.dev/account/connect#keys. The plugin holds none. Without a
-key the answer is HTTP 401 `sign_in_required`.
+No tool reads this route, and it needs an account key. Do not ask for a key
+in the chat. Leave this step out and say so, or give the user the address:
+they can call it in their own terminal with a key from
+https://emem.dev/account/connect#keys.
 
 Read `computed_here`, and the `surface` and `min_tier` of each entry of
 `write_surfaces[]`.
@@ -196,7 +196,7 @@ On 7 November 2026 this returned these values:
 | `T0_anonymous` | A signed note | This key signed this note. | Yes |
 | `T1_keyed` | A caller signature proves the namespace | This key controls this namespace. | Yes |
 | `T2_named` | A signed `profile.md` with a nick | A stable identity | Partly: it does not check that the nick is unique |
-| `T3_declared` | A reachable endpoint with declared skills | The agent is callable and testable at a declared endpoint. | Yes, but it checks only a signed `agent-skills.md` |
+| `T3_declared` | A signed `agent-skills.md` that lists at least one skill | This key states its skills. Nobody checked them. | Yes |
 | `T4_affiliated` | An organisation vouches by DNS, well-known file or cross-signature | A named organisation vouches for this key. | On demand through `POST /v1/enlist` |
 | `T5_corroborated` | 3 distinct peer keys confirm that one of its tokens matched | Its tokens matched in other hands. | No: reads as unreached for every key |
 

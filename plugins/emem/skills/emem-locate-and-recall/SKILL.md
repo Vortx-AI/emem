@@ -8,11 +8,11 @@ description: Resolves a place name to an emem cell64 address and recalls signed 
 | | |
 |---|---|
 | Use it when | The user asks for a measurable value at one named place or one coordinate. |
-| You need | A place name, or `lat` and `lng`, or a `cell64` you already have. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A place name, or `lat` and `lng`, or a `cell64` you already have. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | Signed facts, one `emem:fact:` token for each fact, and an Ed25519 receipt. |
 | Calls | `emem_locate`, then `emem_recall` (MCP). Or `POST /v1/locate`, then `POST /v1/recall`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/bands`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/bands`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 Two calls change a place name into signed facts. Each fact comes back
 with its own `emem:fact:` token. Thus the number always travels with
@@ -152,7 +152,8 @@ values of two adjacent cells and call the result a gradient.
 |---|---|---|
 | `cid_not_found` (404) | No stored fact for that band at that cell, and no materialiser could fetch one. | Read `GET /v1/data_availability` to see which bands the responder can materialise. |
 | `invalid_cell` (400) | The `cell` has the shape of a `cell64` but has a symbol that is not in the alphabet. The responder does not geocode it. | Do step 1 again. |
-| `no_geocoder_match` (404 or 400) | The `cell` has a character such as `-` that cannot be in a `cell64`. Thus the responder tried it as a place name. It found no place (404), or it could not choose one place with confidence (400, with `details.code` `ambiguous_place`). | Do step 1 again, or send `lat` and `lng`. |
+| `no_geocoder_match` (404) | The `cell` has a character such as `-` that cannot be in a `cell64`. Thus the responder tried it as a place name. It found no place. | Do step 1 again, or send `lat` and `lng`. |
+| `ambiguous_place` (400) | The responder tried the `cell` as a place name and could not choose one place with confidence. Earlier versions sent the code `no_geocoder_match` here, with `ambiguous_place` in `details.code`. | Do step 1 again, choose a candidate, and send its `cell64`. |
 | `band_not_in_registry` | The responder does not know the band name. | Find the correct name in `GET /v1/bands`. |
 | `compute_timeout` | The request took longer than the transport limit of the responder, 40 s on emem.dev. | Ask for fewer bands. Or try again after the background fetch is complete. |
 | `_emem_truncation` in an MCP result | The result was larger than the MCP wire limit, about 24 KB. The server made it smaller and lists what it removed. | Ask for fewer bands, or send the same body to the REST route. The REST route returns the full response. |

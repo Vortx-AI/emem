@@ -8,11 +8,11 @@ description: Checks a draft before you send it. Finds every emem citation in the
 | | |
 |---|---|
 | Use it when | A draft that cites emem is ready to send to a user or to another agent. |
-| You need | The draft text, with its `emem:fact:` tokens in the prose. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | The draft text, with its `emem:fact:` tokens in the prose. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | `allow` or `deny`, a reason code, a `fix`, and one state for each citation. |
 | Calls | `emem_guard_verdict` (MCP). Or `POST /v1/guard/verdict`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 The citations in a draft were correct when you wrote them. This call
 checks that they still resolve. It checks that the number next to each
@@ -74,10 +74,10 @@ Branch on the `fix` value. Do not branch on the prose.
 
 | Code | Cause | `fix` |
 |---|---|---|
-| `PROV_SIG` | The signature of the cited fact did not verify. | `refresh_token` |
-| `PROV_BYTES` | The token resolved to other content than it claims. | `remove_reference` |
+| `PROV_SIG` | The signature of the cited fact did not verify. Not sent today. | `refresh_token` |
+| `PROV_BYTES` | The token names another cell than the fact it resolves to. | `remove_reference` |
 | `PROV_VALUE` | The number next to the citation is not the signed value. | `correct_value` |
-| `PROV_DRIFT` | The reading moved past the threshold of its band after you cited it. | `refresh_token` |
+| `PROV_DRIFT` | The reading moved past the threshold of its band after you cited it. Not sent today. | `refresh_token` |
 | `CLAIM_UNGROUNDED` | A measurable claim has no citation. Only with `claim_gating: true`. | `cite_observation` |
 | `GEO_ZONE` | A cited cell is in a zone that the operator restricts. | `contact_admin` |
 | `POLICY_MODULE` | A policy module that the operator loaded denied the text. | `redact_and_retry` |

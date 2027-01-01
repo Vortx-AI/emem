@@ -8,11 +8,11 @@ description: Produces a signed, Annex II shaped Due Diligence Statement under th
 | | |
 |---|---|
 | Use it when | A supplier, importer or auditor asks if a plot of an EUDR commodity is deforestation-free, or needs per-cell evidence for an Article 12 record. |
-| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | For each plot: a GeoJSON geometry, the country of production (ISO 3166-1 alpha-3), the HS code and the quantity in kg. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | A verdict for each plot and for the statement, a TRACES NT shaped envelope, one signed fact for each plot (or for each cell on the sampled method), and an Ed25519 receipt. |
 | Calls | `POST /v1/eudr_dds` (MCP `emem_eudr_dds`). To warm a cold plot first: `POST /v1/locate`, `POST /v1/recall`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, the schema and content by its cid, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: the receipt check, the schema and content by its cid. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 The endpoint tests each plot against the forest definition of the
 Regulation: 10 % canopy, 0.5 ha and 5 m. It returns a signed envelope
@@ -78,11 +78,22 @@ answer as `dds.json`:
 Allow up to 300 s for a cold plot. After step 1, this call answered in
 less than 1 s on 7 November 2026.
 
-Over MCP, call `emem_eudr_dds` with the same body. A long call over
-MCP can use a `task` param and poll `tasks/get`. The MCP server refuses
-a statement larger than its wire budget (about 24 KB). It does not cut
-it, because a partial statement looks complete. In that case, use the
-REST route.
+Over MCP, call `emem_eudr_dds` with the same body. The plugin's MCP
+server lists this tool. A long call over MCP can use a `task` param and poll `tasks/get`.
+
+If a plot does not pass, or the statement is larger than one MCP reply
+(about 24 KB), the statement comes in parts:
+
+1. The first reply starts with the result. It lists every plot, failing
+   plots first, with the reason and the token of the signed fact. It
+   also says why the statement cannot be filed. Tell the user this first.
+2. To read the statement itself, call `emem_eudr_dds` with the `next`
+   value of the reply, without `plots`. Repeat until `next` is null. Each
+   plot in the list names its part, so you can read one plot only.
+3. If the reply says that the check still runs, call the tool with its
+   `next` value. Do not send the plots again.
+
+A part is not the statement. The server keeps the parts for 6 hours.
 
 ### Fields for each plot
 
@@ -103,7 +114,7 @@ REST route.
 | `operator` | none | `{"name": ...}` for the envelope. |
 | `cut_off_date` | `2020-12-31` | The deforestation cut-off. |
 | `forest_baseline_override` | JRC with Hansen | `jrc_gfc2020_v4`, `hansen_only` or `both`. The endpoint still takes `jrc_gfc2020_v3`. |
-| `method` | `raster` | `raster` reads every 10 m pixel of a polygon or bbox plot and signs one fact for the plot. `sampled` reads sampled cells and signs a fact for each cell and band. It stays for one release. |
+| `method` | `raster` | `raster` reads every 10 m pixel of a polygon or bbox plot and signs one fact for the plot. When the JRC map does not answer, it counts 30 m Hansen pixels and `method_note` says so. `sampled` reads sampled cells and signs a fact for each cell and band. It stays for one release. |
 | `forest_rule` | `jrc_only` | `jrc_only` takes forest from the JRC GFC2020 map, with Hansen only where JRC has no reading. `jrc_or_hansen` is the old rule (JRC or Hansen tree cover). |
 | `max_cells_per_plot` | from the polygon area | The sample size for each plot on the `sampled` method. |
 | `per_cell_detail` | `rows` | `rows` puts the per-cell rows in the response. `anchor` leaves them out and keeps `per_cell_rows_cid`. |
@@ -179,6 +190,10 @@ The endpoint holds the statement for review when one of these is true:
 - A plot has `verdict_support.level` `weak`.
 - The JRC baseline was not available. `forest_baseline_computed` is then
   `hansen_only_jrc_unavailable`.
+- The verdict is `pass` and JRC did not answer for some cells.
+
+When Hansen alone decided part of the area, `forest_baseline_computed`
+is `jrc_gfc2020+hansen_fill`, and `baseline_note` gives the share.
 
 `statement_of_compliance_signable` at the top level and
 `statementOfComplianceSignable` in the envelope use one rule, so they
@@ -194,7 +209,11 @@ empty when the statement is signable.
 | `verdict_<label>` | The overall verdict is not `pass`. |
 | `tmf_cross_check_review_required` | TMF saw a loss that Hansen did not see. |
 | `verdict_support_weak` | One plot has `weak` support. |
-| `jrc_baseline_unavailable_hansen_only` | The verdict used Hansen only. |
+| `jrc_baseline_unavailable_hansen_only` | JRC did not answer for some or all plots or cells of a `pass`. Hansen alone decided them. |
+| `cut_off_date_not_2020_12_31` | The request named a cut-off year other than 2020. The declaration is about 31 December 2020 only. |
+| `losses_below_mmu_add_up` | Losses below 0.5 ha on plots that touch are 0.5 ha or more together. |
+| `plot_not_read_in_full` | A polygon or box plot was sampled (`method: "sampled"`, or the fallback `method_note` explains) with fewer than all its cells and fewer than one cell for each 100 m². `plot_read_in_full` in the plot says which. A Point plot is not held for this. |
+| `producer_country_not_iso3166` | The producer country of a plot (`producer_country`, or else `country_of_production`) is empty or is not an ISO 3166 country. The entry is not changed. |
 
 ### Result on 7 November 2026
 
@@ -296,6 +315,8 @@ certificate or a land title in the same file, see
 - For a Point plot: one cell, about 9.5 m, stands for a plot of up to
   4 ha. The `sampling_caveat` field says so.
 - The statement does not assess legality or degradation.
-- The obligations apply from 30 December 2026 for large operators. They
-  apply from 30 June 2027 for micro and small enterprises
-  (`regulation_status_note`). The cut-off date does not change.
+- The obligations apply from 30 December 2026 for large and medium
+  operators. The same date applies to micro and small operators for timber
+  products that the EU Timber Regulation covered. For other micro and small
+  operators they apply from 30 June 2027 (`regulation_status_note`).
+  The cut-off date does not change.

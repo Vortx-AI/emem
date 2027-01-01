@@ -8,11 +8,11 @@ description: Answers urban-analysis questions with signed emem facts and says wh
 | | |
 |---|---|
 | Use it when | The user asks how built-up, dense, connected or lit a place is, compares districts, or needs an area total for roads or buildings. |
-| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A cell64 for one place, or a bounding box for an area. Get a cell64 with [`emem-locate-and-recall`](../emem-locate-and-recall/SKILL.md). Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | One signed fact for each band, each with an `emem:fact:` token and the source release. An area call also gives the sample size and the coverage fraction. |
 | Calls | `POST /v1/recall` (MCP `emem_recall`), `POST /v1/recall_polygon` (MCP `emem_recall_polygon`). |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/bands`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/bands`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 emem answers for each cell. A cell is about 10 m across. Most urban
 sources are much coarser than that. Thus, for each urban number, first
@@ -30,16 +30,15 @@ coverage.
 | `overture.transportation.road_bearing_deg` | deg_axial, 0 to 180 from north | The nearest carriageway segment within 50 m. The distance, the `class` and the row groups read are in `derivation.args`. | Overture transportation | An Absence when no carriageway is within 50 m. A footway or a plaza edge does not count. |
 | `population` | people_per_km2 | One 1 km pixel, sampled at the cell. | WorldPop UNadj 1 km, 2020 | The density of the pixel, not the people in the cell. |
 | `indices.ndbi` | ratio, -1 to 1 | One 10 m Sentinel-2 pixel, (B11 - B08) / (B11 + B08). | Sentinel-2 L2A. The scene id is in `derivation.args`. | Read `surface_class`. A pixel flagged as cloud shadow or water gives no evidence of built-up land. |
+| `ghsl.smod_class` | class, 10 to 30 | One 1 km pixel. | GHSL R2023A, EU Joint Research Centre, every 5 years from 1975 to 2020 | 30 is an urban centre, 21 to 23 are towns and suburbs, 13 is a village, 11 and 12 are open country, 10 is water. It describes the 1 km square, not the cell. The date of the fact is the epoch, not today. |
+| `ghsl.built_surface_m2`, `ghsl.built_volume_m3` | m2 or m3 per 1 km pixel | One 1 km pixel. | GHSL R2023A, same epochs | Every cell in the pixel has the same value, so do not add cells. Epochs between image years are interpolated. |
 | `esa_worldcover.lc_2021` | class | One 10 m pixel. | ESA WorldCover v200, 2021 | Class 50 means built-up. |
-| `surface_water.recurrence` | percent | One 30 m pixel. | JRC Global Surface Water, 1984 to 2021 | Covers 60 N to 60 S only. |
+| `surface_water.recurrence` | percent | One 30 m pixel. | JRC Global Surface Water, 1984 to 2024 | Tiles run from 80 N to 60 S. No value at open sea. |
 | `nightlights.dmsp_ols_avg_dn` | DN, 0 to 63 | DMSP-OLS stable lights. | DMSP-OLS V4, 1992 to 2013 | Retired in this code, because the upstream moved behind a login. Stored facts still recall and verify. A cell with no stored fact gets a `materialize_notes` entry with `band_retired_at_this_responder`. Saturates at 63 in a city core. There is no VIIRS band. |
 
-emem.dev does not serve the GHSL bands: the `ghsl` keys are registered,
-no reader yet. A recall of `ghsl.built_surface_m2` returns no fact and a
-`materialize_notes` entry with `reason_class: no_materializer` and a
-`reason` that starts `band_not_wired`. That note means "this responder
-has no reader for this key". It does not mean "no data here". Up to
-version 2.4.6 the same request returned HTTP 400 `band_not_in_registry`.
+The GHSL keys answer since December 2026. A server that says
+`reason_class: no_materializer` for one runs an older version: the note
+means "this responder has no reader for this key", not "no data here".
 `GET https://emem.dev/v1/bands` lists, for each band, the keys that
 answer (`scalar_keys_wired`) and the keys that do not
 (`scalar_keys_unwired`). Find a key there before you build an analysis
@@ -110,9 +109,10 @@ jq -c '[.by_cell | .. | objects | select(.band? == "overture.buildings.count") |
   | {n: length, sum: add}' area.json
 ```
 
-An MCP result of `emem_recall_polygon` has a wire budget of about
-24 KB. A larger result comes back slimmed, and `_emem_truncation`
-names what it left out. The REST route returns the full response. On 7 November 2026 it was about 400 KB for this box.
+The MCP server of the plugin lists `emem_recall_polygon`. An MCP result
+has a wire budget of about 24 KB. A larger result comes back slimmed,
+and `_emem_truncation` names what it left out. With the tool, ask for a smaller area or fewer bands. The REST route, for a client without MCP, returns
+the full response. On 7 November 2026 it was about 400 KB for this box.
 
 This call returned these values on 7 November 2026 at 01:06 UTC:
 

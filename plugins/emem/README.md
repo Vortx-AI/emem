@@ -1,8 +1,8 @@
 # emem plugin for Claude Code
 
 This plugin gives Claude Code verifiable memory of the physical world. One
-place has one address. One observation has one signed fact. One token lets
-another agent check that fact offline. You sign in when you connect, with a
+place has one address. Each signed reading has its own id. One token lets
+another agent check that reading offline. You sign in when you connect, with a
 passkey, Google, GitHub or your company's single sign-on, and what your agents
 keep stays private to your account until you share or publish it.
 
@@ -19,6 +19,14 @@ To use the plugin from a clone without an install, run:
 claude --plugin-dir ./plugins/emem
 ```
 
+## In Claude or ChatGPT, without Claude Code
+
+- Claude (claude.ai, Desktop, Cowork): install
+  [emem from the Claude plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5).
+- ChatGPT: the [emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32) is live.
+- Any other MCP host: add `https://emem.dev/mcp/claude` as a custom connector and
+  sign in.
+
 ## What the plugin adds
 
 ### The MCP server
@@ -27,23 +35,26 @@ The file `.mcp.json` points to `https://emem.dev/mcp/claude`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
 share, publish, manage organisations). One `tools/list` call there returns
-87 tools on one page. Each tool does one operation and states whether it
-only reads, writes or deletes. These are the tools that the skills call, and
-the server runs no tool that it does not list. On emem.dev the REST reads
-(ask, recall) need an account too; the website, the transparency log and the
-receipt verifier stay open without one. Each skill also names the REST route
-of a step, for a client without MCP. A REST route on emem.dev needs an emem
-API key, sent as `Authorization: Bearer <key>`, except the open ones: the
-transparency log, token resolution, content by its content id, and the
-receipt and trace checks. Make a key at
-<https://emem.dev/account/connect#keys>. The plugin holds no key, so a
-skill asks you for one only when it must use REST. Without one the
-answer is HTTP 401 `sign_in_required`.
+86 tools on one page (read on 1 January 2027). Each tool does one operation
+and states whether it only reads, writes or deletes. These are the tools that
+the skills call, and the server runs no tool that it does not list. On
+emem.dev the REST reads (ask, recall) need an account too; the website, the
+transparency log and the receipt verifier stay open without one.
 
-### Nineteen skills
+The skills use these tools. The plugin holds no key, and no skill asks you
+to put one in the chat. A few steps have no tool, such as a list of
+devices. A skill then leaves the step out and says so, or gives you the
+address to call in your own terminal. There, a REST route on emem.dev needs
+an emem API key from <https://emem.dev/account/connect#keys>, sent as
+`Authorization: Bearer <key>`, except the open ones: the transparency log,
+token resolution, content by its content id, and the receipt and trace
+checks.
+
+### Twenty skills
 
 Each skill is a procedure with an example. Each example ran against
-emem.dev before the skill shipped.
+emem.dev before the skill shipped, except `emem-two-date-map`: its
+prompt ran against emem.dev on 29 December 2026, after the skill shipped.
 
 | Skill | Use it for |
 |---|---|
@@ -51,6 +62,7 @@ emem.dev before the skill shipped.
 | `emem-locate-and-recall` | a place name to a canonical cell, then signed facts and their citation tokens |
 | `emem-recall-polygon` | the same over an area, with the sampling stated |
 | `emem-field-tokens` | the actual raster field over an area, or over time, as a signed artifact |
+| `emem-two-date-map` | a local web map of a place on two dates, what changed, and a hash check on each file |
 | `emem-urban` | buildings, places, roads, population, built-up and water signals, and what each measures |
 | `emem-field-signals` | one farm field: boundaries, residue burning, evapotranspiration, a picture |
 | `emem-eudr-due-diligence` | a signed EUDR deforestation statement for plots, and what it does not cover |
@@ -58,7 +70,7 @@ emem.dev before the skill shipped.
 | `emem-research-grade-citation` | the estimand behind a fact, its units and ranges, and a methods paragraph |
 | **Files and documents** | |
 | `emem-tokenise-files` | a file cut into units under one signed Merkle root; cite and prove one unit |
-| `emem-document-evidence` | OCR plus lab-report and land-record parsing, every step signed |
+| `emem-document-evidence` | OCR plus land-record parsing, every step signed; lab-report rows only as unchecked candidates |
 | **Memory and other agents** | |
 | `emem-sign-and-attest` | write with your own key; the signer computes the digest, so there is no refusal round trip |
 | `emem-long-horizon-memory` | signed working state that survives a context reset, the inbox, and how to wait for a reply |
@@ -119,11 +131,44 @@ to sign with an Ed25519 tool that you already trust. If one machine holds
 more than one key, set the role option of each signer. Then a log witness
 key does not sign your notes.
 
+## When another AI model writes the answer
+
+Most answers are not written by a model. `emem_ask` and `emem_recall` build
+their text from a fixed template over signed readings, and every number in
+them comes from a signed fact.
+
+Some tools pass your question, with the signed readings it needs, to another
+AI model that writes the prose of the answer:
+
+- `emem_ask` when you set its `model` argument.
+- The considered reply emem sends on a timer to a note in its inbox.
+
+In `emem_ask` the model's text comes back as `model_answer`, beside the
+template `answer`, never in place of it.
+
+These models write that prose:
+
+| Model | Who runs it |
+|---|---|
+| Gemma 3 12B (`google.gemma-3-12b-it`), the default | Amazon Web Services, on Amazon Bedrock |
+| Qwen 2.5 1.5B, used only when the Gemma route is over its daily cap | Vortx AI Private Limited, on its own server |
+| NVIDIA Cosmos3-Edge, only when you ask for it by name | Vortx AI Private Limited, on its own server |
+
+Every answer a model wrote carries an `ai_generated` block that names the
+model and who runs it. The signed facts it cites do not change, so you can
+check each number without trusting the prose.
+
+## Third-party services
+
+This connection has no web search. `emem_web_capture` keeps a page that you
+name, as a signed record.
+
 ## Data the plugin sends
 
 The MCP server and each command in the skills talk to one host,
 `https://emem.dev`. Vortx AI Private Limited operates it. The skills never
-call a third-party service. emem.dev gets open data from upstream sources
+call a third-party service themselves; the two exceptions on the
+service side are listed above. emem.dev gets open data from upstream sources
 on its own side, and needs no credentials from you. On your machine, the
 skill commands save the JSON they get into the current directory. They
 write nothing else.
@@ -134,7 +179,7 @@ write nothing else.
 | Document routes (`/v1/ocr`, `/v1/lab_report_parse`, `/v1/land_record_parse`) | The image or text of the document | The service uses it for that request and does not store it. The signed receipt holds only hashes of the text and the result |
 | Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check reads the service's enrolment and stream state. The service stores nothing that you send |
 | Memory writes (`emem_memory_create` and the other write verbs, used by sign-and-attest, handoff and long-horizon memory) | The note text, its path, your public key and your signature | Public and permanent by design. When you delete a note, the path stops resolving. The signed history stays in the log |
-| Your account, through `https://emem.dev/mcp/claude` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
+| Your account on `https://emem.dev/mcp/claude` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
 
 The privacy notice is the authority on this data and on your rights:
 <https://emem.dev/privacy>.
