@@ -16,6 +16,16 @@
         (first = OLD size, second = NEW size) links OLD's root to NEW's root,
         i.e. the log only grew between them.
 
+    verify_log.py checkpoint CHECKPOINT.txt --vkey VKEY
+        Verify the SHA-256 twin's C2SP checkpoint (GET /v1/log/sha256/checkpoint)
+        with its Ed25519 vkey (the `ed25519` key in GET /v1/log/sha256).
+
+    verify_log.py tlog-proof PROOF.tlog-proof RECORD.bin --vkey VKEY
+        Verify a c2sp.org/tlog-proof file (GET /v1/log/sha256/proof?leaf_index=<i>):
+        its checkpoint, then the SHA-256 inclusion of the record bytes
+        (entry_cbor_b32 of /v1/log/entries at the same index, decoded).
+        entry = sha256(record), leaf = sha256(0x00 || entry), node = sha256(0x01 || l || r).
+
     verify_log.py --self-test
         Check the bundled BLAKE3 and Ed25519 code against published vectors.
 
@@ -42,6 +52,7 @@ domain || segments), each segment tag || u32le(len) || bytes.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import struct
 import sys
@@ -71,6 +82,14 @@ def load(arg: str):
 
 def sth_of(doc: dict) -> dict:
     return doc["sth"] if "sth" in doc else doc
+
+
+def whole(v) -> int:
+    """An index or a size: a whole number, 0 or more, in plain decimal."""
+    s = v if isinstance(v, str) else str(v) if type(v) is int else ""
+    if not s.isascii() or not s.isdigit() or (len(s) > 1 and s[0] == "0"):
+        raise ValueError(f"not an index or a size: {v!r:.40}")
+    return int(s)
 
 
 def node(left: bytes, right: bytes) -> bytes:
@@ -107,9 +126,48 @@ def verify_sth(sth: dict) -> bool:
     return True
 
 
-def root_from_inclusion(leaf: bytes, m: int, size: int, path: list[bytes]):
-    """RFC 6962 section 2.1.1 verification, as translog::verify_inclusion."""
-    if m >= size:
+def sha256_node(left: bytes, right: bytes) -> bytes:
+    return hashlib.sha256(b"\x01" + left + right).digest()
+
+
+def open_checkpoint(text: str, vkey: str):
+    """A C2SP checkpoint (c2sp.org/signed-note, tlog-checkpoint) opened with
+    one Ed25519 vkey, <name>+<hex key id>+<base64(0x01 || key)>. Lines from
+    other keys are ignored, as signed-note requires. Returns (origin, size,
+    root, name) or raises ValueError."""
+    name, keyid_hex, b64 = vkey.strip().split("+", 2)
+    raw = base64.b64decode(b64, validate=True)
+    if raw[:1] != b"\x01" or len(raw) != 33:
+        raise ValueError("not an Ed25519 vkey (type 0x01, 32-byte key)")
+    if hashlib.sha256(name.encode() + b"\n" + raw).digest()[:4].hex() != keyid_hex:
+        raise ValueError("the vkey's key id is not SHA-256(name || 0x0A || type || key)[:4]")
+    split = text.rfind("\n\n")
+    if split < 0:
+        raise ValueError("no blank line between the note text and its signatures")
+    body = text[: split + 1]
+    lines = body.split("\n")
+    origin, size, root = lines[0], whole(lines[1]), base64.b64decode(lines[2], validate=True)
+    verified = False
+    for line in text[split + 2 :].splitlines():
+        if not line.startswith("— "):
+            raise ValueError(f"not a signature line: {line[:40]!r}")
+        _, n, s = line.split(" ", 2)
+        sig = base64.b64decode(s, validate=True)
+        if n != name or sig[:4].hex() != keyid_hex:
+            continue
+        if not ed25519_verify(raw[1:], sig[4:], body.encode()):
+            raise ValueError("the line from the vkey's key does not verify")
+        verified = True
+    if not verified:
+        raise ValueError("no signature line from the vkey's key")
+    return origin, size, root, name
+
+
+def root_from_inclusion(leaf: bytes, m: int, size: int, path: list[bytes], nodef=node):
+    """RFC 6962 section 2.1.1 verification, as translog::verify_inclusion.
+    `nodef` is the interior-node hash: BLAKE3 for the log of /v1/log/sth,
+    sha256_node for its SHA-256 twin."""
+    if not 0 <= m < size:
         return None
     fn, sn, acc = m, size - 1, leaf
     it = iter(path)
@@ -118,12 +176,12 @@ def root_from_inclusion(leaf: bytes, m: int, size: int, path: list[bytes]):
         if sib is None:
             return None
         if fn % 2 == 1 or fn == sn:
-            acc = node(sib, acc)
+            acc = nodef(sib, acc)
             while fn % 2 == 0 and fn != 0:
                 fn >>= 1
                 sn >>= 1
         else:
-            acc = node(acc, sib)
+            acc = nodef(acc, sib)
         fn >>= 1
         sn >>= 1
     if next(it, None) is not None:
@@ -177,10 +235,55 @@ def main() -> int:
             return 2
         PINNED[0] = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
+    vkey = None
+    if "--vkey" in argv:
+        i = argv.index("--vkey")
+        if i + 1 >= len(argv):
+            sys.stderr.write("--vkey needs a vkey\n")
+            return 2
+        vkey = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) < 2:
         sys.stderr.write(__doc__)
         return 2
     cmd, args = argv[0], argv[1:]
+
+    if cmd in ("checkpoint", "tlog-proof"):
+        if not vkey:
+            sys.stderr.write("the SHA-256 twin's checks need --vkey: the ed25519 vkey from GET /v1/log/sha256\n")
+            return 2
+        try:
+            if cmd == "checkpoint" and len(args) == 1:
+                origin, size, root, name = open_checkpoint(Path(args[0]).read_text(encoding="utf-8"), vkey)
+                print(f"checkpoint   VALID    origin={origin} size={size} root={base64.b64encode(root).decode()} key={name}")
+                return 0
+            if cmd == "tlog-proof" and len(args) == 2:
+                lines = Path(args[0]).read_text(encoding="utf-8").split("\n")
+                if lines[0] != "c2sp.org/tlog-proof@v1":
+                    raise ValueError("not a c2sp.org/tlog-proof@v1 file")
+                i = 2 if lines[1].startswith("extra ") else 1
+                if not lines[i].startswith("index "):
+                    raise ValueError("no index line")
+                index = whole(lines[i][6:])
+                i += 1
+                path = []
+                while lines[i] != "":
+                    path.append(base64.b64decode(lines[i], validate=True))
+                    i += 1
+                origin, size, root, name = open_checkpoint("\n".join(lines[i + 1 :]), vkey)
+                entry = hashlib.sha256(Path(args[1]).read_bytes()).digest()
+                leaf = hashlib.sha256(b"\x00" + entry).digest()
+                got = root_from_inclusion(leaf, index, size, path, nodef=sha256_node)
+                ok = got is not None and got == root
+                print(f"tlog-proof   {'VALID  ' if ok else 'INVALID'}  index={index} size={size} path={len(path)} hashes "
+                      f"entry_sha256={entry.hex()} origin={origin}")
+                return 0 if ok else 1
+        except (OSError, ValueError, IndexError) as e:
+            print(f"{cmd:<12} INVALID  {e}")
+            return 1
+        sys.stderr.write(__doc__)
+        return 2
+
     try:
         docs = [load(a) for a in args]
     except (OSError, ValueError) as e:
@@ -196,11 +299,19 @@ def main() -> int:
         ok = verify_sth(sth)
         if "leaf_hash_b32" in inc:
             leaf = b32d(inc["leaf_hash_b32"])
+            # Both hashes are printed, so both must name one entry.
+            if "entry_hash_b32" in inc and blake3(b"\x00" + b32d(inc["entry_hash_b32"])).digest() != leaf:
+                print(f"inclusion    INVALID  entry_hash_b32 is not the entry of this leaf: leaf_index={inc['leaf_index']}")
+                return 1
         else:
             leaf = blake3(b"\x00" + b32d(inc["entry_hash_b32"])).digest()
         path = [b32d(p) for p in inc["audit_path_b32"]]
-        size = int(inc["tree_size"])
-        got = root_from_inclusion(leaf, int(inc["leaf_index"]), size, path)
+        try:
+            index, size = whole(inc["leaf_index"]), whole(inc["tree_size"])
+        except ValueError as e:
+            print(f"inclusion    INVALID  {e}")
+            return 1
+        got = root_from_inclusion(leaf, index, size, path)
         if size == int(sth["tree_size"]):
             same = got is not None and got == b32d(sth["root_b32"])
             print(f"inclusion    {'VALID  ' if same else 'INVALID'}  leaf_index={inc['leaf_index']} path={len(path)} hashes")

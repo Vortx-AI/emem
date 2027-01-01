@@ -16,6 +16,8 @@ Usage:
               Each must hash to its cid, and its cell, band, tslot, value and
               signed_at (and unit, where printed) must equal what the saved
               response prints, in every place where it prints that fact.
+              A 32-bit number may be printed in full or in its shortest form
+              (3539.042236328125 or 3539.0422); no other number passes.
 
 Accepts a bare receipt or a whole response with a top-level `receipt`.
 Exits 0 with "VALID" + diagnostic lines on success, 1 with "INVALID" on a
@@ -312,6 +314,29 @@ def _printed_facts(response: dict) -> list:
     return out
 
 
+def _short32(signed: float) -> float | None:
+    """The shortest decimal that names this 32-bit number, as the open record
+    route prints it (3539.0422 for 3539.042236328125), or None."""
+    def cut(x):
+        try:
+            return struct.unpack(">f", struct.pack(">f", x))[0]
+        except OverflowError:
+            return None
+
+    if cut(signed) != signed:
+        return None
+    return next((q for q in (float(f"{signed:.{k}g}") for k in range(1, 10)) if cut(q) == signed), None)
+
+
+def _equal(p, s) -> bool:
+    """Equal, or that one short form of a 32-bit number. Near is not equal."""
+    if isinstance(p, list) and isinstance(s, list):
+        return len(p) == len(s) and all(map(_equal, p, s))
+    if isinstance(p, bool) != isinstance(s, bool):
+        return False
+    return p == s or (isinstance(s, float) and isinstance(p, (int, float)) and p == _short32(s))
+
+
 def _differs(k: str, shown: dict, signed: dict) -> bool:
     """Whether a printed field says something other than the signed one. A null
     says nothing, except as the value: a signed number printed as null is a
@@ -321,7 +346,7 @@ def _differs(k: str, shown: dict, signed: dict) -> bool:
         return False
     if isinstance(s, float) and (s != s or s in (float("inf"), float("-inf"))):
         return p is not None
-    return p != s or isinstance(p, bool) != isinstance(s, bool)
+    return not _equal(p, s)
 
 
 def check_facts(response: dict, receipt: dict, folder: Path) -> bool:

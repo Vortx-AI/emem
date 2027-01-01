@@ -2,9 +2,10 @@
 """Recompute an EUDR plot verdict from its signed plot fact.
 
 `POST /v1/eudr_dds` with the raster method signs one fact per plot
-(`fn_key` `eudr_plot_raster@1`). The fact holds the plot's counts and areas,
-the rule it ran, the content id of each source window, and a commitment to
-the polygon. This script checks all of that against the bytes:
+(`fn_key` `eudr_plot_raster@1`, or `@2` when the JRC map did not answer and
+every 30 m Hansen pixel was counted instead). The fact holds the plot's
+counts and areas, the rule it ran, the content id of each source window, and
+a commitment to the polygon. This script checks all of that against the bytes:
 
   1. the fact's CBOR hashes to its id;
   2. your polygon hashes to the fact's `geometry_commitment`;
@@ -319,10 +320,11 @@ COUNTS = ("both", "border", "jrc_read", "hansen_read", "h_none", "h_zero", "t_no
           "t_read", "tb", "th", "tt", "tn")
 
 
-def recount(layers, rings, owns, cutoff, rule):
+def recount(layers, rings, owns, cutoff, rule, grid=JRC):
     """One chunk's counts: each pixel with the fraction of it in the polygon,
     times its geodesic area, in row order as the responder adds them."""
-    jg, jv = layers[JRC]
+    jg, _ = layers[grid]
+    jv = layers[JRC][1] if JRC in layers else None
     t = {k: Tally() for k in KEYS}
     n = {k: 0 for k in COUNTS}
     h_years, t_years = {}, {}
@@ -369,7 +371,7 @@ def recount(layers, rings, owns, cutoff, rule):
             if not holds(owns, lat, lng):
                 continue
             area = cover * px_area
-            j = jrc_value(jv[r * jg["width"] + c])
+            j = None if jv is None else jrc_value(jv[r * jg["width"] + c])
             tc = whole(at(TREECOVER, lat, lng), 100.0)
             ly = whole(at(LOSSYEAR, lat, lng), 2100.0)
             tm = whole(at(TMF, lat, lng), 65535.0)
@@ -422,6 +424,13 @@ def recount(layers, rings, owns, cutoff, rule):
                 else:
                     n["tn"] += 1
     return t, n, h_years, t_years
+
+
+def unread(grid, layers):
+    """The windows a count cannot do without: the grid, and Hansen's loss year
+    where Hansen decides. With no loss year every pixel would read as clean."""
+    needed = [grid] if grid == JRC else [grid, LOSSYEAR]
+    return [b for b in needed if b not in layers]
 
 
 def absorb(total, part):
@@ -524,6 +533,15 @@ def self_test() -> bool:
     ok &= verdict_for(0, 60, 2024, 0, 2020, "jrc_or_hansen")[0] == 2
     ok &= verdict_for(None, 60, 0, 0, 2020, "jrc_only") == (1, "jrc_unavailable_hansen_only")
     ok &= verdict_for(1, 60, 0, 2023, 2020, "jrc_only")[0] == 2
+    # With no JRC window the Hansen pixels are the grid: one 20 m pixel here.
+    g = {"width": 1, "height": 1, "lat0": d, "lng0": d, "dlat": -2 * d, "dlng": 2 * d}
+    square = [[(0.0, 0.0), (2 * d, 0.0), (2 * d, 2 * d), (0.0, 2 * d), (0.0, 0.0)]]
+    layers = {TREECOVER: (g, [60.0]), LOSSYEAR: (g, [2024.0])}
+    t, n, _, _ = recount(layers, square, {}, 2020, "jrc_only", TREECOVER)
+    ok &= (t["fail"].pixels, t["f_missing"].pixels, n["jrc_read"]) == (1, 1, 0)
+    ok &= abs(t["plot"].m2 - 400.0) < 4.0
+    ok &= unread(TREECOVER, layers) == [] and unread(TREECOVER, {TREECOVER: layers[TREECOVER]}) == [LOSSYEAR]
+    ok &= unread(JRC, {JRC: layers[TREECOVER]}) == [] and unread(JRC, layers) == [JRC]
     print("self-test", "ok" if ok else "FAILED")
     return ok
 
@@ -555,7 +573,8 @@ def main() -> int:
     checks.same("the CBOR hashes to the fact id", cid, cid_of(body))
     fact = unwrap(cbor(body)[0])
     derivation = fact.get("derivation") or {}
-    if derivation.get("fn_key") != "eudr_plot_raster@1":
+    grid = {"eudr_plot_raster@1": JRC, "eudr_plot_raster@2": TREECOVER}.get(derivation.get("fn_key"))
+    if grid is None:
         print(f"not a plot fact: fn_key {derivation.get('fn_key')!r}")
         return 2
     v = fact["value"]
@@ -585,11 +604,14 @@ def main() -> int:
                 if sg.get(k) != g[k]:
                     checks.same(f"chunk {i} {band} grid {k}", sg.get(k), g[k])
             layers[band] = (g, vals)
-        if JRC not in layers:
-            print(f"chunk {i} has no JRC window: nothing to count on")
+        gone = unread(grid, layers)
+        if gone:
+            print(f"chunk {i} has no {' and no '.join(gone)} window: the verdict cannot be checked")
             return 1
+        if grid != JRC and JRC in layers:
+            checks.same(f"chunk {i} names no JRC window", None, chunk["sources"][JRC].get("artifact_cid"))
         print(f"recounting chunk {i} under forest_rule {rule}, cut-off year {cutoff} ...")
-        absorb(total, recount(layers, rings, chunk["owns"], cutoff, rule))
+        absorb(total, recount(layers, rings, chunk["owns"], cutoff, rule, grid))
     t, n, h_years, t_years = total
     code, frac, floor = plot_verdict(t)
     tol = 2e-6
@@ -639,6 +661,8 @@ def main() -> int:
         print(f"{checks.failed} check(s) did not match")
         return 1
     print("every check matches")
+    if grid != JRC:
+        print("JRC was not read: Hansen decided forest. A pass on this fact is held.")
     return 0
 
 

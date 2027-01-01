@@ -1,0 +1,54 @@
+{
+  "envelope": {
+    "body": "{\"schema\":\"emem.rlvr.transcript.v1\",\"episode\":\"unthduz6u2lro6qjce4v6oexue7iuyo6nbv4j3ky56u673tnjcga\",\"deck\":\"2epl6mszszjmjemcrzw5jsnq4iho2xpbbcpqyxaqjtfquu27jebq\",\"mode\":\"replay\",\"track\":\"closed_book\",\"as_of\":1748736000,\"lock\":1748777400,\"tasks\":[\"g3p2mhq74lw2zsptalqwitbmcx4pkbfmlx5rpsdl77fhixjm7wpq\"],\"opened_at\":1796000000,\"closed_at\":1796000010,\"expires_at\":1796086400,\"responder\":\"5jfgyy7ctrjavpxvkb5rglwf7gkuo5vox27hxescd3vgsfcg2iwa\",\"latencies\":[{\"reader\":\"open_meteo_era5_archive@1\",\"slot_s\":3600,\"latency_s\":518400},{\"reader\":\"sentinel1_rtc_vv_db@1\",\"slot_s\":86400,\"latency_s\":1296000},{\"reader\":\"sentinel2_l2a_indices_ndsi@1\",\"slot_s\":86400,\"latency_s\":345600},{\"reader\":\"sentinel2_l2a_indices_nbr@1\",\"slot_s\":86400,\"latency_s\":345600},{\"reader\":\"modis_pc_mod13q1_ndvi@1\",\"slot_s\":1382400,\"latency_s\":3888000},{\"reader\":\"modis_ornl_subset@1\",\"slot_s\":1382400,\"latency_s\":3888000},{\"reader\":\"cds_era5_timeseries@1\",\"slot_s\":3600,\"latency_s\":518400}],\"calls\":[{\"seq\":0,\"tool\":\"episode\",\"args\":{},\"at\":1796000001,\"bound\":1748736000,\"served\":[],\"withheld\":[]},{\"seq\":1,\"tool\":\"weather_series\",\"args\":{\"band\":\"era5.t2m\",\"cell\":\"defi.zb5bf.tigI.zf012\",\"from\":\"2025-05-25\",\"hour\":0,\"to\":\"2025-06-01\"},\"at\":1796000002,\"bound\":1748736000,\"served\":[{\"cid\":\"oqtft3y5qtd3tnrkn6xczu7qiy7o2h4gyp5ch7dvbdw3cwhj4xmq\",\"cell\":\"defi.zb5bf.tigI.zf012\",\"band\":\"era5.t2m\",\"reader\":\"open_meteo_era5_archive@1\",\"valid\":1748131200,\"available\":1748649600},{\"cid\":\"7se5vjfie7midkhus2rjhnx467oyrt5sioybfbs4s2i4snulkiwa\",\"cell\":\"defi.zb5bf.tigI.zf012\",\"band\":\"era5.t2m\",\"reader\":\"open_meteo_era5_archive@1\",\"valid\":1748217600,\"available\":1748736000}],\"withheld\":[{\"code\":\"episode_not_yet_published\",\"band\":\"era5.t2m\",\"reader\":\"open_meteo_era5_archive@1\",\"first\":1748304000,\"last\":1748736000,\"count\":6}]}],\"answers\":[],\"scope\":\"An episode bounds what an agent learned through this episode's tools on emem, and nothing else. The lab's own sandbox must close every other channel: the web, other tools and other emem routes. A model's own training data is not closed by anything here. The signature is tamper-evident, not tamper-proof: it shows which readings this node served in this episode, in order, and that each one's valid time and stated publication time fall within the bound. It does not show that a reading is correct. Replay is leak-limited, not leak-free. The model's training data may hold the outcome when as_of is before its training cutoff. Each source is read at the vintage it holds today, so a source revised after as_of leaks the revision; each source's latency entry says how.\"}",
+    "check": "1) blake3(body) is cid, and token is emem:episode:<handle>:<cid>; 2) the signature, against the responder key you pinned, not the one the envelope names; 3) emem_rlvr::episode::check(body): every served reading's valid time and availability are within its call's bound, each call's bound is as_of (replay) or the call's moment capped at the lock (live), and each latency applied is at least the stated one; 4) with the facts' bytes (GET /v1/rlvr/episodes/<id>?facts=1), emem_rlvr::episode::check_fact for each; 5) the log: the note at /memories/by_attester/<node pk8>/rlvr/episodes/<handle>.json names this cid, its log entry holds the note's BLAKE3, and the entry's inclusion proof reaches a tree head the node signed. tools/verifiers/emem-rlvr-episode/verify_transcript.py does all five.",
+    "cid": "lhwvc5wa46uwy7cuabpma33222bosqei3iz5jee7gxjzmxu3nhka",
+    "digest_hex": "3a067ec3cae94fd53ecca06089b1741319de436e05b77c63474df6d05ad4622c",
+    "pubkey_b32": "5jfgyy7ctrjavpxvkb5rglwf7gkuo5vox27hxescd3vgsfcg2iwa",
+    "schema": "emem.rlvr.transcript_envelope.v1",
+    "sig_b32": "wxzefp7e5kx4d3ms5pb4bwq73rj3qpcpsu6uxxt2pxox6r7b4ybncv2rjlht52hpoeq2azuwyrhzpzcmkqnwbwv3sal4ntva7whqeba",
+    "signed_over": "ed25519 over PreimageV1(\"emem.rlvr.transcript.v1\"){1: blake3(body as UTF-8 bytes), 2: the responder's 32-byte public key}; cid is the base32 blake3 of the body",
+    "token": "emem:episode:unthduz6u2lro6qjce4v6oexue7iuyo6nbv4j3ky56u673tnjcga:lhwvc5wa46uwy7cuabpma33222bosqei3iz5jee7gxjzmxu3nhka",
+    "what_the_signature_says": "This node served these readings, in this order, in this episode, under this bound, and logged this list under the episode's handle. It does not say a reading is correct, or that the agent saw nothing else. Tamper-evident, not tamper-proof."
+  },
+  "facts": {
+    "7se5vjfie7midkhus2rjhnx467oyrt5sioybfbs4s2i4snulkiwa": "ad646b696e64677072696d6172796463656c6c75646566692e7a623562662e746967492e7a663031326462616e6468657261352e74326d6574736c6f741a000768f06576616c7565f94ba064756e697464646567436a636f6e666964656e6365fa3f66666667736f757263657381a366736368656d656f6f70656e5f6d6574656f5f657261356269646e746573743a2f2f666978747572656b63617074757265645f617474323032352d30352d32365430303a30303a30305a6a64657269766174696f6ea266666e5f6b657978196f70656e5f6d6574656f5f657261355f617263686976654031646172677384fb4043aa3d70a3d70afbbfd66666666666666e74656d70657261747572655f326d70323032352d30352d32365430303a30306d707269766163795f636c617373667075626c69636a736368656d615f63696463736368667369676e6572982018ea184a186c186318e2189c18520a18be18f51850187b13182e18c518f918951847187618ae18be18be187b18921842181e18ea186914184618d2182c697369676e65645f617474323032362d31312d32395430303a30303a30305a",
+    "oqtft3y5qtd3tnrkn6xczu7qiy7o2h4gyp5ch7dvbdw3cwhj4xmq": "ad646b696e64677072696d6172796463656c6c75646566692e7a623562662e746967492e7a663031326462616e6468657261352e74326d6574736c6f741a000768d86576616c7565f94b2064756e697464646567436a636f6e666964656e6365fa3f66666667736f757263657381a366736368656d656f6f70656e5f6d6574656f5f657261356269646e746573743a2f2f666978747572656b63617074757265645f617474323032352d30352d32355430303a30303a30305a6a64657269766174696f6ea266666e5f6b657978196f70656e5f6d6574656f5f657261355f617263686976654031646172677384fb4043aa3d70a3d70afbbfd66666666666666e74656d70657261747572655f326d70323032352d30352d32355430303a30306d707269766163795f636c617373667075626c69636a736368656d615f63696463736368667369676e6572982018ea184a186c186318e2189c18520a18be18f51850187b13182e18c518f918951847187618ae18be18be187b18921842181e18ea186914184618d2182c697369676e65645f617474323032362d31312d32395430303a30303a30305a"
+  },
+  "log": {
+    "content_blake3_b32": "oeiw4hhbdtmxj76kjwbd3ymou25jxmsymm4adzwgsh4pmjt5bxma",
+    "entry_cbor_hex": "ac646261736566616273656e74646b696e6474656d656d2e6d656d6f72795f77726974652e7631647061746878662f6d656d6f726965732f62795f61747465737465722f356a6667797937632f726c76722f657069736f6465732f756e746864757a3675326c726f36716a63653476366f65787565376975796f366e6276346a336b79353675363733746e6a6367612e6a736f6e647665726266637265617465677369675f6233327867366e3736346d613364716a75797668776c35376e75686e6870613676747765337a75367676346868737a36673473726f61676d366568743663756f7665366f3779796c326e626367756e626e70776c7a346375776235646867786a7963687136326a32636f62616866696c655f636964781a6f6569773468686264746d786a37366b6a77626433796d6f7579697369676e65645f617474323032362d31322d32345431363a35393a35305a6a73697a655f62797465731901206d626f64795f686173685f6865787840373131313665316365313163643937346666636134643832336465313865613662613962623235383633333830316536633639316638663632363764306464386e636f6e74656e745f626c616b6533582071116e1ce11cd974ffca4d823de18ea6ba9bb258633801e6c691f8f6267d0dd870707265696d6167655f76657273696f6e027361747465737465725f7075626b65795f6233327834356a66677979376374726a61767078766b623572676c776637676b756f35766f7832376878657363643376677366636732697761",
+    "entry_hash_b32": "6ypsf2jz3fs4mmpqfd3zs6u5wq4geberpo2qnux7pdw4zq6yzakq",
+    "file_cid": "oeiw4hhbdtmxj76kjwbd3ymouy",
+    "inclusion": {
+      "audit_path_b32": [
+        "54rzpalf5sjbdwns22frp54n3obufobc725kbeonai37njvvdpqq"
+      ],
+      "entry_hash_b32": "6ypsf2jz3fs4mmpqfd3zs6u5wq4geberpo2qnux7pdw4zq6yzakq",
+      "leaf_hash_b32": "scs7snyzmj4mpxmnw5c2jatzsofjcyzuzebcrqs7nlkzdyxkp5qq",
+      "leaf_index": 2,
+      "root_b32": "77kfrzlod5b3nye6g26jpl2vfx7xw2orkiqagicmuoatdndziq4a",
+      "sth": {
+        "algorithm": {
+          "hash": "blake3-256",
+          "leaf": "blake3(0x00 || entry_hash)",
+          "node": "blake3(0x01 || left || right)",
+          "sth_preimage": "PreimageV1(\"emem.translog.sth.v1\"){1:u64_be tree_size, 2:root, 3:signed_at, 4:responder_pubkey}",
+          "tree": "RFC 6962 Merkle tree (lone nodes promoted, not duplicated)"
+        },
+        "log_id": "5jfgyy7ctrjavpxvkb5rglwf7gkuo5vox27hxescd3vgsfcg2iwa",
+        "responder_pubkey_b32": "5jfgyy7ctrjavpxvkb5rglwf7gkuo5vox27hxescd3vgsfcg2iwa",
+        "root_b32": "77kfrzlod5b3nye6g26jpl2vfx7xw2orkiqagicmuoatdndziq4a",
+        "signature_b32": "w7j4o4x4c7rh2e3dtw6xfynjrygg2jwxrkkjbcdf6r3zbcjporl7qlpaanmpqul7t3r3iynqcz55cv2hbhdepqlaalqxattja6fsabq",
+        "signed_at": "2026-12-24T16:59:50Z",
+        "tree_size": 3
+      },
+      "tree_size": 3
+    },
+    "leaf_index": 2,
+    "note": "{\"v\":\"emem.rlvr.episode_log.v1\",\"handle\":\"unthduz6u2lro6qjce4v6oexue7iuyo6nbv4j3ky56u673tnjcga\",\"transcript_cid\":\"lhwvc5wa46uwy7cuabpma33222bosqei3iz5jee7gxjzmxu3nhka\",\"deck\":\"2epl6mszszjmjemcrzw5jsnq4iho2xpbbcpqyxaqjtfquu27jebq\",\"mode\":\"replay\",\"as_of\":1748736000,\"closed_at\":1796000010}",
+    "path": "/memories/by_attester/5jfgyy7c/rlvr/episodes/unthduz6u2lro6qjce4v6oexue7iuyo6nbv4j3ky56u673tnjcga.json"
+  },
+  "pubkey_b32": "5jfgyy7ctrjavpxvkb5rglwf7gkuo5vox27hxescd3vgsfcg2iwa",
+  "what": "A signed RLVR episode transcript (emem.rlvr.transcript.v1) from a fixed key (secret 32 bytes of 0x07) and two fixed ERA5 readings, with the canonical CBOR of each, and the note that logs it with its inclusion proof under a signed tree head of three entries. Built by the node's own test; the log part carries the time it was made, so the test checks it rather than rebuilding it. verify_transcript.py --self-test checks it and tampered copies."
+}

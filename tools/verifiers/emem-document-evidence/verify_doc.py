@@ -40,6 +40,7 @@ import base64
 import json
 import struct
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -113,14 +114,34 @@ def verify_ocr(r: dict, image: bytes | None, label: str = "sig") -> bool:
     return ok
 
 
+def as_signed(v) -> str:
+    """JSON as the responder hashed it: serde_json, compact, keys sorted.
+
+    `json.dumps` differs in the layout of a float: 0.00005 mg/kg is `5e-05`
+    in Python and `0.00005` in serde_json, and 1e-07 is `1e-7`. Both print
+    the same shortest digits.
+    """
+    if isinstance(v, dict):
+        return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + as_signed(v[k]) for k in sorted(v)) + "}"
+    if isinstance(v, list):
+        return "[" + ",".join(map(as_signed, v)) + "]"
+    if isinstance(v, float) and v:
+        sign, digits, exp = Decimal(repr(v)).normalize().as_tuple()
+        e = len(digits) + exp - 1
+        if not -5 <= e <= 15:
+            d = "".join(map(str, digits))
+            return "-" * sign + d[0] + ("." + d[1:] if d[1:] else "") + f"e{e:+d}"
+        plain = format(Decimal(repr(v)), "f")
+        return plain if "." in plain else plain + ".0"
+    return json.dumps(v, ensure_ascii=False)
+
+
 def verify_parse(r: dict, text: bytes | None) -> bool:
     ok = True
     if text is not None:
         got = b32e(blake3(text).digest())
         ok &= check("text", got == r["text_blake3_b32"], got)
-    # serde_json renders `result` compactly with key-sorted maps; Python's
-    # compact sorted dump gives the same bytes for what these parsers emit.
-    body = json.dumps(r["result"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    body = as_signed(r["result"])
     got = b32e(blake3(body.encode()).digest())
     ok &= check("result", got == r["result_blake3_b32"], got)
     ok &= sig_ok(r, [
