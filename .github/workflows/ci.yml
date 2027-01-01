@@ -509,6 +509,7 @@ jobs:
           python3 plugins/emem-signer/signer/test_signer.py
           python3 tools/verifiers/standard-tools/test_recipes.py
           python3 tools/verifiers/test_refusals.py
+          python3 scripts/test_example_check.py
           python3 tools/verifiers/emem-document-evidence/test_numbers.py
       # `include_str!` makes a repo file a BUILD input, and the Dockerfile
       # copies selectively, so adding an include in Rust can break the image

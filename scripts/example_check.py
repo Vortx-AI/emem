@@ -362,6 +362,15 @@ def _run_once(cmd: str, origin: str, timeout: int = 90):
     return (status.strip(), body)
 
 
+# What the node says when the company that runs its text model turns a call
+# away. The example is right and the node is up, so the run names the cause.
+MODEL_REFUSED = re.compile(r"\bmodel \S+ refused the request\b")
+
+
+def model_refused(v: str) -> bool:
+    return bool(MODEL_REFUSED.search(v))
+
+
 def verdict(status, body):
     """A 2xx carrying an error envelope is a failure, not a pass."""
     if status is None:
@@ -369,6 +378,9 @@ def verdict(status, body):
     if not status.isdigit():
         return "no status"
     code = int(status)
+    # curl writes 000 when nothing answered. That is no working example.
+    if code == 0:
+        return "no answer: the connection failed"
     try:
         doc = json.loads(body)
     except Exception:
@@ -477,8 +489,15 @@ def main() -> int:
           f"for placeholders or pipes; {len(expects)} of the runnable ones are "
           f"refusals the page declares, checked for that status and code")
     if failures:
-        print("\nA PUBLISHED EXAMPLE DOES NOT DO WHAT IT SAYS:")
-        for path, line, cmd, v in failures:
+        refused = [f for f in failures if model_refused(f[3])]
+        if refused:
+            print(f"\nTHE TEXT MODEL REFUSED {len(refused)} CALL(S). The example is not at fault: "
+                  "the node's access to its model is. It stays red until the node answers.")
+        if len(refused) < len(failures):
+            print("\nA PUBLISHED EXAMPLE DOES NOT DO WHAT IT SAYS:")
+        for path, line, cmd, v in sorted(failures, key=lambda f: model_refused(f[3])):
+            if model_refused(v):
+                v = "the text model refused the call (not a fault of the example): " + v
             print(f"  {where(path)}:{line}  -> {v}")
             print(f"      {cmd[:150]}")
             # The job log needs a login to read and annotations do not: a
