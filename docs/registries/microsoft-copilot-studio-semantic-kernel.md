@@ -1,5 +1,7 @@
 # Microsoft Copilot and Semantic Kernel listings
 
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+
 This page records how emem can reach three Microsoft surfaces, and the state of
 each path. We checked all states, counts and Microsoft requirements on
 7 November 2026. We did not check steps that need a Microsoft or Partner
@@ -99,7 +101,7 @@ Prepare these values for the form:
 |---|---|---|
 | MCP server URL | | `https://emem.dev/mcp` |
 | Connector display name | | `emem` (`name.full` in `manifest.json` is `emem, verifiable memory for AI agents`) |
-| Short description | 80 characters | `Signed, citable Earth observation facts for any place. No key to read.` |
+| Short description | 80 characters | `Signed, citable Earth observation facts for any place.` |
 | Synonyms | 10 | `earth observation, geospatial, climate risk, satellite, air quality, surface water, deforestation, vegetation, signed memory, MCP` |
 | Colour logo | 192 x 192 PNG | `integrations/microsoft-copilot/color.png` |
 | Outline logo | 32 x 32 PNG | `integrations/microsoft-copilot/outline.png` |
@@ -144,7 +146,7 @@ The second prompt needs a fix before you submit. On 7 November 2026,
 `emem_ask` answered it with weather and NDVI, not with forest loss. Change
 the prompt, or tell the reviewers to expect `emem_recall`.
 
-Reviewers need no login. Tell them to add `https://emem.dev/mcp` as the
+Reviewers need the test account. Tell them to add `https://emem.dev/mcp` as the
 connector URL and to check a receipt at `https://emem.dev/verify`.
 
 ## Copilot Studio MCP certification

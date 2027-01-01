@@ -1,5 +1,7 @@
 # Google Gemini and Google Cloud listings for emem
 
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+
 This page tracks the places that list emem for Gemini CLI and Google Cloud users. It also gives the next action for each path.
 We checked all states on this page on 7 November 2026, unless a row gives a different date.
 

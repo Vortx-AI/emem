@@ -8,11 +8,11 @@ description: Recalls signed Earth-observation facts at sampled cells inside an a
 | | |
 |---|---|
 | Use it when | The user asks about an area, not one point. |
-| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | Facts for each sampled cell, one Ed25519 receipt for each cell, and the sample size and coverage. |
 | Calls | `emem_recall_polygon` (MCP). Or `POST /v1/recall_polygon`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: the receipt check. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 One call samples cells inside an area and recalls the bands at each
 cell. It does the work of `locate`, a cell sample and `recall_many`
@@ -55,12 +55,13 @@ Call `emem_recall_polygon` with this body:
  "max_cells": 16, "budget_ms": 20000}
 ```
 
-The MCP server of the plugin lists `emem_recall_polygon`. If your host
-does not show it, use the REST route.
+The MCP server of the plugin lists `emem_recall_polygon`. If a call answers `No such tool available`, ask the user to
+reconnect emem: the connection lists it.
 
 An MCP result larger than about 24 KB comes back slimmed.
-`_emem_truncation` names what the server removed. For the full
-response, send the same body to the REST route,
+`_emem_truncation` names what the server removed. To get every row with
+the tool, ask for a smaller area or fewer bands. A client without MCP gets
+the full response from the REST route,
 `POST https://emem.dev/v1/recall_polygon`. Save the answer as
 `poly.json`. Then print a summary:
 

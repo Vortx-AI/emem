@@ -8,11 +8,11 @@ description: Stops two agents, or one agent in two sessions, from reporting diff
 | | |
 |---|---|
 | Use it when | A number moves between agents, sessions or documents, and it must stay the signed number. |
-| You need | A cell64, or an `emem:fact:` token. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A cell64, or an `emem:fact:` token. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | A citation token, a match grade (`matches`, `drift`), a per-term change ledger, and a list of signed disagreements. |
 | Calls | `emem_recall`, `emem_memory_token_resolve`, `emem_echo_verify`, `emem_change_attribution`, `emem_memory_contradictions`. Each has a REST route. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except token resolution, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: token resolution. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 Referential drift has two sides. On the words side, "the north field",
 "plot 14" and a cell64 are one object, or one phrase means two objects.
@@ -24,8 +24,7 @@ This skill is the values side.
 
 Each call below is a tool of the MCP server of the plugin. Without MCP,
 send the same JSON body to the REST route that the step names.
-The server lists each of them. If your host does not show one, use the
-REST route.
+The server lists each of them.
 
 ## Step 1: get the token for the reading
 

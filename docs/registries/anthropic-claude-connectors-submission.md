@@ -1,5 +1,7 @@
 # Submit emem to the Anthropic Connectors Directory
 
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+
 This page is a checklist for the person who submits emem to the Claude
 Connectors Directory. It lists what the server already does, the listing
 copy to paste, and what each portal step asks for.
@@ -113,7 +115,7 @@ change.
 
 An agent asks about air quality, flooding, forest loss, elevation or
 vegetation at a place. It calls emem_locate, then emem_recall, and gets a
-signed fact with a receipt. Reads need no API key and no signup.
+signed fact with a receipt. You sign in with a free emem account.
 
 Every response carries an Ed25519 receipt that anyone can verify offline.
 Each fact has a BLAKE3 content address, so a change to one byte changes
@@ -130,7 +132,7 @@ Core tools:
 Use cases: climate risk, crop monitoring, deforestation checks, wildfire
 and flood mapping, multi-agent fact sharing, audit reports.
 
-18 core tools on /mcp, 120 on /mcp/full. Apache-2.0.
+64 tools on /mcp after sign-in. Apache-2.0.
 ```
 
 The old description said "no rate limits for reads". That is false: the
@@ -156,7 +158,7 @@ they connect. It also asks if the connector reads data, writes data, or both.
 3. Long tasks. Signed facts outlive a context reset. An agent resumes by
    resolving its tokens again, not by fetching the data again.
 
-What users need: nothing. Reads need no account and no key.
+What users need: a free emem account. They sign in when they connect.
 
 Data direction: both. Most calls read. Writes are signed memory notes
 and derivations, each signed with the writer's own Ed25519 key.
@@ -164,7 +166,7 @@ and derivations, each signed with the writer's own Ed25519 key.
 
 ### Prepare the example prompts
 
-Use prompts that reviewers can run with no account:
+Use prompts that reviewers can run with the test account:
 
 ```text
 1. Is the air quality safe for exercise outside in Mumbai now?
@@ -185,7 +187,7 @@ The Test & launch step asks for setup steps a reviewer can follow, and for
 your confirmation that you ran every tool. Paste this text:
 
 ```text
-No login or API key is needed for any read.
+Sign in with the test account given in this form.
 
 To test:
 1. In Claude, add a custom connector with the URL https://emem.dev/mcp.

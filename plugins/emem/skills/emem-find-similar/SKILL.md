@@ -8,11 +8,11 @@ description: Returns the top-K places most similar to a seed place by cosine ove
 | | |
 |---|---|
 | Use it when | The user asks for places that look like a seed place, for example "find cities like Bangalore". |
-| You need | A place name or a coordinate for the seed. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | A place name or a coordinate for the seed. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | Up to `k` neighbour cells, each with a cosine `score`, a place label and a coordinate. You also get a signed `receipt` and an `interpretation` block. If the seed has no stored vector, you get `cid_not_found`. |
 | Calls | `emem_locate`, then `emem_find_similar`. Over REST: `POST /v1/locate`, then `POST /v1/find_similar`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: the receipt check. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 The skill runs a nearest-neighbour search over a stored 128-D
 embedding of surface texture. The embedding comes from Sentinel-1 SAR

@@ -33,9 +33,17 @@ These are the numbers in this repository. PyPI and npm can still have the versio
 - emem-langmem: a note too large for one MCP reply is read from its own address and checked against its `file_cid`. `mget` gave `None` for it, as for a key that does not exist.
 - emem-langmem: bytes that are not text come back as the same bytes. A value that an older version wrote stays base64 text.
 
-### Plugins 2.5.5: one number everywhere
+### Plugins 2.5.6: tools first, and no key in the chat
 
-- The Claude Code, Codex and Gemini manifests, the marketplace file and `server.json` say 2.5.5. `scripts/version_surfaces.py` holds them to one number.
+- The 20 skills use the tools of your signed-in connection. None asks you to put an API key in the chat. A step that has no tool is left out and named, or you get the address to call in your own terminal.
+- `signer_sign_digest` in the signing skill takes the two values that emem-signer needs since 2.5.4.
+- The plugin README says what `/mcp` does today: 64 tools, and after an OAuth sign-in only these run. It said 38, and that every tool runs by name.
+- The reference and tools pages said that reads need no account. That holds for a node you run, not for emem.dev.
+- emem-signer has the same number as the other plugins. Its code is that of 2.5.4.
+
+### Plugins: one number everywhere
+
+- The Claude Code, Codex and Gemini manifests, the marketplace file and `server.json` say 2.5.6. `scripts/version_surfaces.py` holds them to one number.
 - The skills say what emem.dev answers today. The lab report skill gives unchecked candidates only, and no longer a verdict or a comparison with EU limits.
 - `scripts/plugin_scan_gate.py` reads each match of the plugin scanner against a reviewed list.
 

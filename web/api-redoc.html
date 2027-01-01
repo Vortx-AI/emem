@@ -331,7 +331,7 @@
     confirm the value you are about to publish is the value you were given. Every id here is live: paste the
     commands as they are.
   </p>
-  <pre style="font-size:var(--t-2xs);line-height:1.55;overflow-x:auto;padding:.8rem;border:1px solid var(--rule);border-radius:4px"># 1. Read a signed fact. No key, no account.
+  <pre style="font-size:var(--t-2xs);line-height:1.55;overflow-x:auto;padding:.8rem;border:1px solid var(--rule);border-radius:4px"># 1. Read a signed fact. On emem.dev add: -H "Authorization: Bearer $EMEM_API_KEY"
 curl -s -X POST https://emem.dev/v1/recall -H 'content-type: application/json' \
   -d '{"cell":"defi.zb572.xoso.zb1ec","bands":["indices.ndvi"]}'
 #    -> facts[].value, facts[].fact_cid, and a signed receipt

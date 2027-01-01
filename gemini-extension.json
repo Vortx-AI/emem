@@ -1,6 +1,6 @@
 {
   "name": "emem",
-  "version": "2.5.5",
+  "version": "2.5.6",
   "description": "Shared, verifiable memory for machines and AI. Encode where the data lives, decode with any AI: resolve emem tokens to signed records and check them offline. Gemini CLI signs in to an emem account when it connects; on emem.dev a REST read needs an account key too.",
   "mcpServers": {
     "emem": {

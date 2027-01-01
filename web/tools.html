@@ -106,11 +106,11 @@ h2{font-family:var(--display);font-weight:420;font-size:var(--t-2xl);line-height
     <dl class="facts">
       <div><dt>endpoint</dt><dd>https://emem.dev/mcp</dd></div>
       <div><dt>every tool</dt><dd>/mcp/full</dd></div>
-      <div><dt>reads</dt><dd>no account, no API key</dd></div>
+      <div><dt>reads</dt><dd>an account on emem.dev; none on your own node</dd></div>
       <div><dt>A2A</dt><dd><a href="/.well-known/agent-card.json">agent card</a></dd></div>
     </dl>
   </div>
-  <p class="purpose tl-note">This page is rendered from the registry the server serves at <a href="/v1/tools">/v1/tools</a>. Every call below runs without a key. The server runs a tool that /mcp does not list by name through <code>tools/call</code>, but many hosts call only the tools they listed; on such a host connect <code>/mcp/full</code>.</p>
+  <p class="purpose tl-note">This page is rendered from the registry the server serves at <a href="/v1/tools">/v1/tools</a>. On emem.dev every call needs a signed-in connection or an account key. With a key the server runs every tool by name; after an OAuth sign-in <code>/mcp</code> runs the tools it lists, and <code>/mcp/full</code> lists all of them.</p>
 </header>
 <div class="page tl-body">
 <aside class="tl-side">

@@ -156,7 +156,7 @@ LISTED = (
     (".codex-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
     ("plugins/emem/.claude-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
     ("plugins/emem-signer/.claude-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
-    ("plugins/emem-signer/signer/emem_signer.py", r'"name": "emem-signer", "version": "([^"]+)"', 1),
+    ("plugins/emem-signer/signer/emem_signer.py", r'^VERSION = "([^"]+)"', 1),
     ("gemini-extension.json", r'^  "version":\s*"([^"]+)"', 1),
     ("examples/gemini-extension.json", r'^  "version":\s*"([^"]+)"', 1),
 )

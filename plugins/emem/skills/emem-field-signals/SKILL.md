@@ -8,11 +8,11 @@ description: Answers agronomy questions about one farm field with signed evidenc
 | | |
 |---|---|
 | Use it when | The user asks about one farm field: its edges, a residue burn, the crop water use, or the look of the plot. |
-| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
+| You need | The field as a bounding box, a GeoJSON polygon or a list of cell64s. For burn and water, a date window of at most 400 days. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. |
 | You get | Field polygons with a licence, a burn verdict, an evapotranspiration total in mm, or a PNG. The burn, water and series answers also give the fact cids that they used and a signed `receipt`. |
 | Calls | `POST /v1/field_boundaries`, `POST /v1/field_burn_scar`, `POST /v1/field_actual_et`, `GET /v1/scene.png`, `POST /v1/field_series`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. One step also receives an image. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. This skill writes out every request body. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 ## Pick the call
 
@@ -27,11 +27,13 @@ Each question is one call.
 | `POST /v1/field_series` (MCP `emem_field_series`) | An index over the field for each scene: `ndvi`, `ndwi`, `ndmi` (alias `lswi`), `evi`, or Sentinel-1 `vv`, `vh`, `vh_vv`. | Yes |
 
 The MCP server of the plugin lists `emem_field_boundaries` and
-`emem_field_series`. If your host does not show them, or has no MCP,
-send the same JSON body to the REST route in the table.
+`emem_field_series`. If a call answers `No such tool available`, ask the user to
+reconnect emem: the connection lists it.
 
-`field_burn_scar` and `field_actual_et` have no MCP tool. Send their
-bodies to the REST routes. The two routes take the same body:
+`field_burn_scar` and `field_actual_et` have no tool. They are REST routes
+that need an account key. In a chat, answer what you can with
+`emem_field_series` and say that these two were not run. The two routes
+take the same body:
 
 | Field | Meaning |
 |---|---|

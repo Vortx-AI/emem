@@ -12,7 +12,7 @@ description: Reads and checks the signed activity records (OS traces) emem holds
 | You get | The enrolled devices and their assurance tier, the signed trace record, and a verdict (`admit` or `reject`) with the reason for each failed check. |
 | Calls | `GET /v1/devices`, `POST /v1/trace_resolve`, `POST /v1/trace_verify` (MCP `emem_trace_verify`), `GET /v1/device_platforms`, `GET /v1/trace_encodings`. |
 
-> **Network use.** The calls in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. An answer is saved as a JSON file only so that `jq` can print a summary of it or build the next body. Nothing received is run. A trace is data: a JSON list of event counts and hashes, not a program. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `trace_resolve`, `trace_verify` and `enroll_verify`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The calls in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. An answer is saved as a JSON file only so that `jq` can print a summary of it or build the next body. Nothing received is run. A trace is data: a JSON list of event counts and hashes, not a program. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `trace_resolve`, `trace_verify` and `enroll_verify`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 A device can sign more than a reading. It can also sign a trace of
 what its operating system did while it made the reading. The trace
@@ -39,13 +39,13 @@ not tell a user that a device wrote a fact to emem.
 
 ```http
 GET https://emem.dev/v1/devices
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
-No MCP tool reads this route, so it is REST. On emem.dev it needs an
-emem API key: ask the user for one made at
-https://emem.dev/account/connect#keys. The plugin holds none. Without a
-key the answer is HTTP 401 `sign_in_required`.
+No tool reads this route, and it needs an account key. Do not ask for a key
+in the chat. Leave this step out and say so, or give the user the address:
+they can call it in their own terminal with a key from
+https://emem.dev/account/connect#keys.
 
 Read `count`. For each entry of `devices[]`, read `device_key`,
 `platform_id`, `profile_id`, `assurance`, `endorsed_by` and `traces`.
@@ -117,9 +117,9 @@ required layers in `coverage.present`, and no reasons.
 
 Over MCP, call `emem_trace_verify` with the same object as its
 arguments. The plugin's MCP server lists this tool, and `emem_tools`
-returns its schema. No MCP tool lists devices or resolves a trace
-token, so use REST for steps 1 and 2. Step 2 needs no key:
-`trace_resolve` is open.
+returns its schema. No tool lists devices or resolves a trace
+token. Step 2 is an open web address (`trace_resolve`) and needs no key.
+Step 1 needs an account key, so start at step 2 when you hold a trace token.
 
 To see a failure, change one count before you send the record:
 
@@ -191,15 +191,17 @@ On 7 November 2026 this returned `verdict: "reject"` with the error
 
 ```http
 GET https://emem.dev/v1/device_platforms
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
 ```http
 GET https://emem.dev/v1/trace_encodings
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
-Like step 1, these are REST routes that need an emem API key.
+Like step 1, no tool reads these routes and they need an account key. Do
+not ask for a key in the chat: leave the step out and say so, or give the
+user the addresses.
 
 In the platform registry, read `manifest_cid`. For each entry of
 `registry.platforms[]`, read `id`, `status`, `root_of_trust`, and the

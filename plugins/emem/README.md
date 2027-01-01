@@ -43,15 +43,16 @@ note verbs and the tools that the skills call (read on 30 December
 receipt verifier stay open without one. After an
 OAuth sign-in, `https://emem.dev/mcp` runs only the tools it lists, and
 `emem_tools` searches those. With an API key the server runs any tool by
-name through `tools/call`, listed or not. But a host can refuse a tool that
-it did not list ("No such tool available"). The skills then use the REST route. A
-REST route on emem.dev needs an emem API key, sent as
-`Authorization: Bearer <key>`, except the open ones: the transparency
-log, token resolution, content by its content id, and the receipt and
-trace checks. Make a key at
-<https://emem.dev/account/connect#keys>. The plugin holds no key, so a
-skill asks you for one only when it must use REST. Without one the
-answer is HTTP 401 `sign_in_required`.
+name through `tools/call`, listed or not.
+
+The skills use these tools. The plugin holds no key, and no skill asks you
+to put one in the chat. A few steps have no tool, such as a list of
+devices. A skill then leaves the step out and says so, or gives you the
+address to call in your own terminal. There, a REST route on emem.dev needs
+an emem API key from <https://emem.dev/account/connect#keys>, sent as
+`Authorization: Bearer <key>`, except the open ones: the transparency log,
+token resolution, content by its content id, and the receipt and trace
+checks.
 
 ### Twenty skills
 

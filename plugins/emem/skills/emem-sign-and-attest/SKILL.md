@@ -12,7 +12,7 @@ description: Writes to emem with the agent's own Ed25519 key. It writes a signed
 | You get | A note at `/memories/by_attester/<pubkey8>/...` with an authorship block, or a derivation that returns an `emem:fact:` token. |
 | Calls | `signer_whoami`, `signer_sign_write`, `signer_sign_digest`, `emem_memory_create`, `emem_derive` (REST `POST /v1/derive`), `GET /v1/verifier_spec`, `GET /v1/enlist`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/verifier_spec`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/verifier_spec`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 > **Signed in.** The plugin connects to `https://emem.dev/mcp`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. A create, or a rename to a path, under `/memories/by_attester/` with no `attester` saves nothing: emem refuses it and names the digest to sign. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
 
@@ -203,12 +203,16 @@ body. It is a write, so it needs your key:
 }
 ```
 
-The MCP server of the plugin lists `emem_derive`. If your host does not
-show it, use the REST route.
+The MCP server of the plugin lists `emem_derive`. If a call answers `No such tool available`, ask the user to
+reconnect emem: the connection lists it.
 
 With no `attester` block, the server refuses the call (HTTP 401 over
 REST). `details.how_to_sign` names the digest and the CBOR body rules.
-Sign that digest with `signer_sign_digest`. Then send the same body
+Call `signer_sign_digest` with two values from that refusal:
+`sign_this.digest_hex` as `digest_hex`, and
+`how_it_was_built.body_hash_hex` as `body_hash_hex`. The signer builds the
+digest again from the body hash and signs only when the two agree, so it
+cannot sign a note write or a delete here. Then send the same body
 again with the `attester` block.
 
 The `value` must be the exact f64 result over the cited parents. An
@@ -227,13 +231,13 @@ enums, absences, `trend` and `anomaly`.
 
 ```http
 GET https://emem.dev/v1/enlist
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
-No MCP tool reads this route, so it is REST. On emem.dev it needs an
-emem API key: ask the user for one made at
-https://emem.dev/account/connect#keys. The plugin holds none. Without a
-key the answer is HTTP 401 `sign_in_required`.
+No tool reads this route, and it needs an account key. Do not ask for a key
+in the chat. Leave this step out and say so, or give the user the address:
+they can call it in their own terminal with a key from
+https://emem.dev/account/connect#keys.
 
 Read the `surface` and `min_tier` of each entry of `write_surfaces[]`.
 

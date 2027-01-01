@@ -8,11 +8,11 @@ description: Fetches a native-resolution raster field over an area from emem, or
 | | |
 |---|---|
 | Use it when | The user needs a grid of pixel values over an area, at one date or at several dates. |
-| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. For the hash check, a BLAKE3 tool that you already trust. |
+| You need | A bounding box (`min_lat`, `min_lng`, `max_lat`, `max_lng`) and a band. Dates are optional. Reads need a free emem account: the connection signs you in, and the tools need no key. Verifying a receipt needs no account. For the hash check, a BLAKE3 tool that you already trust. |
 | You get | A grid artifact with its BLAKE3 name (`artifact_cid`), a signed derivation record, a receipt, and an `emem:raster:` or `emem:cube:` token. |
 | Calls | `POST /v1/band_raster`, `/v1/band_composite`, `/v1/band_cube`, then `/v1/raster/resolve` or `/v1/cube/resolve` to check a token, and `GET /v1/artifacts/{cid}` for the bytes. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON or a raster file from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/v1/artifacts/<cid>` and `/v1/raster/resolve`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON or a raster file from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no code. Its commands read no environment variable, key file or other local credential. They read only files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `/v1/artifacts/<cid>` and `/v1/raster/resolve`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 A world model reads a field over an area, often across time. This
 skill gets that field from emem as a signed artifact. Another party can
@@ -34,8 +34,9 @@ Each route has an MCP tool that takes the same JSON body:
 `emem_band_raster`, `emem_band_composite`, `emem_band_cube`,
 `emem_raster_bundle`, `emem_raster_resolve`, `emem_cube_resolve`,
 `emem_raster_bundle_resolve` and `emem_cells_in_bbox`. The MCP server
-of the plugin lists them. If your host does not show them, or has no
-MCP, send the body to the REST route. The steps below use REST.
+of the plugin lists them. Call the tool with the
+body of the step. The steps below name the route that each tool runs, for
+a client without MCP.
 
 The receipt does not sign a pixel value. It signs a derivation: this
 responder made the artifact named `artifact_cid` from a pinned

@@ -1,5 +1,7 @@
 # OpenAI ChatGPT Plugin / MCP Directory, Submission Guide
 
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+
 **Target:** OpenAI Plugins Directory (appears in ChatGPT + Codex)  
 **Type:** MCP-backed plugin (no Skills bundle needed)  
 **Auth model:** None, reads are fully anonymous  
@@ -190,7 +192,7 @@ img-src 'self' https://emem.dev https://vortx.ai data:;
 Write this in the **Testing** tab:
 
 ```
-No login or API key is required.
+Sign in with the test account given in this form.
 
 To test in ChatGPT:
 1. Enable the emem plugin (or add MCP server: https://emem.dev/mcp)

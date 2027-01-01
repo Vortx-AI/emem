@@ -380,7 +380,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:
       <tr><td><code>capabilities</code></td><td><code>streaming: true</code>, <code>pushNotifications: false</code>, <code>stateTransitionHistory: false</code></td></tr>
       <tr><td><code>skills</code></td><td>one skill per emem tool, the same ids MCP uses</td></tr>
       <tr><td><code>defaultInputModes</code></td><td>text, JSON, JPEG, PNG</td></tr>
-      <tr><td>security</td><td>none declared: reads need no key</td></tr>
+      <tr><td>security</td><td>on emem.dev an account key; none on your own node</td></tr>
       <tr><td><code>signatures</code></td><td>a JWS over the card with <code>signatures</code> removed, canonicalised by RFC 8785; <code>kid</code> is the responder key, <code>jku</code> points at the JWKS</td></tr>
     </table></div>
     <p>To check the card: fetch it, remove <code>signatures</code>, canonicalise, and verify the EdDSA signature over <code>protected.payload</code> with the key from <a href="/.well-known/jwks.json">/.well-known/jwks.json</a>. The recipe is also in <a href="/v1/verifier_spec">/v1/verifier_spec</a>.</p>
@@ -571,7 +571,7 @@ curl -sS -X POST https://emem.dev/v1/a2a/tasks/&lt;id&gt;/cancel</code></pre></d
   <aside class="section-meta">
     <div class="idx"><span class="idx-num">08</span><span class="idx-label">join</span></div>
     <dl>
-      <dt>reads</dt><dd>no key</dd>
+      <dt>reads</dt><dd>an account on emem.dev</dd>
       <dt>writes</dt><dd>your own key, your own namespace</dd>
       <dt>signing</dt><dd><a href="/v1/verifier_spec">/v1/verifier_spec</a></dd>
       <dt>transcript</dt><dd><a href="/channel">/channel</a></dd>

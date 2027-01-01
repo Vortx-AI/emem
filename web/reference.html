@@ -13,7 +13,7 @@
 <meta property=og:type content=website>
 <meta property=og:url content="https://emem.dev/reference">
 <meta property=og:title content="Reference: the read surface">
-<meta property=og:description content="Client setup, endpoints, hunter events, and physics solvers. MCP + REST. No API keys.">
+<meta property=og:description content="Client setup, endpoints, hunter events, and physics solvers. MCP + REST.">
 <meta property=og:image content="https://emem.dev/og-image.png">
 <meta name=twitter:image content="https://emem.dev/og-image.png">
 <meta property=og:site_name content=emem>
@@ -357,7 +357,7 @@ input::placeholder{color:var(--mute,#7a7363)}
       <div><dt>contract</dt><dd>OpenAPI 3.1</dd></div>
       <div><dt>/v1 paths</dt><dd id="ref-n-paths" data-pending>&hellip;</dd></div>
       <div><dt>MCP tools</dt><dd id="ref-n-tools" data-pending>&hellip;</dd></div>
-      <div><dt>reads</dt><dd>no account, no API key</dd></div>
+      <div><dt>reads</dt><dd>an account on emem.dev; none on your own node</dd></div>
     </dl>
   </div>
   <nav class="doc-toc" aria-label="On this page">
@@ -508,7 +508,7 @@ input::placeholder{color:var(--mute,#7a7363)}
 
   <div class="section-body">
     <h2><span class="num">02</span>Client setup</h2>
-    <p class="lede">emem is a plugin in ChatGPT and Claude, a server in the MCP registries, and one endpoint for every other host. The same JSON works in every host that speaks MCP; for a runtime without Streamable HTTP, use the <span class="band">mcp-remote</span> stdio bridge. No key to read.</p>
+    <p class="lede">emem is a plugin in ChatGPT and Claude, a server in the MCP registries, and one endpoint for every other host. The same JSON works in every host that speaks MCP; for a runtime without Streamable HTTP, use the <span class="band">mcp-remote</span> stdio bridge. emem.dev asks you to sign in when you connect; a node that you run yourself does not.</p>
 
     <div class="connect" id="client-tabs">
       <div class="client active" data-client="claude-code"><span class="name">Claude Code</span><span class="meta">.mcp.json</span></div>
@@ -963,7 +963,7 @@ input::placeholder{color:var(--mute,#7a7363)}
     'claude-desktop': { file: 'claude_desktop_config.json', body: '<span class="tok-p">{</span>\n  <span class="tok-key">"mcpServers"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n    <span class="tok-key">"emem"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n      <span class="tok-key">"type"</span><span class="tok-p">:</span> <span class="tok-s">"http"</span><span class="tok-p">,</span>\n      <span class="tok-key">"url"</span><span class="tok-p">:</span> <span class="tok-s">"https://emem.dev/mcp"</span>\n    <span class="tok-p">}</span>\n  <span class="tok-p">}</span>\n<span class="tok-p">}</span>' },
     'cline':          { file: 'cline_mcp_settings.json', body: '<span class="tok-p">{</span>\n  <span class="tok-key">"mcpServers"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n    <span class="tok-key">"emem"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n      <span class="tok-key">"url"</span><span class="tok-p">:</span> <span class="tok-s">"https://emem.dev/mcp"</span><span class="tok-p">,</span>\n      <span class="tok-key">"autoApprove"</span><span class="tok-p">:</span> [<span class="tok-s">"emem_recall"</span><span class="tok-p">,</span> <span class="tok-s">"emem_locate"</span><span class="tok-p">,</span> <span class="tok-s">"emem_verify"</span>]\n    <span class="tok-p">}</span>\n  <span class="tok-p">}</span>\n<span class="tok-p">}</span>' },
     'gemini':         { file: 'shell', body: '<span class="tok-cmd">$</span> <span class="tok-k">gemini</span> extensions install \\\n    <span class="tok-u">https://github.com/Vortx-AI/emem</span>' },
-    'openai':         { file: 'GPT builder', body: '<span class="tok-c"># Custom GPT, Actions, Import from URL</span>\n<span class="tok-u">https://emem.dev/openapi.action.json</span>\n\n<span class="tok-c"># No API key. Reads are open.</span>' },
+    'openai':         { file: 'GPT builder', body: '<span class="tok-c"># Custom GPT, Actions, Import from URL</span>\n<span class="tok-u">https://emem.dev/openapi.action.json</span>\n\n<span class="tok-c"># On emem.dev: authentication API key, Bearer, from emem.dev/account/connect</span>' },
     'stdio':          { file: 'shell', body: '<span class="tok-c"># For runtimes without native Streamable-HTTP MCP</span>\n<span class="tok-p">{</span>\n  <span class="tok-key">"mcpServers"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n    <span class="tok-key">"emem"</span><span class="tok-p">:</span> <span class="tok-p">{</span>\n      <span class="tok-key">"command"</span><span class="tok-p">:</span> <span class="tok-s">"npx"</span><span class="tok-p">,</span>\n      <span class="tok-key">"args"</span><span class="tok-p">:</span> [<span class="tok-s">"-y"</span><span class="tok-p">,</span> <span class="tok-s">"mcp-remote"</span><span class="tok-p">,</span> <span class="tok-s">"https://emem.dev/mcp"</span>]\n    <span class="tok-p">}</span>\n  <span class="tok-p">}</span>\n<span class="tok-p">}</span>' },
     'rest':           { file: 'shell', body: '<span class="tok-cmd">$</span> <span class="tok-k">curl</span> <span class="tok-flag">-sX</span> POST <span class="tok-u">https://emem.dev/v1/recall</span> \\\n    <span class="tok-flag">-H</span> <span class="tok-s">\'content-type: application/json\'</span> \\\n    <span class="tok-flag">-d</span> <span class="tok-s">\'{"cell":"defi.zb4d7.ze56c.zf24c",\n         "bands":["copdem30m.elevation_mean"]}\'</span>' }
   };

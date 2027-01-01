@@ -12,7 +12,7 @@
       "displayName": "emem",
       "source": "./plugins/emem",
       "description": "Satellites for AI: signed, shared memory of the physical world that agents cite and check.",
-      "version": "2.5.5",
+      "version": "2.5.6",
       "author": {
         "name": "Vortx AI Private Limited",
         "email": "avijeet@vortx.ai",
@@ -46,7 +46,7 @@
       "displayName": "emem signer",
       "source": "./plugins/emem-signer",
       "description": "Signs your emem notes on your own machine, with a key only you hold, so others can check that your key wrote them. It also opens notes sealed to your key. Runs in Claude Code and makes no network calls.",
-      "version": "2.5.4",
+      "version": "2.5.6",
       "author": {
         "name": "Vortx AI Private Limited",
         "email": "avijeet@vortx.ai",

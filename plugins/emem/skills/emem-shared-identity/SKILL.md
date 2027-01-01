@@ -12,7 +12,7 @@ description: Makes two agents refer to the same object. Finds an existing canoni
 | You get | Ranked candidate identities with their attribution, or one `emem:entity:<cid>` token. |
 | Calls | `emem_entity_resolve` (read), `emem_entity_link` and `emem_entity` (writes). REST: `/v1/entity/*`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `GET /v1/entity/<entity_cid>`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/entity/<entity_cid>`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 This skill covers the words half of referential drift. The values half
 is [`emem-referential-drift`](../emem-referential-drift/SKILL.md). That
@@ -178,13 +178,13 @@ Ask the responder which tiers it computes:
 
 ```http
 GET https://emem.dev/v1/enlist
-Authorization: Bearer <your emem API key>
+Authorization: Bearer <key, in the terminal of the user only>
 ```
 
-No MCP tool reads this route, so it is REST. On emem.dev it needs an
-emem API key: ask the user for one made at
-https://emem.dev/account/connect#keys. The plugin holds none. Without a
-key the answer is HTTP 401 `sign_in_required`.
+No tool reads this route, and it needs an account key. Do not ask for a key
+in the chat. Leave this step out and say so, or give the user the address:
+they can call it in their own terminal with a key from
+https://emem.dev/account/connect#keys.
 
 Read `computed_here`, and the `surface` and `min_tier` of each entry of
 `write_surfaces[]`.

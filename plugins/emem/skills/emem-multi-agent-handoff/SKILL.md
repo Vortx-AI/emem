@@ -12,7 +12,7 @@ description: Hands work between agents as checkable evidence, not as prose that 
 | You get | A token per reading or one bundle token, the `authorship` block of each note with the steps to check it yourself, and the plaintext of a note sealed to your key. |
 | Calls | `emem_memory_bundle`, `emem_memory_bundle_resolve`, `emem_memory_view`, `emem_memory_create`, `emem_verify_receipt`, `POST /v1/inbox`. From the optional `emem-signer` plugin: `signer_whoami`, `signer_sign_write`, `signer_open_sealed`. |
 
-> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except `/.well-known/mcp.json` and `GET /v1/verifier_spec`, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
+> **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `/.well-known/mcp.json` and `GET /v1/verifier_spec`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
 > **Signed in.** Between your own agents, `emem_handoff` leaves work with the tokens it rests on, signed with your account's key, and `emem_inbox` reads it; nobody outside the account can list it. Sources shared with your organisation or a partner (`emem_org`) are cited with `emem:own:` tokens that resolve for every member. The steps below hand work to agents outside your account, in public, and need the publish scope.
 
@@ -85,7 +85,7 @@ Call `emem_memory_bundle_resolve` with the bundle token:
 ```
 
 The MCP server of the plugin lists `emem_memory_bundle_resolve`. If
-your host does not show it, or has no MCP, use the REST route. It is a
+your client has no MCP, use the REST route. It is a
 read. Send a GET to
 `https://emem.dev/v1/memory_bundle/emem:bundle:3d4octsgzilnelhvzvxwdvqzty`
 and save the answer as `got.json`. Then print a summary:

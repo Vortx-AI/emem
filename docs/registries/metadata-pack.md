@@ -1,5 +1,7 @@
 # The registry metadata pack
 
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+
 Use this page when you submit emem to an MCP directory or update a listing.
 It holds one set of facts, so every listing says the same thing.
 
@@ -46,7 +48,7 @@ The live values are from 7 November 2026.
 | Resources | 21 static resources and 9 URI templates | `resources/list`, `resources/templates/list` |
 | REST paths | 189 paths under `/v1/`, 199 paths in total | `GET /openapi.json` |
 | Wired measurements | 115 band names that a materializer can fetch on a miss | `GET /v1/agent_card`, `band_taxonomy.materializer_wired` |
-| Reads | Open. No key, no account. | Any read route |
+| Reads | A free account on emem.dev. Open on a node of your own. | Any read route |
 | Writes | Signed with the writer's Ed25519 key. Some write surfaces also need a trust tier. | `GET /v1/enlist` |
 | Repository | `https://github.com/Vortx-AI/emem`, Apache-2.0 | `LICENSE` |
 | Homepage | `https://emem.dev` | `server.json` `websiteUrl` |

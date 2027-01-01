@@ -38,8 +38,7 @@ The inclusion call also accepts `entry_hash=<base32>` or
 `fact_cid=<cid>` in place of `leaf_index`. Add `tree_size=<n>` to prove
 against an earlier head.
 
-The MCP server of the plugin lists the tools in the table. If your host
-does not show them, or has no MCP, use the `GET` routes.
+The MCP server of the plugin lists the tools in the table. A client without MCP uses the `GET` routes, which need no account.
 
 ## What an answer from the server proves
 

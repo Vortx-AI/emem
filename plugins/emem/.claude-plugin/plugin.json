@@ -1,7 +1,7 @@
 {
   "name": "emem",
   "description": "Satellites for AI: signed, shared memory of the physical world that agents cite and check.",
-  "version": "2.5.5",
+  "version": "2.5.6",
   "author": {
     "name": "Vortx AI Private Limited",
     "email": "avijeet@vortx.ai",
