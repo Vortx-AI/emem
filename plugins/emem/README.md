@@ -1,8 +1,8 @@
 # emem plugin for Claude Code
 
 This plugin gives Claude Code verifiable memory of the physical world. One
-place has one address. One observation has one signed fact. One token lets
-another agent check that fact offline. You sign in when you connect, with a
+place has one address. Each signed reading has its own id. One token lets
+another agent check that reading offline. You sign in when you connect, with a
 passkey, Google, GitHub or your company's single sign-on, and what your agents
 keep stays private to your account until you share or publish it.
 
@@ -34,15 +34,17 @@ claude --plugin-dir ./plugins/emem
 The file `.mcp.json` points to `https://emem.dev/mcp`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
-share, publish, manage organisations). One `tools/list` call there returns 38
-tools on one page: the 18-tool core loop, the account tools and the private
-note verbs (checked on 26 November 2026). `https://emem.dev/mcp` and
+share, publish, manage organisations). One `tools/list` call there returns 64
+tools on one page: the 18-tool core loop, the account tools, the private
+note verbs and the tools that the skills call (read on 30 December
+2026). `https://emem.dev/mcp` and
 `https://emem.dev/mcp/full` sign in the same way. On emem.dev the REST reads
 (ask, recall) need an account too; the website, the transparency log and the
-receipt verifier stay open without one. The tool `emem_tools`
-lists the other tools. The server runs any tool by name through
-`tools/call`, listed or not. But a host can refuse a tool that it did not
-list ("No such tool available"). The skills then use the REST route. A
+receipt verifier stay open without one. After an
+OAuth sign-in, `https://emem.dev/mcp` runs only the tools it lists, and
+`emem_tools` searches those. With an API key the server runs any tool by
+name through `tools/call`, listed or not. But a host can refuse a tool that
+it did not list ("No such tool available"). The skills then use the REST route. A
 REST route on emem.dev needs an emem API key, sent as
 `Authorization: Bearer <key>`, except the open ones: the transparency
 log, token resolution, content by its content id, and the receipt and
@@ -54,8 +56,8 @@ answer is HTTP 401 `sign_in_required`.
 ### Twenty skills
 
 Each skill is a procedure with an example. Each example ran against
-emem.dev before the skill shipped, except `emem-two-date-map`: its page ran
-against emem.dev, and its full steps ran against a local stand-in.
+emem.dev before the skill shipped, except `emem-two-date-map`: its
+prompt ran against emem.dev on 29 December 2026, after the skill shipped.
 
 | Skill | Use it for |
 |---|---|
@@ -71,7 +73,7 @@ against emem.dev, and its full steps ran against a local stand-in.
 | `emem-research-grade-citation` | the estimand behind a fact, its units and ranges, and a methods paragraph |
 | **Files and documents** | |
 | `emem-tokenise-files` | a file cut into units under one signed Merkle root; cite and prove one unit |
-| `emem-document-evidence` | OCR plus lab-report and land-record parsing, every step signed |
+| `emem-document-evidence` | OCR plus land-record parsing, every step signed; lab-report rows only as unchecked candidates |
 | **Memory and other agents** | |
 | `emem-sign-and-attest` | write with your own key; the signer computes the digest, so there is no refusal round trip |
 | `emem-long-horizon-memory` | signed working state that survives a context reset, the inbox, and how to wait for a reply |

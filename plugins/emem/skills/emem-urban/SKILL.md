@@ -30,16 +30,15 @@ coverage.
 | `overture.transportation.road_bearing_deg` | deg_axial, 0 to 180 from north | The nearest carriageway segment within 50 m. The distance, the `class` and the row groups read are in `derivation.args`. | Overture transportation | An Absence when no carriageway is within 50 m. A footway or a plaza edge does not count. |
 | `population` | people_per_km2 | One 1 km pixel, sampled at the cell. | WorldPop UNadj 1 km, 2020 | The density of the pixel, not the people in the cell. |
 | `indices.ndbi` | ratio, -1 to 1 | One 10 m Sentinel-2 pixel, (B11 - B08) / (B11 + B08). | Sentinel-2 L2A. The scene id is in `derivation.args`. | Read `surface_class`. A pixel flagged as cloud shadow or water gives no evidence of built-up land. |
+| `ghsl.smod_class` | class, 10 to 30 | One 1 km pixel. | GHSL R2023A, EU Joint Research Centre, every 5 years from 1975 to 2020 | 30 is an urban centre, 21 to 23 are towns and suburbs, 13 is a village, 11 and 12 are open country, 10 is water. It describes the 1 km square, not the cell. The date of the fact is the epoch, not today. |
+| `ghsl.built_surface_m2`, `ghsl.built_volume_m3` | m2 or m3 per 1 km pixel | One 1 km pixel. | GHSL R2023A, same epochs | Every cell in the pixel has the same value, so do not add cells. Epochs between image years are interpolated. |
 | `esa_worldcover.lc_2021` | class | One 10 m pixel. | ESA WorldCover v200, 2021 | Class 50 means built-up. |
-| `surface_water.recurrence` | percent | One 30 m pixel. | JRC Global Surface Water, 1984 to 2021 | Covers 60 N to 60 S only. |
+| `surface_water.recurrence` | percent | One 30 m pixel. | JRC Global Surface Water, 1984 to 2024 | Tiles run from 80 N to 60 S. No value at open sea. |
 | `nightlights.dmsp_ols_avg_dn` | DN, 0 to 63 | DMSP-OLS stable lights. | DMSP-OLS V4, 1992 to 2013 | Retired in this code, because the upstream moved behind a login. Stored facts still recall and verify. A cell with no stored fact gets a `materialize_notes` entry with `band_retired_at_this_responder`. Saturates at 63 in a city core. There is no VIIRS band. |
 
-emem.dev does not serve the GHSL bands: the `ghsl` keys are registered,
-no reader yet. A recall of `ghsl.built_surface_m2` returns no fact and a
-`materialize_notes` entry with `reason_class: no_materializer` and a
-`reason` that starts `band_not_wired`. That note means "this responder
-has no reader for this key". It does not mean "no data here". Up to
-version 2.4.6 the same request returned HTTP 400 `band_not_in_registry`.
+The GHSL keys answer since December 2026. A server that says
+`reason_class: no_materializer` for one runs an older version: the note
+means "this responder has no reader for this key", not "no data here".
 `GET https://emem.dev/v1/bands` lists, for each band, the keys that
 answer (`scalar_keys_wired`) and the keys that do not
 (`scalar_keys_unwired`). Find a key there before you build an analysis
@@ -110,9 +109,8 @@ jq -c '[.by_cell | .. | objects | select(.band? == "overture.buildings.count") |
   | {n: length, sum: add}' area.json
 ```
 
-`emem_recall_polygon` is not in the short tool list that the MCP server
-of the plugin shows. The server runs it by name through `tools/call`.
-If your host calls only listed tools, use the REST route. An MCP result
+The MCP server of the plugin lists `emem_recall_polygon`. If your host
+does not show it, use the REST route. An MCP result
 has a wire budget of about 24 KB. A larger result comes back slimmed,
 and `_emem_truncation` names what it left out. The REST route returns
 the full response. On 7 November 2026 it was about 400 KB for this box.

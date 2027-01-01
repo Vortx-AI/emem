@@ -192,8 +192,7 @@ place of these.
    and save the answer as `row.json`.
 
    The MCP tool `emem_tree` with `{"file_cid": "...", "row": "3"}`
-   returns the same JSON. It is not in the short tool list of the MCP
-   server. The server runs it by name through `tools/call`.
+   returns the same JSON. The MCP server of the plugin lists it.
 2. Get the raw bytes of the note. Keep the bytes as the server sends
    them, because they must hash to the `file_cid`. Send a GET to
    `https://emem.dev/memories/by_attester/k572x7go/readme/tree-20261106.md`

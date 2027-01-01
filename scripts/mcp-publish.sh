@@ -13,7 +13,8 @@
 # namespace.
 #
 # Versions are immutable once published. Bump server.json's version
-# field before running.
+# field before running, and the plugins with it: they carry one number,
+# scripts/version_surfaces.py names the files.
 
 set -euo pipefail
 

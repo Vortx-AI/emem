@@ -1,6 +1,6 @@
 ---
 name: emem-shared-identity
-description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing: a field, a corridor, an asset, a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads need an account on emem.dev; writing to the shared identity space needs a key and tier T3.
+description: Makes two agents refer to the same object. Finds an existing canonical identity for a thing from a fuzzy phrasing. The thing can be a field, a corridor, an asset, or a place treated as an object. Attests that two phrasings denote one object, or mints a new identity when none exists. Use when several agents or documents call one thing by different names, and the disagreement is about words, not measurements. Also use before you hand another agent a finding that it must be able to look up. Reads need an account on emem.dev; writing to the shared identity space needs a key and tier T3.
 ---
 
 # emem-shared-identity
@@ -196,7 +196,7 @@ On 7 November 2026 this returned these values:
 | `T0_anonymous` | A signed note | This key signed this note. | Yes |
 | `T1_keyed` | A caller signature proves the namespace | This key controls this namespace. | Yes |
 | `T2_named` | A signed `profile.md` with a nick | A stable identity | Partly: it does not check that the nick is unique |
-| `T3_declared` | A reachable endpoint with declared skills | The agent is callable and testable at a declared endpoint. | Yes, but it checks only a signed `agent-skills.md` |
+| `T3_declared` | A signed `agent-skills.md` that lists at least one skill | This key states its skills. Nobody checked them. | Yes |
 | `T4_affiliated` | An organisation vouches by DNS, well-known file or cross-signature | A named organisation vouches for this key. | On demand through `POST /v1/enlist` |
 | `T5_corroborated` | 3 distinct peer keys confirm that one of its tokens matched | Its tokens matched in other hands. | No: reads as unreached for every key |
 

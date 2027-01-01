@@ -1,6 +1,6 @@
 ---
 name: emem-transparency-log
-description: Audits emem's append-only transparency log, an RFC 6962 tree built with BLAKE3. Gets a signed tree head, and a proof that a log entry or a memory note is committed under it. Gets a proof that a later head extends an earlier one without rewriting history, and reads which independent witnesses countersigned. States the hash and signature rules to check each proof offline in the user's own code, because a proof that the responder checks for itself is not an audit. Use when the question is "could this responder have shown someone else a different history", not "is this fact signed". Also use when you pin evidence for an audit, or before you rely on a note whose deletion or rewrite would matter. This plugin ships no code.
+description: Audits emem's append-only transparency log, an RFC 6962 tree built with BLAKE3. Gets a signed tree head, and a proof that a log entry or a memory note is committed under it. Gets a proof that a later head extends an earlier one without rewriting history, and reads which other keys countersigned and who is known to run them. States the hash and signature rules to check each proof offline in the user's own code, because a proof that the responder checks for itself is not an audit. Use when the question is "could this responder have shown someone else a different history", not "is this fact signed". Also use when you pin evidence for an audit, or before you rely on a note whose deletion or rewrite would matter. This plugin ships no code.
 ---
 
 # emem-transparency-log
@@ -38,9 +38,8 @@ The inclusion call also accepts `entry_hash=<base32>` or
 `fact_cid=<cid>` in place of `leaf_index`. Add `tree_size=<n>` to prove
 against an earlier head.
 
-The MCP tools in the table are not in the short tool list of the MCP
-server. The server runs them by name through `tools/call`. If your host
-calls only listed tools, or has no MCP, use the `GET` routes.
+The MCP server of the plugin lists the tools in the table. If your host
+does not show them, or has no MCP, use the `GET` routes.
 
 ## What an answer from the server proves
 
@@ -198,8 +197,8 @@ three levels of independence:
 | `head_is_witnessed_by_independent_operator`, `independent_operator_count` | Keys with fresh DNS or well-known evidence under a domain that is not the node's own. This count costs something to move. |
 | `operator_relation` (on each witness) | `same_operator`, `partner` or `unknown`, from a table the operator keeps. A domain shows who controls a key. It does not show that its operator is independent of emem. Read this field before you count a domain as a second party. |
 
-On 7 November 2026 at 02:33 UTC the log had 112 independent witness
-keys. Only one independent operator domain had fresh evidence:
+On 7 November 2026 at 02:33 UTC the log had 112 witness keys other than
+the node's own. Only one other domain had fresh evidence:
 `eudr.dev`. Its freshest co-signature was 58 entries behind the head, so
 `head_is_witnessed_by_independent_operator` was false. The value of
 `head_is_witnessed` was also false.

@@ -1,6 +1,6 @@
 ---
 name: emem-device-traces
-description: Reads and checks the signed activity records (OS traces) emem holds for devices such as robots, drones, satellites and sensor hosts. Lists enrolled devices and their assurance tier, and resolves an emem:trace token to its signed OS trace. Re-verifies the trace (segment chain, clocks, required layers, output binding, device signature). Reads the platform registry to say which hardware roots of trust emem admits. Use when a fact or claim is said to come from a device. Use when an agent receives an emem:trace or emem:attestation token. Also use when someone asks if a robot or satellite can prove what it ran. Read-only: it sends and receives JSON, runs nothing it receives, and says plainly what is roadmap.
+description: Reads and checks the signed activity records (OS traces) emem holds for devices such as robots, drones, satellites and sensor hosts. Lists enrolled devices and their assurance tier, and resolves an emem:trace token to its signed OS trace. Re-verifies the trace (segment chain, clocks, required layers, output binding, device signature). Reads the platform registry to say which hardware roots of trust emem admits. Use when a fact or claim is said to come from a device. Use when an agent receives an emem:trace or emem:attestation token. Also use when someone asks if a robot or satellite can prove what it ran. Read-only. It sends and receives JSON, runs nothing it receives, and says plainly what is roadmap.
 ---
 
 # emem-device-traces
@@ -116,10 +116,10 @@ On 7 November 2026 this returned `verdict: "admit"`, all four
 required layers in `coverage.present`, and no reasons.
 
 Over MCP, call `emem_trace_verify` with the same object as its
-arguments. The plugin's MCP server does not list this tool, but
-`tools/call` runs it by name. `emem_tools` returns its schema. No MCP
-tool lists devices or resolves a trace token, so use REST for steps 1
-and 2. Step 2 needs no key: `trace_resolve` is open.
+arguments. The plugin's MCP server lists this tool, and `emem_tools`
+returns its schema. No MCP tool lists devices or resolves a trace
+token, so use REST for steps 1 and 2. Step 2 needs no key:
+`trace_resolve` is open.
 
 To see a failure, change one count before you send the record:
 

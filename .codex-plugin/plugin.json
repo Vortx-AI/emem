@@ -1,6 +1,6 @@
 {
   "name": "emem",
-  "version": "2.5.0",
+  "version": "2.5.5",
   "description": "Verifiable shared memory for AI agents: resolve a place to one canonical address, recall Ed25519-signed Earth-observation facts, and hand another agent a token it can check offline.",
   "author": {
     "name": "Vortx AI",
@@ -24,7 +24,7 @@
   "interface": {
     "displayName": "emem",
     "shortDescription": "Signed Earth facts and shared memory that another agent can verify offline.",
-    "longDescription": "emem gives every place one address (a cell64) and every observation one signed fact. Agents recall satellite, weather, elevation, soil and land-cover facts with Ed25519 receipts, cite them with tokens, and write their own signed notes. A second agent checks any fact, note or receipt offline, without trusting the first. You sign in with an emem account when you connect.",
+    "longDescription": "emem gives every place one address (a cell64) and every signed reading its own id. Agents recall satellite, weather, elevation, soil and land-cover facts with Ed25519 receipts, cite them with tokens, and write their own signed notes. A second agent checks any fact, note or receipt offline, without trusting the first. On emem.dev a read needs an account: an API key or a signed-in session.",
     "developerName": "Vortx AI",
     "category": "Research",
     "capabilities": [

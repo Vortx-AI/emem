@@ -33,13 +33,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: hashgraph-online/ai-plugin-scanner-action@6ed3f34b07bbd674da934c532cc7473ab6365d29 # v1.2.821
+      - uses: hashgraph-online/ai-plugin-scanner-action@cf717ffec0a5509f8d7e0b3aff2d7002cb804c01 # v1.2.830
         with:
           plugin_dir: "."
           mode: scan
           format: json
           output: plugin-scan.json
-          fail_on_severity: high
+          # The last step decides, at the same severity. See the script there.
+          fail_on_severity: none
           write_step_summary: true
           pr_comment: "off"
           # The registry page counts the scanner as maintained in CI only when
@@ -68,10 +69,19 @@ jobs:
                       print(f"::notice title=check failed::{c.get('name')} / {ch.get('name')}: {ch.get('points')}/{ch.get('maxPoints')} {str(ch.get('message', ''))[:300]}")
           for f in findings[:40]:
               sev = str(f.get("severity", "")).lower()
-              level = "error" if sev in ("critical", "high") else "warning" if sev == "medium" else "notice"
+              level = "warning" if sev in ("critical", "high", "medium") else "notice"
               where = f.get("filePath") or ""
               if f.get("lineNumber"):
                   where += f":{f.get('lineNumber')}"
               text = f"{f.get('ruleId')} ({sev}) {where}: {f.get('title', '')}. {f.get('description', '')}"
               print(f"::{level} title={f.get('ruleId')}::" + text.replace("\r", " ").replace("\n", " ")[:900])
           PY
+      # The scanner takes an emem citation token, a public name, for a secret,
+      # and names only the first match of a file. This reads every match in the
+      # files it names and fails on each one that is not accounted for, on every
+      # other high finding, and when there is no whole report.
+      - name: no high finding unaccounted for
+        if: always()
+        run: |
+          python3 scripts/plugin_scan_gate_test.py
+          python3 scripts/plugin_scan_gate.py plugin-scan.json

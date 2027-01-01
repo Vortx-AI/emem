@@ -24,9 +24,8 @@ This skill is the values side.
 
 Each call below is a tool of the MCP server of the plugin. Without MCP,
 send the same JSON body to the REST route that the step names.
-`emem_change_attribution` is not in the short tool list that the server
-shows. The server runs it by name through `tools/call`. If your host
-calls only listed tools, use the REST route.
+The server lists each of them. If your host does not show one, use the
+REST route.
 
 ## Step 1: get the token for the reading
 

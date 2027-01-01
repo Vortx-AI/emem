@@ -73,10 +73,10 @@ Branch on the `fix` value. Do not branch on the prose.
 
 | Code | Cause | `fix` |
 |---|---|---|
-| `PROV_SIG` | The signature of the cited fact did not verify. | `refresh_token` |
-| `PROV_BYTES` | The token resolved to other content than it claims. | `remove_reference` |
+| `PROV_SIG` | The signature of the cited fact did not verify. Not sent today. | `refresh_token` |
+| `PROV_BYTES` | The token names another cell than the fact it resolves to. | `remove_reference` |
 | `PROV_VALUE` | The number next to the citation is not the signed value. | `correct_value` |
-| `PROV_DRIFT` | The reading moved past the threshold of its band after you cited it. | `refresh_token` |
+| `PROV_DRIFT` | The reading moved past the threshold of its band after you cited it. Not sent today. | `refresh_token` |
 | `CLAIM_UNGROUNDED` | A measurable claim has no citation. Only with `claim_gating: true`. | `cite_observation` |
 | `GEO_ZONE` | A cited cell is in a zone that the operator restricts. | `contact_admin` |
 | `POLICY_MODULE` | A policy module that the operator loaded denied the text. | `redact_and_retry` |

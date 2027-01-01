@@ -64,7 +64,10 @@ made:
 5. Check that all grids have the same size, origin and EPSG code. Convert
    the outer corners from UTM metres to longitude and latitude. The header
    gives pixel centres, so the edge is half a pixel further out.
-6. Compute the index for each date, and the later minus the earlier.
+6. Compute the index for each date, and the later minus the earlier. Over
+   dark water or shade a band value can be below 0. Count it as 0 in the
+   index, so that the index stays between -1 and 1. Show how many pixels
+   that was. If both values are 0 or below, the pixel has no index.
 
 Use MapLibre GL JS with an open style, for example
 `https://tiles.openfreemap.org/styles/liberty`, and keep its credits.
@@ -74,6 +77,10 @@ share of pixels that changed by more than a stated amount, and for the
 chosen pixel both values, the change, and its row and column. For each
 file show the scene date, the cloud cover, the token, a link to the bytes
 and the result of the hash check.
+
+For water, show these two first: the share of pixels with an index above 0
+on each date, and the share that crossed 0 in each direction. Above 0
+usually means open water.
 
 Put these three lines on the page:
 
@@ -99,6 +106,7 @@ with its numbers, and what you could not check.
 | Mistake | Why it is wrong |
 |---|---|
 | Calling the scene cloud cover the cloud cover of the area | It is one number for a scene about 110 km wide. |
+| Calling a lower water index a loss of water | Over open water the index can fall a lot and stay above 0. Look at the pixels that crossed 0. |
 | Saying why something changed | Two dates do not show a cause. |
 | Reading band values as an index | The files hold scaled reflectance. An index needs two bands. |
 | Putting an API key in the page | The page does not need one, and anyone who opens it could read it. |
@@ -113,4 +121,6 @@ On 21 December 2026 Claude Code followed these steps as one prompt in an
 empty folder. The server was a local stand-in with made-up pixels and
 correct hashes. The page worked in Chromium with no error, and refused an
 altered file. The finished example also ran against emem.dev with a stored
-Sentinel-2 cube. Codex and Cursor were not tested.
+Sentinel-2 cube. On 29 December 2026 Claude Code followed the prompt of
+that example, not this skill, on live data from emem.dev. The page worked
+in Chromium and refused altered files. Codex and Cursor were not tested.

@@ -1,0 +1,11 @@
+{
+  "about": "Matches of the plugin scanner that were read one by one and found harmless. scripts/plugin_scan_gate.py holds every other one against the build. Add an entry only for a value that opens nothing.",
+  "values": [
+    {
+      "file": "sdks/emem-py/tests/test_rlvr_private.py",
+      "value": "emk_test",
+      "why": "made-up key against a server that the test starts itself"
+    }
+  ],
+  "evaluates": []
+}

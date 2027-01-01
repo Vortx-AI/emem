@@ -182,7 +182,7 @@ The responder can give the stamp `deterministic_index` itself. Pin a
 | `op` | Rule | Comparison |
 |---|---|---|
 | `delta` | `inputs[1] - inputs[0]` | exact |
-| `mean`, `sum` | over the inputs | exact for two parents; inside a stated 4-ULP window for more |
+| `mean`, `sum` | over the inputs | exact for two parents; inside a stated 4-ULP window for more, and past it inside a stated rounding bound (`reduction_error_bound`) |
 
 The responder runs the op again over the cited parents. It records the
 derivation as recomputed, with a recomputation receipt in the stored
@@ -203,9 +203,8 @@ body. It is a write, so it needs your key:
 }
 ```
 
-`emem_derive` is not in the short tool list of the MCP server of the
-plugin. The server runs it by name through `tools/call`. If your host
-calls only listed tools, use the REST route.
+The MCP server of the plugin lists `emem_derive`. If your host does not
+show it, use the REST route.
 
 With no `attester` block, the server refuses the call (HTTP 401 over
 REST). `details.how_to_sign` names the digest and the CBOR body rules.

@@ -39,6 +39,10 @@ Each rule is a finding a review made, or a mistake made while fixing one:
                   NUL byte, or extra files in .claude-plugin/ (the
                   directory held the plugin as LOCAL_CODE_FILE_TYPE,
                   2026-11-12; the verifiers moved to tools/verifiers/)
+  frontmatter     a skill whose frontmatter a strict YAML reader refuses, or
+                  whose name is not its directory's. An unquoted description
+                  with a colon and a space in it does not parse; three skills
+                  had one until 2026-12-28
 
 Exit 1 on any finding, with file and line.
 """
@@ -144,6 +148,37 @@ def scanner_curls(text):
     return out
 
 
+def frontmatter_faults(text, folder):
+    """(line, what) for each fault. Without a YAML package, so only the forms the skills use:
+    `key: value` on one line, or a block value (`>-`, `|`) with indented lines."""
+    lines = text.splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        return [(1, "no frontmatter between two --- lines")]
+    out, seen, block = [], {}, False
+    for n, line in enumerate(lines[1:lines.index("---", 1)], 2):
+        if not line.strip() or (block and line[0] == " "):
+            continue
+        m = re.fullmatch(r"([A-Za-z][\w-]*):(?: +(.*))?", line)
+        if not m:
+            out.append((n, "not `key: value`"))
+            continue
+        key, value = m[1], (m[2] or "").strip()
+        block = not value or bool(re.fullmatch(r"[>|][+-]?", value))
+        seen[key] = value
+        if block:
+            continue
+        if value[0] in "\"'":
+            if len(value) < 2 or value[-1] != value[0]:
+                out.append((n, f"{key}: the quote does not close"))
+        elif re.search(r":(?:\s|$)|\s#", value) or value[0] in "[]{}&*!|>%@`#,?-":
+            out.append((n, f"{key}: unquoted text with a colon and a space, a space and #, or a YAML sign first"))
+    if seen.get("name", "").strip("\"'") != folder:
+        out.append((1, f"name is not the directory's name, {folder}"))
+    if not seen.get("description"):
+        out.append((1, "no description"))
+    return out
+
+
 def rel(p):
     return os.path.relpath(p, os.path.join(ROOT, "..", ".."))
 
@@ -152,6 +187,10 @@ GUARD_SKILL = os.path.join(PLUGINS, "..", "crates", "emem-guard", "SKILL.md")
 if os.path.exists(GUARD_SKILL):
     for n in scanner_curls(open(GUARD_SKILL, encoding="utf-8").read()):
         findings.append((rel(GUARD_SKILL), n, "scanner-curl", "the plugin scanner flags this curl; describe the REST call or use a literal GET"))
+
+for f in sorted(glob.glob(os.path.join(PLUGINS, "*", "skills", "*", "SKILL.md"))):
+    for n, what in frontmatter_faults(open(f, encoding="utf-8").read(), os.path.basename(os.path.dirname(f))):
+        findings.append((rel(f), n, "frontmatter", what))
 
 for f in sorted(glob.glob(os.path.join(ROOT, "skills", "*", "SKILL.md"))):
     text = open(f, encoding="utf-8").read()
@@ -237,4 +276,4 @@ for f, n, rule, what in findings:
     print(f"{f}:{n}: {rule}: {what}")
 if findings:
     sys.exit(1)
-print("plugin skills: no undefined shell variables, sibling scripts, local reads, foreign hosts, piped execution, secret-shaped names, credentials, unshipped files, scanner-flagged curls or refused file types in the emem plugin")
+print("plugin skills: no undefined shell variables, sibling scripts, local reads, foreign hosts, piped execution, secret-shaped names, credentials, unshipped files, scanner-flagged curls or refused file types in the emem plugin; the frontmatter of every plugin's skills parses")

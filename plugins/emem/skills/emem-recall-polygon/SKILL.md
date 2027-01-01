@@ -10,7 +10,7 @@ description: Recalls signed Earth-observation facts at sampled cells inside an a
 | Use it when | The user asks about an area, not one point. |
 | You need | A place name, a bounding box with named corners, or a GeoJSON polygon. One or more band names. Reads need a free emem account: the MCP connection signs you in, and a REST call sends an API key. Verifying a receipt needs no account. |
 | You get | Facts for each sampled cell, one Ed25519 receipt for each cell, and the sample size and coverage. |
-| Calls | `emem_recall_polygon` (MCP, by name through `tools/call`). Or `POST /v1/recall_polygon`. |
+| Calls | `emem_recall_polygon` (MCP). Or `POST /v1/recall_polygon`. |
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. The commands read no environment variable, key file or other local credential. They read only local files that an earlier step saved from `https://emem.dev`. The MCP tools go through your signed-in connection and need no key. On emem.dev a REST call in this skill needs an emem API key, except the receipt check, which answer without one. Ask the user for a key made at https://emem.dev/account/connect#keys, and send it as `Authorization: Bearer <key>`. Without one the answer is HTTP 401 `sign_in_required`.
 
@@ -55,9 +55,8 @@ Call `emem_recall_polygon` with this body:
  "max_cells": 16, "budget_ms": 20000}
 ```
 
-`emem_recall_polygon` is not in the short tool list that the MCP server
-of the plugin shows. The server runs it by name through `tools/call`.
-If your host calls only listed tools, use the REST route.
+The MCP server of the plugin lists `emem_recall_polygon`. If your host
+does not show it, use the REST route.
 
 An MCP result larger than about 24 KB comes back slimmed.
 `_emem_truncation` names what the server removed. For the full
@@ -108,7 +107,8 @@ When you send a `place`, read `polygon_bbox.source`:
 | `nominatim_boundingbox` | The bounding box that the Nominatim geocoder returned for the place. |
 | `wide_bbox_table` | A built-in table of large regions. |
 | `overture_division_area` | An Overture administrative boundary. |
-| `geocoder` | A geocoder that the server does not name. |
+| `country_table`, `admin1_table`, `admin2_table`, `admin3_table` | A box around the towns that the server knows in the country, state or district. It can be smaller than the real area. |
+| `inhouse_area` | An outline from the server's own place index. |
 | `centre_cell_bbox` | No extent. The geocoder found only a point, so the call read one cell. |
 
 For `centre_cell_bbox`, tell the user that the answer is for one cell.
@@ -181,8 +181,9 @@ that you mean.
 The rollup has no receipt of its own. Each cell receipt verifies that
 cell only. Say which cells and which statistic you used.
 
-The facts in this response carry no `memory_token` field. Make the
-`emem:fact:<cell64>:<fact_cid>` tokens from each cell receipt:
+Each fact carries its `memory_token` from version 7.9.34 on. An older
+responder leaves it out. This makes the same `emem:fact:<cell64>:<fact_cid>`
+tokens from each cell receipt, on any version:
 
 ```sh
 jq -r '.by_cell | to_entries[] | .key as $c | .value.receipt.fact_cids[]

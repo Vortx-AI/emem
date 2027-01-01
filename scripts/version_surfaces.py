@@ -145,6 +145,46 @@ SELF_TEST = [
 OWN_PATCH = {"sdks/emem-py/pyproject.toml", "sdks/emem-langmem/pyproject.toml", "sdks/emem-ts/package.json",
              "sdks/emem-ts/src/version.ts"}
 
+# What a directory or a plugin host installs. A host that has a number does not
+# fetch it again, and the MCP registry never takes a number twice, so a changed
+# skill or listing needs a new one, also when the node keeps its own. They all
+# carry ONE number: the workspace's, or a later patch of the same minor. The
+# last column is how many times the file states it.
+LISTED = (
+    ("server.json", r'^  "version":\s*"([^"]+)"', 1),
+    (".claude-plugin/marketplace.json", r'^      "version":\s*"([^"]+)"', 2),
+    (".codex-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
+    ("plugins/emem/.claude-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
+    ("plugins/emem-signer/.claude-plugin/plugin.json", r'^  "version":\s*"([^"]+)"', 1),
+    ("plugins/emem-signer/signer/emem_signer.py", r'"name": "emem-signer", "version": "([^"]+)"', 1),
+    ("gemini-extension.json", r'^  "version":\s*"([^"]+)"', 1),
+    ("examples/gemini-extension.json", r'^  "version":\s*"([^"]+)"', 1),
+)
+OWN_PATCH |= {fname for fname, _, _ in LISTED}
+
+
+def listed_versions(version: str, read=None) -> list[str]:
+    """What the plugins and listings state, held to one number."""
+    read = read or (lambda f: (REPO / f).read_text(encoding="utf-8"))
+    fails, found = [], {}
+    for fname, pattern, times in LISTED:
+        try:
+            got = re.findall(pattern, read(fname), re.M)
+        except OSError:
+            fails.append(f"{fname} is missing, so its version is not checked")
+            continue
+        if len(got) != times:
+            fails.append(f"{fname}: found {len(got)} version(s), expected {times}")
+        for v in got:
+            found.setdefault(v, []).append(fname)
+    if len(found) > 1:
+        fails.append("the plugins and listings state different versions: "
+                     + "; ".join(f"{v} in {', '.join(fs)}" for v, fs in sorted(found.items())))
+    for v, fs in sorted(found.items()):
+        if v != version and not (re.fullmatch(r"\d+\.\d+\.\d+", v) and later_patch(v, version)):
+            fails.append(f"{', '.join(fs)}: {v} is neither {version} nor a later patch of it")
+    return fails
+
 
 def later_patch(own: str, workspace: str) -> bool:
     """A client may be a later patch of the workspace's own minor. PyPI and npm
@@ -160,6 +200,24 @@ def self_test() -> list[str]:
                                  ("2.5.0", "2.5.1", False), ("2.6.1", "2.5.0", False), ("3.5.1", "2.5.0", False)):
         if later_patch(own, workspace) != want:
             bad.append(f"later_patch({own!r}, {workspace!r}) is not {want}")
+    texts = {f: (REPO / f).read_text(encoding="utf-8") for f, _, _ in LISTED if (REPO / f).exists()}
+
+    def with_version(v, only=None):
+        def read(f):
+            if f not in texts:
+                raise FileNotFoundError(f)
+            pattern = next(p for name, p, _ in LISTED if name == f)
+            put = v if only in (None, f) else "2.5.7"
+            return re.sub(pattern, lambda m: m.group(0).replace(m.group(1), put), texts[f], flags=re.M)
+        return read
+
+    if len(texts) == len(LISTED):
+        for v, only, ok in (("2.5.7", None, True), ("2.5.0", None, True), ("2.4.9", None, False), ("2.6.0", None, False),
+                            *(("2.5.8", f, False) for f in texts)):
+            if (not listed_versions("2.5.0", with_version(v, only))) != ok:
+                bad.append(f"listed_versions with {v} in {only or 'every file'} is not {ok}")
+        if not listed_versions("2.5.0", lambda f: ""):
+            bad.append("listed_versions passes files that state no version")
     for text, pattern, expect in SELF_TEST:
         m = re.search(pattern, text, re.M)
         got = m.group(1) if m else None
@@ -200,6 +258,7 @@ def main() -> int:
                          f"({what})")
 
     fails += member_versions(version)
+    fails += listed_versions(version)
     print(f"version surfaces: workspace is {version} with {crates} crates; "
           f"{checked} surface(s) located")
     if fails:
