@@ -36,8 +36,7 @@ the `state` of each entry of `citations[]` in the answer.
 For a chat transcript, send `messages` (a list of `role` and `content`
 objects) in place of `texts`. For a payload from another framework,
 such as an OpenAI moderation body or a CloudEvent, name its `shape`.
-The `shape` field of the input schema of `emem_guard_verdict` lists
-the shapes.
+The tool description in `emem_tools` lists the shapes.
 
 ## Step 2: read the verdict
 

@@ -24,22 +24,26 @@ claude --plugin-dir ./plugins/emem
 - Claude (claude.ai, Desktop, Cowork): install
   [emem from the Claude plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5).
 - ChatGPT: the [emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32) is live.
-- Any other MCP host: add `https://emem.dev/mcp/claude` as a custom connector and
+- Any other MCP host: add `https://emem.dev/mcp` as a custom connector and
   sign in.
 
 ## What the plugin adds
 
 ### The MCP server
 
-The file `.mcp.json` points to `https://emem.dev/mcp/claude`. It uses
+The file `.mcp.json` points to `https://emem.dev/mcp`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
-share, publish, manage organisations). One `tools/list` call there returns
-86 tools on one page (read on 1 January 2027). Each tool does one operation
-and states whether it only reads, writes or deletes. These are the tools that
-the skills call, and the server runs no tool that it does not list. On
-emem.dev the REST reads (ask, recall) need an account too; the website, the
-transparency log and the receipt verifier stay open without one.
+share, publish, manage organisations). One `tools/list` call there returns 64
+tools on one page: the 18-tool core loop, the account tools, the private
+note verbs and the tools that the skills call (read on 30 December
+2026). `https://emem.dev/mcp` and
+`https://emem.dev/mcp/full` sign in the same way. On emem.dev the REST reads
+(ask, recall) need an account too; the website, the transparency log and the
+receipt verifier stay open without one. After an
+OAuth sign-in, `https://emem.dev/mcp` runs only the tools it lists, and
+`emem_tools` searches those. With an API key the server runs any tool by
+name through `tools/call`, listed or not.
 
 The skills use these tools. The plugin holds no key, and no skill asks you
 to put one in the chat. A few steps have no tool, such as a list of
@@ -140,7 +144,7 @@ them comes from a signed fact.
 Some tools pass your question, with the signed readings it needs, to another
 AI model that writes the prose of the answer:
 
-- `emem_ask` when you set its `model` argument.
+- `emem_reason`, and `emem_ask` when you set its `model` argument.
 - The considered reply emem sends on a timer to a note in its inbox.
 
 In `emem_ask` the model's text comes back as `model_answer`, beside the
@@ -160,8 +164,9 @@ check each number without trusting the prose.
 
 ## Third-party services
 
-This connection has no web search. `emem_web_capture` keeps a page that you
-name, as a signed record.
+Web search (`emem_web`) uses your own Brave Search, Tavily, Exa or SerpApi
+key, saved in your account. Without one, web search is off. The search
+words go to the provider you chose.
 
 ## Data the plugin sends
 
@@ -175,11 +180,11 @@ write nothing else.
 
 | What you call | What you send | How long emem.dev keeps it |
 |---|---|---|
-| `https://emem.dev/mcp/claude` and the REST reads that the skills use (locate, recall, recall_polygon, ask, field and EUDR checks, log and token reads) | Place names, coordinates, plot or field polygons, band names, dates, tokens and questions | The service uses request bodies to compute the answer and does not log them. It keeps request metadata for 30 days: path, GET query string, status, duration, user agent, and an 8-byte one-way hash (BLAKE3) of your IP. The service signs the facts that it reads for your request, and they join the public record permanently. They carry no identity of yours. But anyone can see which cells have facts, so a cell that you asked about is visible |
+| `https://emem.dev/mcp` and the REST reads that the skills use (locate, recall, recall_polygon, ask, field and EUDR checks, log and token reads) | Place names, coordinates, plot or field polygons, band names, dates, tokens and questions | The service uses request bodies to compute the answer and does not log them. It keeps request metadata for 30 days: path, GET query string, status, duration, user agent, and an 8-byte one-way hash (BLAKE3) of your IP. The service signs the facts that it reads for your request, and they join the public record permanently. They carry no identity of yours. But anyone can see which cells have facts, so a cell that you asked about is visible |
 | Document routes (`/v1/ocr`, `/v1/lab_report_parse`, `/v1/land_record_parse`) | The image or text of the document | The service uses it for that request and does not store it. The signed receipt holds only hashes of the text and the result |
 | Device routes (`/v1/devices`, `/v1/trace_resolve`, `/v1/trace_verify`) | Trace tokens and trace records | The check reads the service's enrolment and stream state. The service stores nothing that you send |
 | Memory writes (`emem_memory_create` and the other write verbs, used by sign-and-attest, handoff and long-horizon memory) | The note text, its path, your public key and your signature | Public and permanent by design. When you delete a note, the path stops resolving. The signed history stays in the log |
-| Your account on `https://emem.dev/mcp/claude` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
+| Your account on `https://emem.dev/mcp` (sign-in, private notes, saved tokens, files, sources, watches, handoffs, organisations) | Your email and the identity your sign-in provider confirms; what your agents save. For a file kept on your machine, only its name, size, section labels and hashes | Until you delete it or close the account. Export everything at `https://emem.dev/account/export.json`. Closing the account deletes your content, your sign-in identities, your email, its usage and its audit log; only the account id stays, marked closed. Private content is never published unless you share or publish it |
 
 The privacy notice is the authority on this data and on your rights:
 <https://emem.dev/privacy>.

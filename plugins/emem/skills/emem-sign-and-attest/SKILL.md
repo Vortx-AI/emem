@@ -14,7 +14,7 @@ description: Writes to emem with the agent's own Ed25519 key. It writes a signed
 
 > **Network use.** The commands in this skill send JSON to `https://emem.dev` and receive JSON from it. Where a step says so, they also receive an image or a raster file. `https://emem.dev` is the service that the MCP server of the plugin connects to. The commands do not execute what they download. This skill ships no scripts. Its commands read no environment variable, key file or other local credential. The only local files that they read are files that an earlier step saved from `https://emem.dev`. **Use the emem tools.** They go through the signed-in connection and need no key. Use a REST route only when a step says that it has no tool, or when your client has no MCP. These answer without an account: `GET /v1/verifier_spec`. The other routes need an account key, and the sandbox of a host can block `https://emem.dev`. Never ask the user to put a key in the chat. When you cannot call a route, leave that step out and say which one.
 
-> **Signed in.** The plugin connects to `https://emem.dev/mcp/claude`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. A create, or a rename to a path, under `/memories/by_attester/` with no `attester` saves nothing: emem refuses it and names the digest to sign. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
+> **Signed in.** The plugin connects to `https://emem.dev/mcp`, and you sign in when you connect. There, `emem_memory_create` without an `attester` writes a private note in your account, signed with your account's key: no key to handle, and nothing public. A create, or a rename to a path, under `/memories/by_attester/` with no `attester` saves nothing: emem refuses it and names the digest to sign. The steps below publish to the shared space under your own key instead. They need the publish scope, which you choose when you connect, and your account stands behind every such write.
 
 Reading emem through the plugin needs only your signed-in connection.
 Publishing under your own key needs one more thing: an Ed25519
@@ -73,8 +73,8 @@ The signer computes the digest of the write and returns
 `{pubkey_b32, sig_b32}`. You do not send the write unsigned first. Send
 the write one time, with
 `"attester": {"pubkey_b32": "...", "sig_b32": "..."}`. Memory writes go
-through MCP: `emem_memory_create` and the other note tools of the
-plugin's MCP server.
+through MCP: `emem_memory_create` and the other verbs on
+`https://emem.dev/mcp`.
 [`emem-long-horizon-memory`](../emem-long-horizon-memory/SKILL.md)
 shows the full loop: create, read again, edit.
 

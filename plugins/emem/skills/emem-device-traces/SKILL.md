@@ -116,7 +116,8 @@ On 7 November 2026 this returned `verdict: "admit"`, all four
 required layers in `coverage.present`, and no reasons.
 
 Over MCP, call `emem_trace_verify` with the same object as its
-arguments. The plugin's MCP server lists this tool. No tool lists devices or resolves a trace
+arguments. The plugin's MCP server lists this tool, and `emem_tools`
+returns its schema. No tool lists devices or resolves a trace
 token. Step 2 is an open web address (`trace_resolve`) and needs no key.
 Step 1 needs an account key, so start at step 2 when you hold a trace token.
 
