@@ -7,6 +7,14 @@ to verify.
 
 ## [Unreleased]
 
+### emem-signer 2.5.4, the Claude Code plugin alone
+
+- Security: in every earlier version, `signer_sign_digest` signed any 32 bytes. That included the digest that authorises deleting every note under your key. It now needs `body_hash_hex` from the same refusal, and signs only the digest of a derivation. **If you have the signer, update it:** run `claude plugin marketplace update emem`, then `claude plugin update emem-signer@emem`. Your key stays.
+- `base` must be a `file_cid` or `absent`. The two signing tools are no longer marked read-only. A witness key follows its role for derivations too.
+- A bad request no longer ends the signer. Text is read as UTF-8 on every platform: where Python has another default, an accented letter gave a signature that did not match the note.
+- When Python has no `cryptography` package, the signer gives one command that puts it in the plugin's own folder. It works where a plain `pip install` is blocked.
+- The README, the licence file and the listing fields are ready for the Claude plugin directory.
+
 ### Stricter receipt checks, and two new ones, 1 January 2027
 
 - Many values are signed as 32-bit numbers, and an answer may print such a number in full (3539.042236328125) or in its shortest form (3539.0422). `verify_facts` (Python), `verifyFacts` (JavaScript) and `tools/verifiers/emem-verify-receipt/verify.py` take both forms now, and no other number, however near.

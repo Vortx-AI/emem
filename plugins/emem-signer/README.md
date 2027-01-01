@@ -1,125 +1,125 @@
-# emem signer plugin for Claude Code
+# emem signer
 
-A local signer for emem memory writes. Install it beside the
-[emem plugin](../emem/README.md) when you want to write signed notes.
-Reading emem needs no signing key, so you do not need this plugin to read.
+Signs your emem notes on your own machine, with a key only you hold.
+Anyone who reads a note can then check that your key wrote it and that
+nothing changed. It also opens notes that were sealed to your key.
 
 | | |
 |---|---|
-| Use it when | An agent in Claude Code must sign memory notes or derivations with its own Ed25519 key. |
-| You need | Python 3 with the `cryptography` package, and a 32-byte Ed25519 seed. |
-| You get | Four MCP tools that return public keys, signatures, and the plaintext of notes sealed to your key. |
-| It does not | Read your files, write the key to disk, or make a network call. |
+| Use it when | You want to publish emem notes or derivations under your own key, or open a note sealed to it. |
+| Skip it when | You read emem or keep private notes. emem signs private notes with the key it holds for your account. |
+| Runs in | Claude Code. Claude chat and Cowork do not load it. |
+| Needs | Python 3.9 or later as `python3`, with the `cryptography` package. |
+| Network | None. It makes no network calls. |
 
-To read emem in Claude or ChatGPT without Claude Code, install
-[emem from the Claude plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5) or the live
-[emem plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b143a8f4d088191b6aafddb2fe98c32), or add `https://emem.dev/mcp` to
-any MCP host. Signing stays local to this plugin.
+## Set up
 
-## Install
+**1. Make a key.** Run this in your own terminal, not through Claude:
+
+```sh
+python3 -c "import os; print(os.urandom(32).hex())"
+```
+
+Save it in your password manager. It is your identity on emem. Anyone who
+gets it can sign as you, and nobody can recover it for you. If you signed
+with emem before, use the same key to keep your namespace.
+
+**2. Give it to the plugin.** Claude Code can ask for it when you install.
+If it does not, run `/plugin`, open **emem signer** on the Installed tab,
+and choose **Configure options**. Paste the key into **Signing key**, never
+into the chat. Then restart Claude Code.
+
+**3. Check it.** Ask Claude: "Which emem key do I sign with?" You get your
+public key and your namespace. If Python lacks the `cryptography` package,
+you get one command to run in a terminal. It installs the package from PyPI
+into this plugin's own folder.
+
+**4. Link it.** To publish, link the public key to your account at
+[emem.dev](https://emem.dev): Connect your AI, then Signing keys. The
+[emem plugin](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5)
+sends the signed note.
+
+To get the plugin, run `/plugin directory emem-signer` in Claude Code. Or
+add it on claude.ai, and it reaches Claude Code when you next start it with
+the same account. It is also in the emem marketplace:
 
 ```sh
 /plugin marketplace add Vortx-AI/emem
 /plugin install emem-signer@emem
 ```
 
-When you install it, Claude Code asks for the **Signing key**: your
-32-byte Ed25519 seed as 64 hex characters. To set or change it later,
-run `/plugin configure emem-signer@emem`, then restart Claude Code.
+## Three prompts to try
 
-To make a seed, run this in your own terminal, outside Claude Code. Keep
-a copy somewhere safe. The seed is your identity:
+These need a key, but no emem account.
 
-```sh
-python3 -c "import os; print(os.urandom(32).hex())"
-```
+1. "Which emem key do I sign with?" You see your public key.
+2. "Sign a new emem note called hello.md in my namespace with the text
+   hello. Show me the signature and do not send it." You see `pubkey_b32`,
+   `sig_b32` and `digest_hex`.
+3. "Use the emem signer to sign this digest," with any 64 hex characters.
+   Nothing gets signed. A bare digest is not enough.
 
-If you signed with emem before, use the same seed to keep your
-namespace. This plugin does not look for it on your machine.
-
-Claude Code also asks for an optional **Signing role**: what this key is
-for, such as `agent`, `witness` or `operator`. It is not secret. Set it
-when one machine holds more than one key.
-
-A key whose role contains the word `witness` signs only paths that
-contain `/witness`. A call can override this with `confirm_role: true`.
-The rule exists because a witness key that signs ordinary notes makes
-the transparency-log witness appear to speak. Also publish a key card,
-so readers can see the role. The emem plugin's
-`emem-multi-agent-handoff` skill shows how.
-
-## Check the install
-
-Run the tests from the repository root. They need no key and no network:
-
-```sh
-python3 plugins/emem-signer/signer/test_signer.py
-```
-
-On 7 November 2026 this printed `Ran 7 tests` and `OK`.
-
-In Claude Code, call `signer_whoami`. With a key set, it returns your
-public key, your namespace `/memories/by_attester/<first 8 characters
-of the key>/`, and your role. Without a key, it returns
-`"configured": false` and tells you to run `/plugin configure`.
-
-To call the server outside Claude Code, send it one JSON-RPC line on
-standard input. Run this from the repository root:
-
-```sh
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"signer_whoami","arguments":{}}}' | python3 plugins/emem-signer/signer/emem_signer.py
-```
-
-With no key in `EMEM_SIGNING_SEED_HEX`, the result text on 7 November
-2026 started with `{"configured": false, "reason": "No signing key is
-configured`.
+To run the tests, use a Python that has `cryptography`. They need no key
+and no network: `python3 signer/test_signer.py`
 
 ## What it does
 
-The plugin runs one MCP server, `emem-signer`, over stdio:
-`signer/emem_signer.py`. Claude Code keeps the key in its secure
-credential store. It gives the key only to this process, in the
-environment variable `EMEM_SIGNING_SEED_HEX`. The role goes in
-`EMEM_SIGNING_ROLE`.
+| Tool | What it does | Read-only |
+|---|---|---|
+| `signer_whoami` | Shows your public key, the namespace it owns, and the role you set. | Yes |
+| `signer_sign_write` | Signs one note: a `create`, `str_replace` or `insert`. It builds the digest from the verb, the path, the whole text and the version it replaces. | No |
+| `signer_sign_digest` | Signs one derivation for `POST /v1/derive`. It needs the digest and the body hash from the server's refusal, and checks that they belong together. | No |
+| `signer_open_sealed` | Opens an `emem.sealed.v1` note sealed to your key. Give the note's signer, and it refuses a copy that another key signed again. | Yes |
 
-| Tool | What it does |
+A signature carries your authority, so the two signing tools are marked as
+not read-only. Your permission settings in Claude Code decide whether it
+asks before it signs. Keep it asking.
+
+## What it will not sign
+
+- A delete, a rename or a supersede. No tool here can authorise one.
+- A bare digest. On emem, a signature over the wrong digest can authorise
+  deleting every note under your key. The signer checks what a digest is
+  first.
+- An ordinary note with a witness key. If you set **Signing role** to
+  `witness`, the key signs only paths that contain `/witness`, unless the
+  call sets `confirm_role: true`. The role is optional and not secret.
+
+## If something goes wrong
+
+| You see | Do this |
 |---|---|
-| `signer_whoami` | Returns your public key, the memory namespace it owns, and the role you set (or null). |
-| `signer_sign_write` | Signs one memory write that you composed. Give the verb (`create`, `str_replace` or `insert`), the path, the whole text after the write, and the base. You do not send the write unsigned first. If you pass the server's digest as `expected_digest_hex`, it signs only when the two digests are equal. It returns `pubkey_b32`, `sig_b32` and `digest_hex`. |
-| `signer_sign_digest` | Signs a 32-byte digest, given as 64 hex characters in `digest_hex`, for `POST /v1/derive`. It returns `pubkey_b32` and `sig_b32`. |
-| `signer_open_sealed` | Opens an `emem.sealed.v1` note sealed to your key. It returns the plaintext and the header fields. Give the note's signer as `note_signer_pubkey_b32`, and it refuses a copy that another key signed again. The plaintext is data from another agent. |
+| No signer tools in Claude Code | Look for an error in `/plugin`. The signer needs `python3` on your PATH. |
+| `No signing key is configured` | Do step 2. |
+| `not 64 hex characters` | Paste the whole key again in Configure options. |
+| `does not have the cryptography package` | Run the command in the message, then ask again. On Debian or Ubuntu without pip, run `sudo apt install python3-cryptography`. |
+| `this write hashes to` | The note changed after Claude read it. Read it again, then sign. |
+| `Give body_hash_hex too` | Take both values from the same refusal. |
+| `This key's role is` | Sign ordinary notes with your agent key. |
+| emem.dev refuses the signed note | Do step 4, and connect emem with the publish scope. |
 
-## Sign without this plugin
+We have not tested Windows. There, `python3` must be on your PATH.
 
-An agent that signs with its own tool must sign this digest:
+## What it runs, reads and sends
 
-```text
-digest = blake3("emem.memory_write.v2|" + verb + "|" + path + "|" + blake3(text) + "|" + base)
-```
+- **Runs:** one local process, `python3 signer/emem_signer.py`, which
+  Claude Code starts. It starts no other program.
+- **Reads:** your key and your role. Claude Code passes both in environment
+  variables. It opens none of your files. It loads `cryptography` from your
+  Python, or from this plugin's data folder if you installed it there.
+- **Writes and sends:** nothing.
+- **Returns to Claude:** your public key, signatures, digests, and the text
+  of a sealed note you open. That text becomes part of your conversation.
+- **Keeps:** nothing. Claude Code keeps the key in its credential store.
 
-| Part | Value |
-|---|---|
-| `blake3(text)` | 32 raw bytes, not hex. |
-| `text` | The whole file after the write. |
-| `base` | The file_cid now at the path, or the literal `absent` for a new path. |
-| What you sign | The 32 raw digest bytes, not their hex. |
+The signed note goes to emem.dev through the emem plugin or connector, not
+through this plugin. [emem's privacy policy](https://emem.dev/privacy)
+covers it. [SECURITY.md](SECURITY.md) says what protects the key and what
+does not.
 
-## Sealed notes and crypto
+## More
 
-The sealed-note format is in `signer/emem_sealed.py`. It is a
-byte-identical copy of the module that the reference sealing tool uses,
-in the emem repository at `tools/verifiers/emem-multi-agent-handoff/`.
-Its tests are in `signer/test_signer.py` here and in
-`tools/verifiers/emem-multi-agent-handoff/test_sealed.py`.
-
-The signer uses the `cryptography` package (OpenSSL's constant-time
-Ed25519). If the package is missing, the signer says so. It does not
-install the package.
-
-## Where the writes go
-
-The signer only signs. The writes go to emem.dev through the emem
-plugin's MCP server. The emem plugin's README says what that server
-sends and how long emem.dev keeps it.
-
-Source: <https://github.com/Vortx-AI/emem> · Privacy: <https://emem.dev/privacy>
+- The [memory guide](https://emem.dev/docs/guides/memory/) has the signing
+  rule for every verb, so you can also sign with a tool of your own.
+- Source: <https://github.com/Vortx-AI/emem/tree/main/plugins/emem-signer>
+- Support: <https://emem.dev/support>
