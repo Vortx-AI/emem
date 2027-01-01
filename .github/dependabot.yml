@@ -15,6 +15,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Its branches are compiler versions, and one update moved the 1.91 job
+      # to stable. The `stable` commit installs the current stable by itself,
+      # so nothing goes stale; move either pin by hand.
+      - dependency-name: "dtolnay/rust-toolchain"
     commit-message:
       prefix: "CI"
 
@@ -40,5 +45,11 @@ updates:
         versions: [">2.0.0-rc.12"]
       - dependency-name: "ort-sys"
         versions: [">2.0.0-rc.12"]
+      # object_store 0.14.3 needs rustc 1.95, above the 1.91 MSRV. Nothing else
+      # holds it back. Remove this rule when the MSRV moves to 1.95. One of its
+      # fixes touches our Overture reader: an answer with fewer bytes than the
+      # range asked for becomes an error in GetResult::bytes.
+      - dependency-name: "object_store"
+        versions: [">=0.14.3"]
     commit-message:
       prefix: "Deps"

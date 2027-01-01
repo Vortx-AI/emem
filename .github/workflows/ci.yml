@@ -312,7 +312,12 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # 1.91
+      # The commit is the head of the action's 1.91 branch: here the commit
+      # chooses the compiler. Dependabot moved this line to the `stable` commit
+      # on 2026-11-07 and the job then tested stable, so dependabot.yml leaves
+      # this action alone and the next step fails on any other version.
+      - uses: dtolnay/rust-toolchain@fb7dfc7c8b9dca345b1e79d24cccb47b5bbd5de6 # 1.91
+      - run: rustc --version | grep -F 'rustc 1.91.'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: install protoc (lance build scripts)
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler

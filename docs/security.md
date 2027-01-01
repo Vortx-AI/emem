@@ -100,7 +100,11 @@ the attestation block. The tag order is `operator_attestation_tag` in
 `crates/emem-api-rest/src/lib.rs`. On 7 November 2026 at 08:06 UTC, this
 script printed `VALID` on the live file.
 
-The commit is public, so you can read the source that made your answer. The
+`git_commit` names the source that made your answer. You can read it when that
+commit is in the [public repository](https://github.com/Vortx-AI/emem). A node
+can run a commit that is not public yet: on 30 December 2026, GitHub answered
+404 for the commit that emem.dev named. The signature then tells you which
+build answered, not what is in it. The
 `binary_blake3` is the BLAKE3 hash of the running binary. The responder reads it
 from `/proc/self/exe` at startup. The digest changes when the code changes, and
 not when the responder only restarts.
