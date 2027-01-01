@@ -7,6 +7,44 @@ to verify.
 
 ## [Unreleased]
 
+### Stricter receipt checks, and two new ones, 1 January 2027
+
+- Many values are signed as 32-bit numbers, and an answer may print such a number in full (3539.042236328125) or in its shortest form (3539.0422). `verify_facts` (Python), `verifyFacts` (JavaScript) and `tools/verifiers/emem-verify-receipt/verify.py` take both forms now, and no other number, however near.
+- New: `tools/verifiers/emem-table/verify_table.py` computes the readings of `/v1/table_read` again from a Parquet footer. `tools/verifiers/emem-rlvr-episode/verify_transcript.py` checks the transcript of an RLVR episode.
+- New: `tools/verifiers/standard-tools/recipes.sh` makes the main checks with curl, jq, openssl and b3sum, and no code of ours. Two public root certificates for the time stamps lie beside it.
+- `verify_log.py` also reads the checkpoint and the inclusion proof of the SHA-256 twin of the log.
+- `tools/verifiers/test_refusals.py` gives the checks wrong input and wants a refusal each time.
+
+### Clients: ememdev 2.5.4, @vortxai/emem 2.5.4 and emem-langmem 2.5.2
+
+These are the numbers in this repository. PyPI and npm can still have the version before.
+
+- ememdev: `Pack.prompt(cite=True)` and `Pack.asked` ask only for readings that have a value. A prompt made with another `last` needs the same `last` in `Pack.asked`. The reward rule is unchanged.
+- ememdev: the last turn of a desk run has `info["valid"]`, and `Episode.no_answer()` gives the reason when it is false. `ememdev.rlvr.settle` holds second versions of the desk pays, in which a run without an answer is paid less than any answer. The first versions stay the default, and pays by two versions are not to be compared.
+- ememdev: in a replay, a task that was lost because the reads of the episode or of the plan were spent, or because the server failed, counts 0, as an abstention does. It counted the floor.
+- emem-langmem: a note too large for one MCP reply is read from its own address and checked against its `file_cid`. `mget` gave `None` for it, as for a key that does not exist.
+- emem-langmem: bytes that are not text come back as the same bytes. A value that an older version wrote stays base64 text.
+
+### Plugins 2.5.5: one number everywhere
+
+- The Claude Code, Codex and Gemini manifests, the marketplace file and `server.json` say 2.5.5. `scripts/version_surfaces.py` holds them to one number.
+- The skills say what emem.dev answers today. The lab report skill gives unchecked candidates only, and no longer a verdict or a comparison with EU limits.
+- `scripts/plugin_scan_gate.py` reads each match of the plugin scanner against a reviewed list.
+
+### Privacy notice, terms and security policy
+
+- `PRIVACY.md` and `TERMS.md` are the text that emem.dev serves. `SECURITY.md` is too, but for two links that are full addresses here.
+- The security page says that a node can run a commit that is not public yet.
+
+### Checks of this repository
+
+- The job for the oldest Rust version names 1.91 again, and stops when it gets another one. It had tested the newest Rust since 7 November 2026.
+- The hourly check of the published examples names a refused model call as such. An address that does not answer is a failure now.
+
+### The tools that built the open practice pack
+
+- `tools/practice_pack/` holds the scripts that made [practice-pack-2026-12](https://huggingface.co/datasets/ememdev/practice-pack-2026-12) from NOAA's files, as they were on the day it was published. Its README says what a second build gives.
+
 ### The privacy notice says what the server does
 
 - Corrected: how long access log lines stay, that single lines cannot be found or deleted, where the server is, who hosts it and who runs the language model, that a picture in an A2A message goes to a vision model, which geocoders can receive a typed place name, what the export leaves out, what stays after an account is closed, and how long a backup can hold it. The notice lists each correction with the date since when it was wrong. Rules that delete old log lines are in place since 25 December 2026.

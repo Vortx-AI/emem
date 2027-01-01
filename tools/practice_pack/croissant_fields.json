@@ -1,0 +1,657 @@
+{
+ "@context": {
+  "@language": "en",
+  "@vocab": "http://schema.org/",
+  "citeAs": "cr:citeAs",
+  "column": "cr:column",
+  "conformsTo": "dct:conformsTo",
+  "cr": "http://mlcommons.org/croissant/",
+  "data": {
+   "@id": "cr:data",
+   "@type": "@json"
+  },
+  "dataType": {
+   "@id": "cr:dataType",
+   "@type": "@vocab"
+  },
+  "dct": "http://purl.org/dc/terms/",
+  "examples": {
+   "@id": "cr:examples",
+   "@type": "@json"
+  },
+  "extract": "cr:extract",
+  "field": "cr:field",
+  "fileObject": "cr:fileObject",
+  "key": "cr:key",
+  "rai": "http://mlcommons.org/croissant/RAI/",
+  "recordSet": "cr:recordSet",
+  "references": "cr:references",
+  "sc": "http://schema.org/",
+  "source": "cr:source"
+ },
+ "recordSet": [
+  {
+   "@id": "splits",
+   "@type": "cr:RecordSet",
+   "data": [
+    {
+     "splits/name": "train",
+     "splits/url": "cr:TrainingSplit"
+    },
+    {
+     "splits/name": "valid",
+     "splits/url": "cr:ValidationSplit"
+    },
+    {
+     "splits/name": "test",
+     "splits/url": "cr:TestSplit"
+    }
+   ],
+   "dataType": "cr:Split",
+   "description": "By the task's lock: train when the lock is before valid_from, valid when it is at or after valid_from and before test_from, test when it is at or after test_from. valid_from 2025-06-08T11:30:01Z, test_from 2025-06-08T11:30:01Z.",
+   "field": [
+    {
+     "@id": "splits/name",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "name": "name"
+    },
+    {
+     "@id": "splits/url",
+     "@type": "cr:Field",
+     "dataType": "sc:URL",
+     "name": "url"
+    }
+   ],
+   "key": {
+    "@id": "splits/name"
+   },
+   "name": "splits"
+  },
+  {
+   "@id": "tasks",
+   "@type": "cr:RecordSet",
+   "field": [
+    {
+     "@id": "tasks/task",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the task's cid: base32 BLAKE3 of task_cbor",
+     "name": "task",
+     "source": {
+      "extract": {
+       "column": "task"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/deck",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the deck's name",
+     "name": "deck",
+     "source": {
+      "extract": {
+       "column": "deck"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/deck_cid",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the deck's cid",
+     "name": "deck_cid",
+     "source": {
+      "extract": {
+       "column": "deck_cid"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/day",
+     "@type": "cr:Field",
+     "dataType": "sc:Date",
+     "description": "the day the deck issues the task for",
+     "name": "day",
+     "source": {
+      "extract": {
+       "column": "day"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/place_id",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the deck's id for the place",
+     "name": "place_id",
+     "source": {
+      "extract": {
+       "column": "place_id"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/place",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the place's public name",
+     "name": "place",
+     "source": {
+      "extract": {
+       "column": "place"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/cell",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the emem cell64 address of the station",
+     "name": "cell",
+     "source": {
+      "extract": {
+       "column": "cell"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/band",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the band the task asks about",
+     "name": "band",
+     "source": {
+      "extract": {
+       "column": "band"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/reader",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the pinned reader of the band's facts",
+     "name": "reader",
+     "source": {
+      "extract": {
+       "column": "reader"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/lock",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds: no forecast is taken after it, and the bound of the context",
+     "name": "lock",
+     "source": {
+      "extract": {
+       "column": "lock"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/window_start",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds",
+     "name": "window_start",
+     "source": {
+      "extract": {
+       "column": "window_start"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/window_end",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds",
+     "name": "window_end",
+     "source": {
+      "extract": {
+       "column": "window_end"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/target",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds, for a nearest-reading task",
+     "name": "target",
+     "source": {
+      "extract": {
+       "column": "target"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/newest_admissible",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "the newest valid time the bound at the lock admits: the lock minus the source's stated latency",
+     "name": "newest_admissible",
+     "source": {
+      "extract": {
+       "column": "newest_admissible"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/form_json",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the answer's form (quantile levels or a threshold)",
+     "name": "form_json",
+     "source": {
+      "extract": {
+       "column": "form_json"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/reference_rule_json",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the reference forecast's rule",
+     "name": "reference_rule_json",
+     "source": {
+      "extract": {
+       "column": "reference_rule_json"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/task_json",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the whole task as JSON",
+     "name": "task_json",
+     "source": {
+      "extract": {
+       "column": "task_json"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/task_cbor",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the task's canonical CBOR (binary)",
+     "name": "task_cbor",
+     "source": {
+      "extract": {
+       "column": "task_cbor"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/status",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "resolved, void (no observation in the window: no reward) or no_reference",
+     "name": "status",
+     "source": {
+      "extract": {
+       "column": "status"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/outcome",
+     "@type": "cr:Field",
+     "dataType": "sc:Float",
+     "description": "the value the task resolves to",
+     "name": "outcome",
+     "source": {
+      "extract": {
+       "column": "outcome"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/outcome_valid",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds",
+     "name": "outcome_valid",
+     "source": {
+      "extract": {
+       "column": "outcome_valid"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/outcome_fact",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the outcome's fact cid",
+     "name": "outcome_fact",
+     "source": {
+      "extract": {
+       "column": "outcome_fact"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/reference_forecast_json",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the reference forecast, from the reference readings",
+     "name": "reference_forecast_json",
+     "source": {
+      "extract": {
+       "column": "reference_forecast_json"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/reference_score",
+     "@type": "cr:Field",
+     "dataType": "sc:Float",
+     "description": "the reference forecast's score against the outcome",
+     "name": "reference_score",
+     "source": {
+      "extract": {
+       "column": "reference_score"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    },
+    {
+     "@id": "tasks/split",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "By the task's lock: train when the lock is before valid_from, valid when it is at or after valid_from and before test_from, test when it is at or after test_from.",
+     "name": "split",
+     "references": {
+      "@id": "splits/name"
+     },
+     "source": {
+      "extract": {
+       "column": "split"
+      },
+      "fileObject": {
+       "@id": "tasks.parquet"
+      }
+     }
+    }
+   ],
+   "key": {
+    "@id": "tasks/task"
+   },
+   "name": "tasks"
+  },
+  {
+   "@id": "readings",
+   "@type": "cr:RecordSet",
+   "field": [
+    {
+     "@id": "readings/task",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the task's cid",
+     "name": "task",
+     "source": {
+      "extract": {
+       "column": "task"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/role",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "context, reference or outcome",
+     "name": "role",
+     "source": {
+      "extract": {
+       "column": "role"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/valid",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds",
+     "name": "valid",
+     "source": {
+      "extract": {
+       "column": "valid"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/available",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "valid plus the source's stated latency",
+     "name": "available",
+     "source": {
+      "extract": {
+       "column": "available"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/admitted",
+     "@type": "cr:Field",
+     "dataType": "sc:Boolean",
+     "description": "whether a replay bound at the task's lock admits the reading",
+     "name": "admitted",
+     "source": {
+      "extract": {
+       "column": "admitted"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/value",
+     "@type": "cr:Field",
+     "dataType": "sc:Float",
+     "description": "the reading; null where the station has no usable value that day, and the fact says why",
+     "name": "value",
+     "source": {
+      "extract": {
+       "column": "value"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    },
+    {
+     "@id": "readings/fact",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the fact's cid; its canonical CBOR is in facts.parquet",
+     "name": "fact",
+     "source": {
+      "extract": {
+       "column": "fact"
+      },
+      "fileObject": {
+       "@id": "readings.parquet"
+      }
+     }
+    }
+   ],
+   "name": "readings"
+  },
+  {
+   "@id": "facts",
+   "@type": "cr:RecordSet",
+   "field": [
+    {
+     "@id": "facts/fact",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "base32 BLAKE3 of cbor",
+     "name": "fact",
+     "source": {
+      "extract": {
+       "column": "fact"
+      },
+      "fileObject": {
+       "@id": "facts.parquet"
+      }
+     }
+    },
+    {
+     "@id": "facts/cell",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the cell",
+     "name": "cell",
+     "source": {
+      "extract": {
+       "column": "cell"
+      },
+      "fileObject": {
+       "@id": "facts.parquet"
+      }
+     }
+    },
+    {
+     "@id": "facts/band",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the band",
+     "name": "band",
+     "source": {
+      "extract": {
+       "column": "band"
+      },
+      "fileObject": {
+       "@id": "facts.parquet"
+      }
+     }
+    },
+    {
+     "@id": "facts/valid",
+     "@type": "cr:Field",
+     "dataType": "sc:Integer",
+     "description": "Unix seconds",
+     "name": "valid",
+     "source": {
+      "extract": {
+       "column": "valid"
+      },
+      "fileObject": {
+       "@id": "facts.parquet"
+      }
+     }
+    },
+    {
+     "@id": "facts/cbor",
+     "@type": "cr:Field",
+     "dataType": "sc:Text",
+     "description": "the fact's canonical CBOR (binary)",
+     "name": "cbor",
+     "source": {
+      "extract": {
+       "column": "cbor"
+      },
+      "fileObject": {
+       "@id": "facts.parquet"
+      }
+     }
+    }
+   ],
+   "key": {
+    "@id": "facts/fact"
+   },
+   "name": "facts"
+  }
+ ]
+}
