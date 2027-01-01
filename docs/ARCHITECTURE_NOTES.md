@@ -362,7 +362,8 @@ and no L2 tool.
   agrees the protocol revision, then calls `mcp_jsonrpc_inner`. The
   comment on `MCP_CORE_ENDPOINT_TIER` says why the split exists. An
   explicit `{"tier": ...}` overrides the endpoint default. `tools/call`
-  runs any tool by name at either endpoint.
+  runs any tool by name at either endpoint. On emem.dev that holds for an
+  API key; after an OAuth sign-in only the listed tools run.
 - `emem_tools` (core) is the catalog inside MCP: `tools_catalog` in
   `crates/emem-api-rest/src/lib.rs`. It reads `CORE_LOOP` and
   `TOOL_GROUPS` in `emem-mcp`. The unit tests

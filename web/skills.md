@@ -768,7 +768,8 @@ the guard is an agent-runnable skill at `crates/emem-guard/SKILL.md`.
   with no need to trust you. On 7 November 2026 the server had 116 tools:
   18 core and 98 extended. `https://emem.dev/mcp/full` lists them all, 12
   per page. `tools/call` runs any tool by name at either endpoint, so the
-  shorter list removes no tool. Call `emem_tools` to map the surface.
+  shorter list removes no tool. On emem.dev that holds for an API key; after
+  an OAuth sign-in only the listed tools run. Call `emem_tools` to map the surface.
   You can filter it by the shape of the answer (`{"shape":"raster"}`) or
   by job (`{"bundle":"robotics"}`), or get one tool's schema
   (`{"name":"emem_ndvi"}`).

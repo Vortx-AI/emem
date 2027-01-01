@@ -364,7 +364,9 @@ Three surfaces over one substrate. Pick by what you already speak.
 
 **MCP.** `https://emem.dev/mcp` serves a 16-tool core; the rest of the 108 are a
 call away through the same endpoint. `tools/call` runs any tool by name, listed
-or not, so a tool missing from your list is not missing from the server. Start
+or not, so a tool missing from your list is not missing from the server. On
+emem.dev that holds for an API key; after an OAuth sign-in only the listed
+tools run. Start
 with `emem_tools` to find the rest.
 
 **A2A.** The agent card is at `/.well-known/agent-card.json`, signed, with

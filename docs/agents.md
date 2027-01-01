@@ -69,7 +69,8 @@ The "Tier" column tells you which `tools/list` shows the tool.
 shows all tools, `core` and `extended`. The server runs any tool through `tools/call` on
 both endpoints. But many hosts let the model call only the tools that they listed, and
 refuse the rest with "No such tool available". That refusal comes from the host, not from
-emem. On such a host, connect `/mcp/full` and let the host follow `nextCursor` through the
+emem. On emem.dev an OAuth sign-in lists 64 tools on `/mcp` and runs only those; an API
+key runs any tool by name. On such a host, connect `/mcp/full` and let the host follow `nextCursor` through the
 pages, or send the body to the REST route.
 
 | Job | MCP tool | REST | Tier | Key? |
@@ -2083,8 +2084,9 @@ node sends more pages: on 13 November 2026, emem.dev sent 9. Send
 `{"tier": "core"}`, `"extended"` or `"all"` to change the list on either
 endpoint. The `extended` and `all` lists come in pages: follow
 `nextCursor`. The server runs any tool by name through `tools/call` on both
-endpoints. A host that calls only the tools it listed cannot reach the
-others. On such a host, use `/mcp/full`.
+endpoints. On emem.dev that holds for an API key; after an OAuth sign-in only
+the listed tools run. A host that calls only the tools it listed cannot
+reach the others. On such a host, use `/mcp/full`.
 
 Every tool declares one shape in `_meta` under `dev.emem/shape`. The shape
 is the form of the answer. The table lists the tools that `/mcp/full`

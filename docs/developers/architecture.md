@@ -580,7 +580,9 @@ from `crates/emem-mcp/src/lib.rs` (then-116 tools on 7 November 2026).
 `/mcp/full` fills each page to about 45 KB (`PAGE_BYTES`), so the
 tool count on a page changes. A client follows `nextCursor` through 9
 pages to get all 120.
-Both endpoints run any tool by name through `tools/call`.
+Both endpoints run any tool by name through `tools/call`. On
+emem.dev that holds for an API key; after an OAuth sign-in only the listed
+tools run.
 
 MCP is not read-only. The caller signs `emem_memory_create`,
 `emem_derive` and `emem_entity`. `emem_backfill` makes facts that the
