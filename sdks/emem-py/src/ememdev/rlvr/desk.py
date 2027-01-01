@@ -26,6 +26,10 @@ A fourth family comes with a folder of its own, not with this package:
   Sentinel-2 saw there. Ask the memory for days, each reading at a price, then
   answer and cite, or say "not known". Paid by `look_desk_pay@1`.
 
+Whether a run gave an answer at all is `info["valid"]` of its last turn, never
+to be read off the pay. `ememdev.rlvr.settle` holds a second version of each
+pay, in which a run without an answer is paid less than any answer.
+
 A pay is a rule over readings, never a model's opinion. An agent sees no
 station name, no date and no year. The outcomes lie in the same files, so an
 agent under test must hold neither the files nor a network.
@@ -72,6 +76,7 @@ pays under two rules are not to be compared. Both take the same JSON object
   decision, or one line with two, makes the whole reply unused."""
 ACTION_RULES = (FIRST_ACTION_RULE, ACTION_RULE)
 _NO_LOOK = ("", "none", "null", "-1")
+_NO_WORD = ("", "none", "null", "nan", "inf", "-inf", "infinity", "-infinity")
 PAY = {"watch": "watch_desk_pay@1", "scout": "scout_pay@1", "audit": "audit_pay@1", "look": "look_desk_pay@1"}
 FAMILIES = tuple(PAY)
 EVALUATION_ONLY = frozenset({"audit"})
@@ -196,6 +201,15 @@ class Episode:
     def pay(self) -> float:
         """The pay of the episode. Before its end: of what was done so far."""
         raise NotImplementedError
+
+    def no_answer(self) -> str:
+        """Why the run gave no answer that can be read, or "" when it did. The
+        pay does not say it: ask this. An answer may still be wrong."""
+        if not self.done:
+            return "it stops before the end"
+        return "too many replies in a row could not be used" if self._strikes >= STRIKES else ""
+
+    _strikes = 0
 
     def _index(self, v: Any, n: int) -> Optional[int]:
         return _index(v, n, self.rule)
@@ -327,6 +341,10 @@ class Watch(Episode):
     def pay(self) -> float:
         return sum(self.closed.values()) / (WINDOW * len(self.places))
 
+    def no_answer(self) -> str:
+        used = self.closed or len(self.refused) < len(self.actions)
+        return super().no_answer() or ("" if used else "no reply could be used")
+
 
 class Scout(Episode):
     family = "scout"
@@ -381,6 +399,9 @@ class Scout(Episode):
             return -1.0 - cost / 100
         y = self._sealed["tmax_tenths"]
         return max(0, SCOUT_ZERO_TENTHS - (max(y) - y[self.named])) / SCOUT_ZERO_TENTHS - cost / 100
+
+    def no_answer(self) -> str:
+        return super().no_answer() or ("it names no place" if self.named is None else "")
 
 
 class Audit(Episode):
@@ -539,6 +560,11 @@ class Look(Episode):
 
     def pay(self) -> float:
         return max(0, 100 - self.cost()) / 100 if self.done and self.answer is not None and self.right() else 0.0
+
+    def no_answer(self) -> str:
+        said = self.answer
+        one = isinstance(said, (str, int, float)) and not isinstance(said, bool) and str(said).strip(" .\t\r\n").lower() not in _NO_WORD
+        return super().no_answer() or ("" if one else "it gives no single answer")
 
 
 def _day(v: Any) -> Optional[str]:
@@ -754,7 +780,7 @@ class Turn:
 
 def _info(family: str, split: str, ep: Episode) -> Dict[str, Any]:
     return {"family": family, "split": split, "recipe": PAY[family], "refused": list(ep.refused),
-            "action_rule": ep.rule, "use": USE[family]}
+            "action_rule": ep.rule, "use": USE[family], **({"valid": not ep.no_answer()} if ep.done else {})}
 
 
 def replay(desk: Desk, cid: str, replies: Sequence[Any], rule: str = ACTION_RULE) -> Turn:

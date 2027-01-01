@@ -31,7 +31,7 @@ print(store.mget([path])[0][:38])
 # b'# Integration friction log, 2026-08-11'
 ```
 
-Version 2.4.4 is on PyPI (uploaded 18 October 2026). It needs Python
+Version 2.5.1 is on PyPI (uploaded 29 December 2026). It needs Python
 3.9 or later, `langchain-core` 0.3, `httpx`, `blake3` and `cryptography`.
 The source is in
 [sdks/emem-langmem](https://github.com/Vortx-AI/emem/tree/main/sdks/emem-langmem).
@@ -62,15 +62,23 @@ to the responder:
 | BaseStore verb | emem MCP tool | Signed |
 |---|---|---|
 | `mget(keys)` | `emem_memory_view` | no, it is a read |
-| `mset(pairs)` | `emem_memory_create` | yes |
+| `mset(pairs)` | `emem_memory_view`, then `emem_memory_create` | yes |
 | `mdelete(keys)` | `emem_memory_view`, then `emem_memory_delete` | yes |
 | `yield_keys(prefix=)` | `emem_memory_view` on a directory | no, it is a read |
 
 The async verbs `amget`, `amset`, `amdelete` and `ayield_keys` do the
 same work over `httpx.AsyncClient`.
 
-Values are bytes. The store sends text bytes as UTF-8 and other bytes
-as base64. `mset` writes with the memory kind `resource`. To change it,
+Values are bytes. The store sends text bytes as UTF-8. Other bytes go as a
+`data:application/octet-stream;base64,` text and come back as the same bytes.
+Up to 2.5.1 they were stored as bare base64, and `mget` still returns such an
+old value as base64 text.
+
+A note whose text does not fit in the MCP reply is read from its own address, and
+its bytes are checked against its `file_cid`. Up to 2.5.1, `mget` returned `None`
+for it, as for a key that does not exist.
+
+`mset` writes with the memory kind `resource`. To change it,
 pass `default_kind` (`episodic`, `semantic`, `procedural` or `resource`).
 
 ## Namespaces
@@ -95,8 +103,7 @@ namespace of a different key, the responder refuses it with a 403. Without a sig
 key, the root is `/memories` and writes go out unsigned.
 
 `mget` returns `None` for a key that does not exist. `yield_keys` on a
-namespace that has no notes yet raises `EmemStoreError` with
-`cid_not_found`.
+namespace that has no notes yet yields nothing.
 
 `EmemSigner` is public. Use it when you call the memory tools yourself
 and need the same `attester` block:

@@ -734,13 +734,30 @@ def fact_ids(response: Any) -> list[str]:
     return list(dict.fromkeys(i for i in ids if isinstance(i, str) and _FACT_ID.fullmatch(i)))
 
 
+def _short32(signed: float) -> float | None:
+    """The shortest decimal that names this 32-bit number, or None when the
+    number needs 64 bits. The open record route prints it: 3539.0422 for the
+    signed 3539.042236328125."""
+    def cut(x: float) -> float | None:
+        try:
+            return struct.unpack(">f", struct.pack(">f", x))[0]
+        except OverflowError:
+            return None
+
+    if cut(signed) != signed:
+        return None
+    return next((q for q in (float(f"{signed:.{k}g}") for k in range(1, 10)) if cut(q) == signed), None)
+
+
 def _same(printed: Any, signed: Any) -> bool:
     if isinstance(signed, float) and not math.isfinite(signed):
         return printed is None  # JSON has no NaN; the node prints null
     if isinstance(printed, bool) or isinstance(signed, bool):
         return printed is signed
     if isinstance(signed, (int, float)):
-        return isinstance(printed, (int, float)) and printed == signed
+        # Equal, or that one short form. A number that is only near is another number.
+        return isinstance(printed, (int, float)) and (
+            printed == signed or (isinstance(signed, float) and printed == _short32(signed)))
     if isinstance(signed, bytes):
         return isinstance(printed, list) and printed == list(signed)
     if isinstance(signed, list):

@@ -45,7 +45,7 @@ def _run(tmp_path, monkeypatch, capsys, case):
 
 CASES = [
     c for c in VECTORS["cases"]
-    if c["response"] == "recall" and c.get("receipt_state") == "verified"
+    if c["response"] in ("recall", "node_recall") and c.get("receipt_state") == "verified"
     and not any(w in c["name"] for w in NOT_COMPARED) and "bytes" not in c and "id removed" not in c["name"]
 ]
 

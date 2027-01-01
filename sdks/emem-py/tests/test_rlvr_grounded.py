@@ -353,6 +353,25 @@ class InAPack(unittest.TestCase):
         for r in self.pack.readings_of(self.cid, "outcome"):
             self.assertNotIn(r["fact"], cited)
 
+    def test_a_reading_without_a_value_is_not_asked_for(self):
+        """Practice packs hold signed absences: 2 or 3 tasks in 100 have one among the newest three readings."""
+        pack = Pack(HERE / "vectors/rlvr/pack")
+        ctx = pack.readings_of(self.cid, "context", admitted_only=True)
+        times = [c["valid_iso"] for c in pack.observation(self.cid)["context"]]
+        self.assertEqual([at for _, _, at in pack.asked(self.cid)], times[-3:])
+        ctx[-1]["value"] = None
+        have = [at for at, r in zip(times, ctx) if r["value"] is not None][-3:]
+        self.assertEqual([at for _, _, at in pack.asked(self.cid)], have)
+        question = pack.prompt(self.cid, cite=True).rsplit("state the readings of ", 1)[1]
+        self.assertTrue(question.startswith(", ".join(have) + ", one object"))
+        self.assertIn('"unit": "degC"', question)
+        self.assertEqual(pack.asked(self.cid, last=1), [])
+        self.assertNotIn("claims", pack.prompt(self.cid, last=1, cite=True))
+        for r in ctx:
+            r["value"] = None
+        self.assertEqual(pack.asked(self.cid), [])
+        self.assertNotIn("claims", pack.prompt(self.cid, cite=True))
+
     def test_the_env_reports_it_beside_the_forecast_reward(self):
         env = PackEnv(self.pack, cite=True)
         env.reset(task=self.cid)

@@ -82,6 +82,28 @@ def test_better_is_rare_when_there_is_nothing_to_learn():
     assert m.rates("real", 3)["last"] == {ev.BETTER: 3}
 
 
+def test_the_rate_tool_can_let_weather_last_for_weeks():
+    if not (HERE.parents[2] / "tools" / "practice_pack" / "evolve_rate.py").exists():
+        pytest.skip("only in the repository")
+    m = rate_tool()
+
+    def kept(memory):
+        """How much of the hidden weather of one place is left after a week. In the world `empty` the outcome is that weather alone."""
+        by_day = {(c.asked // DAY, c.place): c.outcome for c in m.cases("empty", random.Random(5), days=6000, places=1, a_day=1, memory=memory)}
+        y = [by_day[d, "0"] for d in range(6000)]
+        return sum(a * b for a, b in zip(y, y[7:])) / sum(a * a for a in y)
+
+    assert abs(kept(None) - 0.7 ** 7) < 0.08
+    assert abs(kept(0.3) - 0.3) < 0.1
+    assert abs(kept(0.7) - 0.7) < 0.1
+    # The published worlds stay as they were: 0.7 a day is the same as 0.7 ** 7 a week.
+    old, new = m.cases("right", random.Random(1), days=30), m.cases("right", random.Random(1), days=30, memory=0.7 ** 7)
+    assert [c.outcome for c in old] == pytest.approx([c.outcome for c in new])
+    for bad in (-0.1, 1, 1.5, float("nan")):
+        with pytest.raises(ValueError):
+            m.cases("right", random.Random(1), days=1, memory=bad)
+
+
 def case(i: int, y=None, known=None, **k) -> ev.Case:
     return ev.Case(str(i), k.pop("place", "p"), i * DAY // 4, LEVELS, k.pop("raw", (-1.0, 0.0, 1.0)), 0.0, y, known, **k)
 

@@ -27,6 +27,7 @@ from .desk_rules import PLAYERS, play
 from .env import _counted
 from .evolve import BETTER, Case, replay, verdict
 from .score import Forecast, floor, reward
+from .settle import settle
 from .task import Form, Reference, Resolution, RewardRule, Task
 
 __all__ = ["Finding", "Report", "audit"]
@@ -168,6 +169,19 @@ def _desk_sample() -> Iterator[Case_]:
                 yield f"{family} {cid[:8]}, {name}: no more than knowing everything", ep.pay() <= known + _LEAST
 
 
+def _no_answer_pays_least() -> Iterator[Case_]:
+    desk = Desk()
+    for family, players in PLAYERS.items():
+        for split in desk.splits(family):
+            for cid, item in desk.items(family, split).items():
+                none = open_episode(family, item, desk.meta)
+                while not none.done:
+                    none.act("no action")
+                for name in players:
+                    ep = play(desk, name, cid)
+                    yield f"{family} {cid[:8]}, {name}: valid, and paid more than no answer", settle(ep).valid and not settle(none).valid and settle(ep).pay > settle(none).pay
+
+
 def _equal_models() -> Iterator[Case_]:
     rng, better = random.Random(2), 0
     for _ in range(100):
@@ -202,6 +216,7 @@ CHECKS: Sequence[Tuple[str, Callable[[], Iterator[Case_]]]] = (
     (f"{ANSWER_RULE}: the form of an answer does not move it", _forms_of_an_answer),
     (f"{GROUNDED_STEP_REWARD}: a number is paid by its record", _cited_numbers),
     (f"{ACTION_RULE}: the desk sample", _desk_sample),
+    ("desk pays, second versions: no answer is paid less than any answer", _no_answer_pays_least),
     ("compare: equal models", _equal_models),
     ("evolve: better needs the usual forecast beaten", _own_raw_forecast),
 )

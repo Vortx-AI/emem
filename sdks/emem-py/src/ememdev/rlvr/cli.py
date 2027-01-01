@@ -121,7 +121,7 @@ def add_parser(sub: Any) -> None:
     k.add_argument(
         "--deck",
         default="era5-t2m-72h",
-        help="the deck to replay (default era5-t2m-72h; era5-t2m-72h-v2 has no packs)",
+        help="the deck to replay (default era5-t2m-72h; era5-t2m-72h-v2 and the satellite decks have no packs)",
     )
     k.add_argument("--from", dest="start", help="the first task day, YYYY-MM-DD")
     k.add_argument("--to", dest="end", help="the last task day, YYYY-MM-DD")
@@ -558,13 +558,15 @@ def _desk_rules(dk: Any, rules: Any, d: Any, family: str, split: str, again: boo
 
 
 def _desk_score(dk: Any, rules: Any, d: Any, runs: Dict[str, list], rule: str) -> str:
+    from .settle import PAY_2, settle
+
     groups: Dict[Any, list] = {}
     for cid, replies in runs.items():
         family, split, item = d.item(cid)
         groups.setdefault((family, split), []).append((replies, item))
     out = []
     for (family, split), got in groups.items():
-        months, mine, cut, refused = [], [], 0, 0
+        months, mine, cut, refused, second = [], [], 0, 0, []
         for replies, item in got:
             ep = dk.open_episode(family, item, d.meta, rule)
             for r in replies:
@@ -572,11 +574,14 @@ def _desk_score(dk: Any, rules: Any, d: Any, runs: Dict[str, list], rule: str) -
             cut, refused = cut + (not ep.done), refused + len(ep.refused)
             months.append(dk.month_of(item))
             mine.append(ep.pay())
+            second.append(settle(ep))
         pays = [_pays(rules, d, family, item, False) for _, item in got]
         out.append(f"{family}, {split}: {len(got)} of {len(d.items(family, split))} tasks in {len(set(months))} {_UNIT.get(family, 'months')}, by {dk.PAY[family]}, replies read by {rule}")
         if family != "watch":
             out.append(f"  {dk.USE[family]}")
         out.append(f"  your runs {dk.by_month(months, mine)}; {refused} replies not used, {cut} runs stop before the end")
+        out.append(f"  {sum(s.valid for s in second)} of {len(second)} runs gave an answer that can be read; by {PAY_2[family]}, not to be compared with the lines here, "
+                   f"{dk.by_month(months, [s.pay for s in second])}")
         out += [
             f"  minus {rules.ROLE[n]}, {n}: {dk.by_month(months, [m - p[n] for m, p in zip(mine, pays)])}" for n in rules.PLAYERS[family]
         ]

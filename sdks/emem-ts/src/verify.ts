@@ -646,6 +646,26 @@ export function factIds(response: unknown): string[] {
   return [...new Set(ids.filter((i): i is string => typeof i === "string" && FACT_ID.test(i)))];
 }
 
+/**
+ * The shortest decimal that names this 32-bit number, or undefined when the
+ * number needs 64 bits. The open record route prints it: 3539.0422 for the
+ * signed 3539.042236328125.
+ */
+function short32(signed: number): number | undefined {
+  if (Math.fround(signed) !== signed) return undefined;
+  for (let k = 1; k < 10; k++) {
+    let text = signed.toExponential(k - 1);
+    // Half way between two decimals, JavaScript takes the upper one and the node the even one.
+    const next = signed.toExponential(k);
+    if (Number(next) === signed && /5e/.test(next)) {
+      const below = next.replace(/\.?\de/, "e");
+      if (/[02468]e/.test(below)) text = below;
+    }
+    if (Math.fround(Number(text)) === signed) return Number(text);
+  }
+  return undefined;
+}
+
 function same(printed: unknown, signed: unknown): boolean {
   // JSON has no NaN; the node prints null.
   if (typeof signed === "number" && !Number.isFinite(signed)) return printed === null;
@@ -658,6 +678,8 @@ function same(printed: unknown, signed: unknown): boolean {
     const keys = Object.keys(signed);
     return Object.keys(printed).length === keys.length && keys.every((k) => has(printed, k) && same(printed[k], signed[k]));
   }
+  // Equal, or that one short form. A number that is only near is another number.
+  if (typeof signed === "number" && typeof printed === "number") return printed === signed || printed === short32(signed);
   return printed === (signed ?? null);
 }
 

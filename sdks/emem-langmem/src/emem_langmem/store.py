@@ -26,12 +26,19 @@ A key string beginning with `/` is always taken as a literal absolute
 path and is left alone, which is the escape hatch for reading or writing
 outside the store's root.
 
-Bytes round-trip as UTF-8 unless they decode to non-text, in which case
-they are base64-wrapped in transit and reloaded as raw bytes.
+Text bytes are stored as they are. Other bytes are stored as a `data:` URI in
+base64 and come back as the same bytes. Releases up to 2.5.1 stored bare
+base64, which cannot be told from text: `mget` still returns such a value as
+its base64 text.
+
+A note too large for one MCP reply arrives without its text. `mget` then reads
+it from `GET <base_url>/memories/...` and checks it against its `file_cid`.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -39,11 +46,13 @@ import uuid
 from collections.abc import AsyncIterator, Iterator, Sequence
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from typing import Optional, Union
+from urllib.parse import quote
 
 import httpx
+from blake3 import blake3
 from langchain_core.stores import BaseStore
 
-from emem_langmem.signing import BASE_ABSENT, EmemSigner, coerce_signer
+from emem_langmem.signing import BASE_ABSENT, EmemSigner, b32_nopad_lc, coerce_signer
 
 # LangChain BaseStore is generic over (K, V); we standardise on
 # (path-string, opaque-bytes) — the most flexible shape for downstream
@@ -63,6 +72,8 @@ except PackageNotFoundError:  # running from a source checkout, not installed
     _VERSION = "0+unknown"
 _USER_AGENT = f"emem-langmem/{_VERSION} (+https://emem.dev)"
 _MEMORIES_ROOT = "/memories"
+# Marks a value that is not text, so a read can tell it from text.
+_BINARY_PREFIX = "data:application/octet-stream;base64,"
 _KEYS_URL = "https://emem.dev/account/connect#keys"
 
 
@@ -110,16 +121,20 @@ def _key_to_path(
 
 def _decode_value(content: object) -> Optional[_V]:
     """emem's memory_view returns the file body in a `content` field that
-    may be a string (text), a base64-wrapped blob, or `None` for absent."""
+    may be a string (text, or bytes behind `_BINARY_PREFIX`), a
+    base64-wrapped blob, or `None` for absent."""
     if content is None:
         return None
     if isinstance(content, (bytes, bytearray)):
         return bytes(content)
     if isinstance(content, str):
+        if content.startswith(_BINARY_PREFIX):
+            try:
+                return base64.b64decode(content[len(_BINARY_PREFIX) :], validate=True)
+            except (binascii.Error, ValueError):
+                pass  # not ours: a text that only begins like one
         return content.encode("utf-8")
     if isinstance(content, dict) and "base64" in content:
-        import base64
-
         return base64.b64decode(content["base64"])
     # Fallback: serialise as JSON. Useful when the responder returns
     # a structured listing (e.g. directory walk).
@@ -127,16 +142,45 @@ def _decode_value(content: object) -> Optional[_V]:
 
 
 def _encode_value(value: _V) -> str:
-    """Encode bytes for transport. Text bytes pass through as UTF-8;
-    anything else is base64-wrapped."""
+    """Encode bytes for transport. Text bytes pass through as UTF-8; anything
+    else becomes `_BINARY_PREFIX` and base64. So does a text that begins with
+    that prefix, or a read would decode it."""
     if not isinstance(value, (bytes, bytearray)):
         raise TypeError(f"value must be bytes, got {type(value).__name__}")
     try:
-        return value.decode("utf-8")
+        text = value.decode("utf-8")
     except UnicodeDecodeError:
-        import base64
+        text = None
+    if text is not None and not text.startswith(_BINARY_PREFIX):
+        return text
+    return _BINARY_PREFIX + base64.b64encode(value).decode("ascii")
 
-        return base64.b64encode(value).decode("ascii")
+
+def _omitted_cid(view: dict, path: str) -> Optional[str]:
+    """The file_cid of a note whose text was left out of the MCP reply for its
+    size, else None. Returning None as the value would say "no such key"."""
+    if view.get("content") is not None:
+        return None
+    if view.get("sealed") is True:
+        raise EmemStoreError(f"{path} is a sealed note; this store cannot open it")
+    cid = view.get("file_cid")
+    if not isinstance(view.get("_emem_truncation"), dict):
+        return None
+    if not isinstance(cid, str) or not cid:
+        raise EmemStoreError(
+            f"{path} is too large for one MCP reply, and the reply names no file_cid"
+        )
+    return cid
+
+
+def _checked_body(body: bytes, cid: str, path: str) -> _V:
+    """The bytes of a note read over HTTP, held to the file_cid it was named by."""
+    if b32_nopad_lc(blake3(body).digest()[:16]) != cid:
+        raise EmemStoreError(
+            f"{path}: the bytes read do not hash to file_cid {cid}. "
+            "The note changed between two calls, or the reply was altered. Read it again."
+        )
+    return _decode_value(body.decode("utf-8")) or b""
 
 
 class EmemStore(BaseStore[_K, _V]):
@@ -195,7 +239,7 @@ class EmemStore(BaseStore[_K, _V]):
         self.root = self.signer.namespace_root if self.signer else _MEMORIES_ROOT
         self._headers = {"user-agent": _USER_AGENT, **(headers or {})}
         key = str(os.environ.get("EMEM_API_KEY", "") if api_key is None else api_key).strip()
-        # Every request goes to {base_url}/mcp, so the key reaches no other host.
+        # Every request goes to {base_url}, so the key reaches no other host.
         if key and not any(k.lower() == "authorization" for k in self._headers):
             self._headers["authorization"] = f"Bearer {key}"
         self._client = httpx.Client(timeout=timeout, headers=self._headers)
@@ -250,6 +294,9 @@ class EmemStore(BaseStore[_K, _V]):
         _raise_for_status(r)
         return _unwrap_mcp(r.json(), tool, signer=self.signer)
 
+    def _note_url(self, path: str) -> str:
+        return f"{self.base_url}{quote(path)}"
+
     # ---------- BaseStore sync surface ----------
 
     def mget(self, keys: Sequence[_K]) -> list[Optional[_V]]:
@@ -263,7 +310,13 @@ class EmemStore(BaseStore[_K, _V]):
                     out.append(None)
                     continue
                 raise
-            out.append(_decode_value(resp.get("content")))
+            cid = _omitted_cid(resp, path)
+            if cid is None:
+                out.append(_decode_value(resp.get("content")))
+                continue
+            r = self._client.get(self._note_url(path), headers={"accept": "text/markdown"})
+            _raise_for_status(r)
+            out.append(_checked_body(r.content, cid, path))
         return out
 
     def _create_base(self, path: str) -> Optional[str]:
@@ -362,7 +415,15 @@ class EmemStore(BaseStore[_K, _V]):
                     out.append(None)
                     continue
                 raise
-            out.append(_decode_value(resp.get("content")))
+            cid = _omitted_cid(resp, path)
+            if cid is None:
+                out.append(_decode_value(resp.get("content")))
+                continue
+            r = await self._async_client.get(
+                self._note_url(path), headers={"accept": "text/markdown"}
+            )
+            _raise_for_status(r)
+            out.append(_checked_body(r.content, cid, path))
         return out
 
     async def amset(self, key_value_pairs: Sequence[tuple[_K, _V]]) -> None:

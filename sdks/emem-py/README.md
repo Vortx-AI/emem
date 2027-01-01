@@ -295,6 +295,10 @@ does not show that a measurement is right: only that this is what the key
 signed. A missing fact, a changed value and a fact that no receipt lists each
 make `ok` false.
 
+Many values are signed as 32-bit numbers. An answer may print such a number in
+full (3539.042236328125) or in its shortest form (3539.0422), as the open route
+does. From 2.5.4 both pass, and no other number does, however near.
+
 ### Check the signature alone
 
 `verify_receipt_offline(receipt)` and `Client.verify_receipt(receipt)` check

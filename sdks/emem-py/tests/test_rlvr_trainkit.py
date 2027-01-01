@@ -374,6 +374,25 @@ class AgainstTheStandin(unittest.TestCase):
             self.assertEqual(set(info["status"].values()), {"refused:episode_not_scored"})
             self.assertEqual((reward, info["scored"], info["records"]), (0.0, 0, []))
 
+    def test_spent_reads_count_as_an_abstention_and_not_the_floor(self):
+        def step(code, named=True):
+            with self.Standin(refuse_after=(1, code)) as s:
+                env = ReplayEnv("test-t2m", http=self.http(s))
+                obs, _ = env.reset(as_of="2026-10-01")
+                first, second = (t["cid"] for t in obs["tasks"])
+                action = {first: [10, 15, 20]}
+                if named:
+                    action[second] = [10, 15, 20]
+                _, reward, _, _, info = env.step(action)
+                self.assertEqual(info["status"][second], f"refused:{code}")
+                self.assertAlmostEqual(reward, (info["rewards"][first] + info["counted"][second]) / 2)
+                return info["counted"][second]
+
+        for code in ("episode_upstream_spent", "episode_over_plan", "internal"):
+            self.assertEqual((step(code), step(code, named=False)), (0.0, 0.0), code)
+        # A refusal that the agent caused keeps the floor.
+        self.assertEqual(step("episode_call_limit"), -1.0)
+
     def test_step_refuses_a_task_the_episode_did_not_assign(self):
         with self.Standin() as s:
             env = ReplayEnv("test-t2m", http=self.http(s))

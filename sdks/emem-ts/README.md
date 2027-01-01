@@ -213,6 +213,11 @@ not show that a measurement is right: only that this is what the key signed.
 `verifyReceiptOffline(receipt)` checks the signature alone, and its verdict
 has `valuesChecked: false`.
 
+Many values are signed as 32-bit numbers. An answer may print such a number in
+full (3539.042236328125) or in its shortest form (3539.0422), as the open route
+does. Both pass, and no other number does, however near. Version 2.5.3 on npm
+takes the full form only.
+
 Both trust one key: that of emem.dev, which the package holds as
 `EMEM_DEV_KEY`. A receipt that another key signed gives `foreign_key`,
 however good its signature is, because anybody can make a key. For a node of

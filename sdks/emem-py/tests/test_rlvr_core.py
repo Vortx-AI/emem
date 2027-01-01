@@ -6,6 +6,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import os
+import sys
 
 import pytest
 
@@ -240,6 +241,7 @@ def test_leaderboard_skill_is_a_ratio_of_sums():
 
 
 def test_a_bad_forecast_sent_malformed_does_not_raise_the_skill():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from test_rlvr_golden import history, quantile_task
 
     t = quantile_task()

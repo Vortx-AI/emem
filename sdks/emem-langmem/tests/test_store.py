@@ -76,12 +76,94 @@ def test_value_round_trip_text():
     assert _decode_value(encoded) == b"hello world"
 
 
-def test_value_round_trip_binary():
-    raw = bytes(range(256))
+@pytest.mark.parametrize(
+    "raw",
+    [
+        bytes(range(256)),
+        b"\xff",
+        # Text that begins like a wrapped value must come back as itself.
+        b"data:application/octet-stream;base64,aGk=",
+        b"data:application/octet-stream;base64,",
+    ],
+)
+def test_value_round_trip_binary(raw):
     encoded = _encode_value(raw)
-    # Should base64-encode non-UTF8
-    import base64
-    assert base64.b64decode(encoded) == raw
+    assert encoded.startswith("data:application/octet-stream;base64,")
+    assert _decode_value(encoded) == raw
+
+
+def test_text_that_only_begins_like_a_wrapped_value_stays_text():
+    text = "data:application/octet-stream;base64,not base64!"
+    assert _decode_value(text) == text.encode()
+
+
+def test_bare_base64_of_an_older_release_stays_text():
+    assert _decode_value("/wD+") == b"/wD+"
+
+
+def _large_note(body: bytes, mirror: bool = False, **more) -> httpx.Response:
+    from blake3 import blake3
+
+    from emem_langmem.signing import b32_nopad_lc
+
+    view = {
+        "kind": "file",
+        "path": "/memories/a b",
+        "file_cid": b32_nopad_lc(blake3(body).digest()[:16]),
+        "content": None,
+        "_emem_truncation": {
+            "omitted_fields": [{"field": "content", "stub": {"_omitted": True}}]
+        },
+        **more,
+    }
+    result = {"content": [{"type": "text", "text": json.dumps(view)}]}
+    if mirror:  # the structured copy leaves an omitted key out
+        result["structuredContent"] = {k: v for k, v in view.items() if v is not None}
+    return httpx.Response(200, json={"jsonrpc": "2.0", "id": "x", "result": result})
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+@respx.mock
+def test_mget_reads_a_note_too_large_for_one_reply(mirror):
+    """It answered None, which says that the key does not exist."""
+    body = b"line\r\n" * 9000
+    respx.post("https://emem.dev/mcp").mock(return_value=_large_note(body, mirror))
+    get = respx.get("https://emem.dev/memories/a%20b").mock(
+        return_value=httpx.Response(200, content=body)
+    )
+    store = EmemStore(base_url="https://emem.dev", api_key="emk_test")
+    assert store.mget(["a b"]) == [body]
+    assert get.calls[0].request.headers["authorization"] == "Bearer emk_test"
+
+
+@respx.mock
+def test_mget_refuses_large_bytes_that_do_not_match_their_cid():
+    respx.post("https://emem.dev/mcp").mock(return_value=_large_note(b"x" * 30000))
+    respx.get("https://emem.dev/memories/a%20b").mock(
+        return_value=httpx.Response(200, content=b"y" * 30000)
+    )
+    with pytest.raises(EmemStoreError, match="do not hash"):
+        EmemStore(base_url="https://emem.dev", api_key="").mget(["a b"])
+
+
+@respx.mock
+def test_mget_does_not_call_a_sealed_note_missing():
+    respx.post("https://emem.dev/mcp").mock(return_value=_large_note(b"", sealed=True))
+    with pytest.raises(EmemStoreError, match="sealed"):
+        EmemStore(base_url="https://emem.dev", api_key="").mget(["a b"])
+
+
+@respx.mock
+def test_amget_reads_a_note_too_large_for_one_reply():
+    import asyncio
+
+    body = b"\xc3\xa9" * 20000
+    respx.post("https://emem.dev/mcp").mock(return_value=_large_note(body))
+    respx.get("https://emem.dev/memories/a%20b").mock(
+        return_value=httpx.Response(200, content=body)
+    )
+    store = EmemStore(base_url="https://emem.dev", api_key="")
+    assert asyncio.run(store.amget(["a b"])) == [body]
 
 
 @respx.mock
@@ -241,7 +323,9 @@ def test_mset_signs_the_encoded_file_text_not_the_raw_value():
     EmemStore(base_url="https://emem.dev", signing_key=_SEED).mset([("blob", raw)])
 
     args = _args_of(captured)
-    assert base64.b64decode(args["file_text"]) == raw
+    assert args["file_text"] == (
+        "data:application/octet-stream;base64," + base64.b64encode(raw).decode()
+    )
     _verify_block(args["attester"], "create", args["path"], args["file_text"].encode("utf-8"))
 
 

@@ -424,12 +424,16 @@ class Pack:
             "split": r["split"],
         }
 
-    def asked(self, cid: str, n: int = 3) -> List[Tuple[str, str, str]]:
+    def asked(self, cid: str, n: int = 3, last: int = 14) -> List[Tuple[str, str, str]]:
         """The readings a prompt with `cite` asks the model to state: the
-        newest `n` admitted context readings, as (cell, band, time). It is the
-        `asked` of `claims.grounded_reward`."""
+        newest `n` that have a value, of the newest `last` admitted context
+        readings, as (cell, band, time). A reading without a value (a signed
+        absence, `None` in the prompt) is not asked for: nobody can state it.
+        It is the `asked` of `claims.grounded_reward`. For a prompt made with
+        another `last`, pass the same `last` here."""
         o = self.observation(cid)
-        return [(o["cell"], o["band"], c["valid_iso"]) for c in o["context"][-n:]] if n > 0 else []
+        have = [c for c in (o["context"][-last:] if last > 0 else []) if c["value"] is not None]
+        return [(o["cell"], o["band"], c["valid_iso"]) for c in have[-n:]] if n > 0 else []
 
     def prompt(self, cid: str, last: int = 14, usual: bool = False, cite: bool = False) -> str:
         """A question for a language model, from `observation` only: the task,
@@ -437,7 +441,8 @@ class Pack:
         the usual range (the reference the reward is measured against, made
         from earlier years) and the reward rule, so a model knows what it is
         paid for. With `cite` each reading carries its `emem:fact:` token, and
-        the prompt also asks for the readings of `asked`, each with its token."""
+        the prompt also asks for the readings of `asked`, each with its token.
+        When none of them has a value, it asks for none."""
         o = self.observation(cid)
         levels = (o["form"].get("quantiles") or {}).get("levels")
         ctx = o["context"][-last:] if last else []
@@ -463,12 +468,12 @@ class Pack:
             f"(cell {o['cell']}), {which}. It is now {o['lock_iso']}; "
             f"readings published by now end at {_iso(o['bound']['newest_admissible'])}. "
             f"The last {len(lines)} readings{same}:\n" + "\n".join(lines) + (self._usual_text(cid) if usual else "") + f"\n{ask}"
-            + (self._cite_text(cid, ctx) if cite and ctx else "")
+            + (self._cite_text(cid, ctx) if cite and any(c["value"] is not None for c in ctx) else "")
         )
 
     def _cite_text(self, cid: str, ctx: Sequence[Mapping[str, Any]]) -> str:
-        times = ", ".join(at for _, _, at in self.asked(cid, min(3, len(ctx))))
-        unit = self._facts_unit(ctx[-1]["fact"])
+        times = ", ".join(at for _, _, at in self.asked(cid, last=len(ctx)))
+        unit = self._facts_unit(next(c["fact"] for c in reversed(ctx) if c["value"] is not None))
         example = json.dumps({"cell": "...", "band": "...", "when": "...", "value": 0.0, "unit": unit, "cite": "emem:fact:..."})
         return (
             f"\nIn the same JSON object, under \"claims\", state the readings of {times}, "

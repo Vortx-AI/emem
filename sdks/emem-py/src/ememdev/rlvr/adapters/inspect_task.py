@@ -116,7 +116,7 @@ def desk_task(desk: Any = None, family: str = "watch", split: str = "valid", lim
                 if state.completed and not ep.done:
                     break
             state.metadata["pay"], state.metadata["finished"] = ep.pay(), ep.done
-            state.metadata["refused"] = len(ep.refused)
+            state.metadata["refused"], state.metadata["valid"] = len(ep.refused), not ep.no_answer()
             return state
 
         return solve
@@ -126,7 +126,7 @@ def desk_task(desk: Any = None, family: str = "watch", split: str = "valid", lim
         async def score(state: Any, target: Any) -> Any:
             m = state.metadata
             return Score(value=float(m["pay"]), explanation=f"by {PAY[family]}; {m['refused']} replies not used",
-                         metadata={k: m[k] for k in ("task", "finished", "refused")})
+                         metadata={k: m[k] for k in ("task", "finished", "refused", "valid")})
 
         return score
 

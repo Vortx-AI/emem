@@ -129,8 +129,11 @@ class World:
     resolved commits."""
 
     def __init__(self, *, void_cells=(), day_cap: Optional[int] = None, busy_first: int = 0,
-                 measurement: bool = True, line_extra: bool = True, not_scored_first: int = 0) -> None:
+                 measurement: bool = True, line_extra: bool = True, not_scored_first: int = 0,
+                 refuse_after: Optional[Tuple[int, str]] = None) -> None:
         self.not_scored_first = not_scored_first
+        # (n, code): an episode takes n answers and refuses the next ones with code.
+        self.refuse_after = refuse_after
         self.facts: Dict[str, bytes] = {}
         self.episodes: Dict[str, Dict[str, Any]] = {}
         self.void_cells = set(void_cells)
@@ -402,6 +405,8 @@ class World:
             if self.not_scored_first > 0:
                 self.not_scored_first -= 1
                 return err("episode_not_scored", "the answer is not taken, and may be sent again: the upstream read failed")
+            if self.refuse_after and len(ep["answers"]) >= self.refuse_after[0]:
+                return err(self.refuse_after[1], "a refusal of the stand-in")
             cid = args.get("task")
             task = next((t for t in ep["tasks"] if t.cid() == cid), None)
             if task is None:

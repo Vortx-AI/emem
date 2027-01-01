@@ -144,6 +144,13 @@ def _task_view(t: Mapping[str, Any]) -> Dict[str, Any]:
     }
 
 
+NOT_THE_FORECAST = frozenset({"episode_upstream_spent", "episode_over_plan", "internal"})
+"""Refusals of an answer that say nothing about the forecast: this episode's
+upstream reads are spent, the account's plan is, or the server failed. Such a
+task counts 0. It gains a policy nothing to cause one: an abstention counts 0
+too."""
+
+
 def _mean(xs: Iterable[float]) -> Optional[float]:
     xs = list(xs)
     return sum(xs) / len(xs) if xs else None
@@ -237,7 +244,10 @@ class ReplayEnv:
         `reward` is `rlvr_mean@2`: the mean over the tasks with an outcome.
         A task that `action` does not name is sent as "abstain"
         (`info["unanswered"]` lists it), and an answer the server refused
-        counts the task's floor (0 when the network or a busy server lost it), so the tasks in the mean never depend on the
+        counts the task's floor. It counts 0, as an abstention does, when the
+        reason was not the forecast: the network or a busy server lost it, or
+        the episode's upstream reads or the plan's readings were spent
+        (`NOT_THE_FORECAST`). So the tasks in the mean never depend on the
         action. `info["counted"]` gives what each task counts and
         `info["scored"]` how many there are; with none, the reward is 0.0.
         `info["mean_of_answered"]` is the mean before `ememdev` 2.5.3
@@ -276,6 +286,8 @@ class ReplayEnv:
                         self.http.sleep(self.http.backoff(attempt, None))
                         continue
                     status[cid] = "answered" if e.code == "episode_already_answered" else f"refused:{e.code}"
+                    if e.code in NOT_THE_FORECAST:
+                        outage.add(cid)
                 except RlvrHTTPError as e:
                     # Whether it was taken shows in the records at close.
                     status[cid] = f"refused:{e.code}"
@@ -447,7 +459,8 @@ class RunSummary:
 
 def _counted(tasks: Iterable[Mapping[str, Any]], rewards: Mapping[str, Optional[float]], status: Mapping[str, str], outage: Set[str]) -> Dict[str, float]:
     """What each task with an outcome counts in `rlvr_mean@2`. An answer lost
-    to the network or to a busy server counts as an abstention, not the floor."""
+    to the network, to a busy server or to spent reads counts as an
+    abstention, not the floor."""
     out: Dict[str, float] = {}
     for t in tasks:
         cid, r, said = t["cid"], rewards.get(t["cid"]), status.get(t["cid"], "")
