@@ -30,6 +30,10 @@ python baselines.py work packs
 
 Compare the `pack` line of each `packs/*/manifest.json` with the published one: it is the root over the four data files of a pack.
 
+We did this on 1 January 2027, from the NOAA files we kept on 22 December. All 24 packs came out byte for byte the same, apart from the
+signatures, which need our key. With the published signatures put back in, all 25 archives had the hashes in the published `SHA256SUMS`.
+That run used Python 3.12, pyarrow 27.0.0, numpy 2.5.5 and ememdev 2.5.4, not 2.5.0 as above. It did not run `fetch.py` again.
+
 NOAA changes its year files as late values come in. Files that you fetch today are not the ones of 22 December, so your roots can differ. Each
 published `manifest.json` lists the size and the hashes of the files we read, under `source_files`.
 
