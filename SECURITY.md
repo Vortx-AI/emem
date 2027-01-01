@@ -1,22 +1,28 @@
 # emem Security Policy
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-28_
 
 emem is an Apache-2.0, pure-Rust, content-addressed protocol. Vortx AI
 Private Limited (India) operates the canonical responder at
-`https://emem.dev`. A mirror runs at `https://vortx-ai-emem.hf.space`.
+`https://emem.dev`. A second public node, with its own key, runs at
+`https://vortx-ai-emem.hf.space`.
 On `https://emem.dev`, most reads need a signed-in account: sign in once, and
 your AI connects with OAuth or an API key
 ([Accounts](https://emem.dev/docs/accounts.html)). Checking a receipt or a
 token needs no account and works offline. A node that you run has no
 accounts. This policy covers the protocol code and the hosted instance. See also
-[Privacy](/privacy) and [Terms](/terms).
+[Privacy](https://emem.dev/privacy) and [Terms](https://emem.dev/terms).
 
 For the trust model itself (what a receipt proves, the transparency log,
 witnesses), read
 [docs/security.md](https://github.com/Vortx-AI/emem/blob/main/docs/security.md)
 and the
 [threat model](https://github.com/Vortx-AI/emem/blob/main/docs/security/threat-model.md).
+
+## No outside audit
+
+No outside party has audited emem, and no audit is planned now. The code is
+open, so you can read it and test it yourself.
 
 ## Report a vulnerability
 
@@ -125,17 +131,17 @@ It does not check the load-shedding row.
 |---|---|
 | TLS | TLS 1.2 and 1.3 only, modern ciphers, an ACME certificate. On 7 November 2026, emem.dev used TLS 1.3 and the issuer was `Let's Encrypt`. |
 | HSTS | `max-age=31536000; includeSubDomains; preload` |
-| CSP | `default-src 'self'`. Scripts need a hash or an allowed origin; scripts get no `unsafe-inline`. The live allow list also names `esm.sh` and `cdn.redocly.com` for scripts and `fonts.googleapis.com` for styles. The list names no analytics origin. |
+| CSP | The website's own pages: `default-src 'none'`. The pages the server makes, sign-in among them: `default-src 'self'`. Scripts need a hash or an allowed origin; scripts get no `unsafe-inline`. On the server's pages the allow list also names `esm.sh` and `cdn.redocly.com` for scripts. Styles and typefaces come only from the server itself. The list names no analytics origin. |
 | Other headers | `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and the CSP directives `frame-ancestors`, `base-uri` and `form-action`. CSP controls framing, not `X-Frame-Options`. |
 | Body cap | 16 MiB on POST endpoints (413 when larger). `EMEM_BODY_LIMIT_MB`. |
 | Request timeout | 40 s (504 when longer). `EMEM_TIMEOUT_SECS`. |
 | Load shedding | 128 requests in flight across the process. The next request gets a fast 503. `EMEM_MAX_INFLIGHT`. |
 | Per-IP rate limit | 1800 req/min sustained, 300 burst, `Retry-After: 1`. `EMEM_RATE_LIMIT_RPS` and `EMEM_RATE_LIMIT_BURST`. |
 | Identity | The responder keeps its ed25519 secret in a file with mode 0600 and never writes it to a log. |
-| Encrypted questions in Ask (preview) | Off unless the operator turns on `EMEM_EDGE_PREVIEW` and `EMEM_EDGE_ASK`. The browser seals the question to emem's key of the day; emem opens it to answer. The post-quantum part in the browser is `@noble/post-quantum` 0.7.1, which its authors say has not been independently audited. Nobody outside the project has reviewed the whole. |
+| Encrypted questions in Ask (preview) | Off unless the operator turns on `EMEM_EDGE_PREVIEW` and `EMEM_EDGE_ASK`, and then only for the accounts named in `EMEM_EDGE_TEST_ACCOUNTS`. The browser seals the question to emem's key of the day; emem opens it to answer. The post-quantum part in the browser is `@noble/post-quantum` 0.7.1, which its authors say has not been independently audited. Nobody outside the project has reviewed the whole. |
 | Receipts | Each fact read carries a signed receipt. You can verify it offline, or with `/v1/verify_receipt`. |
 | Storage | redb for facts and accounts, sled for side indexes. Facts have content-addressed keys. No SQL. This row named only sled until 25 December 2026. |
-| `unsafe` code | `#![forbid(unsafe_code)]` in every crate except `emem-airgap`, `emem-scorecard` and `emem-sleep-agent`. The bin targets in `crates/emem-cli/src/bin/`, `emem-server` included, do not carry the attribute either. The `emem-guard` binary (`crates/emem-guard/src/bin/emem-guard.rs`) does not carry it. None of these uses `unsafe`. |
+| `unsafe` code | `#![forbid(unsafe_code)]` at the root of every crate. The bin targets in `crates/emem-cli/src/bin/`, `emem-server` included, do not carry the attribute. The `emem-guard` binary (`crates/emem-guard/src/bin/emem-guard.rs`) does not carry it. None of these uses `unsafe`. |
 
 ## Cryptographic invariants we patch at once
 

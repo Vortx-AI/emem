@@ -1,12 +1,13 @@
 # emem Terms of Service
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-28_
 
 These terms govern your use of the canonical emem responder operated by
-**Vortx AI Private Limited** (India) at `https://emem.dev` (and mirrored
-at `https://vortx-ai-emem.hf.space`). The protocol itself is Apache-2.0
+**Vortx AI Private Limited** (India) at `https://emem.dev`, and of our
+second public node at `https://vortx-ai-emem.hf.space`, which runs at Hugging
+Face and signs with its own key. The protocol itself is Apache-2.0
 and self-hosting is unrestricted; these terms cover only the public hosted
-instance.
+instances.
 
 ## 1. The service
 
@@ -19,8 +20,10 @@ discovery stay open: the responder's public key, the transparency log, and
 content fetched by its exact content id. Servers the operator runs may be
 admitted by their network address as trusted servers; each acts as a
 service account the operator holds. Endpoints are rate-limited, and the
-Personal plan is free (section 4b). L2 write endpoints (`/v1/attest`,
-`/v1/challenge`) require a registered ed25519 attester key.
+Personal plan is free (section 4b). Signed writes to the shared record
+(`/v1/attest`, `/v1/derive`) need an account with the publish scope and an
+ed25519 key. A fact at a place's own address is accepted only from our own
+key, an enrolled device, or a key that we list.
 
 ## 2. Acceptable use
 
@@ -33,12 +36,13 @@ You agree not to:
 - Submit attestations you know to be false, or attestations that violate
   the intellectual-property or privacy rights of third parties.
 - Use emem to identify, locate, or surveil specific natural persons. emem
-  serves geographic cells (~305 m today), not people.
+  serves geographic cells (about 10 m at the equator), not people.
 - Attempt to circumvent rate limits, DoS the service, or extract data at a
   rate inconsistent with normal agent use.
 - Use `emem_backfill` to drive sustained high-volume historical fetches
   that would impact upstream open-data providers (MODIS, ORNL DAAC,
-  Microsoft Planetary Computer, etc.). Backfill is rate-limited per-IP;
+  Microsoft Planetary Computer, etc.). The rate limit in section 3 and your
+  plan's allowance of new readings apply to it;
   for bulk historical processing, run a self-hosted responder against the
   same open-data sources.
 - Re-publish bulk corpus exports under a more restrictive licence than the
@@ -63,9 +67,8 @@ When you submit an attestation:
 - You warrant that you own the ed25519 attester key and are authorised to
   bind that identity to the submitted facts.
 - The submitted facts become part of the public, content-addressed corpus
-  and **cannot be retracted** (other attesters can submit a `Challenge`,
-  which marks the fact as disputed but does not delete it; content
-  addressing is by design).
+  and **cannot be retracted**. A correction is a new record beside the old
+  one. It does not delete the old one; content addressing is by design.
 - The responder may re-sign your attestation under its own identity for
   redistribution; this does not transfer authorship.
 
@@ -109,15 +112,16 @@ write to it:
 - **Accounts.** Connecting an AI over MCP, publishing and reading over REST need an account (section 1). An account is for one person; keep your sign-in method and API keys safe, and tell us if you think someone else is using your account.
 - **You are responsible for the agents and apps you connect.** They act for your account within the permissions you approve on the consent page, and you can withdraw them at any time on the Connect your AI page.
 - **Your private content is yours.** You give us the permission needed to store, sign and serve it to you and to the people you share it with. Publishing (writing to the shared space under your name) happens only through a connection you allowed to publish.
-- **Plans.** The Personal plan is free and has the monthly limits shown on the plans page. Paid plans renew monthly through Razorpay or PayPal until cancelled. A cancellation takes effect at the end of the period paid for. Past a plan's monthly limit, calls answer with the limit reached until the next month or an upgrade. We give 30 days' notice of a price change for an existing subscription. Refunds follow the law that applies to you.
+- **Plans.** The Personal plan is free and has the monthly limits shown on the plans page. Paid plans renew monthly through Razorpay or PayPal until cancelled. A cancellation takes effect at the end of the period paid for. Past a plan's monthly limit, calls answer with the limit reached until the next month or an upgrade. We give 30 days' notice of a price change for an existing subscription. If the payment provider reports that a payment failed and stops the subscription, the plan ends at once, and it comes back when the payment succeeds. The [refund policy](https://emem.dev/docs/policies/refunds/) is part of these terms and says when we give money back. It follows the laws of India (section 10). If a law that protects you as a consumer gives you more, you keep that right.
 - **Suspension.** We may suspend an account that breaks section 2, attacks the service or other users, or does not pay, and we tell you why.
-- **Closing.** You can close your account at any time from Settings; see the privacy policy for what is deleted.
+- **Closing.** You can close your account at any time from Settings; see the privacy policy for what is deleted. Closing ends a paid plan at once, and you lose the days left. To use them, cancel first and close the account when the period ends.
+- **Data processing agreement.** We make one client by client, for government, banks and enterprise. [How to ask for one](https://emem.dev/docs/policies/data-processing/).
 
 ## 5. Third-party data and licences
 
 emem auto-materialises facts from public open-data providers (Copernicus,
 JRC, Hansen, ESA, Overture, OSM, Open-Meteo, MET Norway, MODIS / ORNL
-DAAC, Microsoft Planetary Computer, Tessera, …). Each provider's licence
+DAAC, NASA POWER, Microsoft Planetary Computer, …). Each provider's licence
 applies to the underlying values and is surfaced via `/v1/sources`. The
 responder's signed receipt covers *the responder's promise that the fact
 was fetched from the named source at the named time*, not the upstream
@@ -152,7 +156,7 @@ Apache-2.0. The licence file is `LICENSE` in
 ## 10. Governing law
 
 These terms are governed by the laws of India. The seat of jurisdiction
-is the courts of the city where Vortx AI Private Limited is registered.
+is the courts of Ranchi, India, where Vortx AI Private Limited is registered.
 
 ## 11. Changes
 
@@ -163,7 +167,8 @@ is `TERMS.md` in the repo; the live HTTPS rendering is at
 
 ## 12. Contact
 
-- Issues, support, security: <https://github.com/Vortx-AI/emem/issues>
+- Faults and questions that are not secret: <https://github.com/Vortx-AI/emem/issues>
+- A security weakness: **avijeet@vortx.ai**, never a public issue. See the [security policy](https://emem.dev/security).
 - Legal / commercial / data-subject-rights: **avijeet@vortx.ai**
 
 The hosted responder is operated by **Vortx AI Private Limited** (India).
