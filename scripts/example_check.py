@@ -333,11 +333,29 @@ def run_one(cmd: str, origin: str, timeout: int = 90):
     return status, body
 
 
+# The address a node of your own has in the docs. The routes are the same.
+OWN_NODE = re.compile(r"https?://(?:emem\.dev|127\.0\.0\.1:5051|localhost:5051)(?![\w.])")
+
+
+def curl_argv(cmd: str, origin: str) -> list[str]:
+    """The curl call of an example: no pipe, comment or `> file` after it.
+    curl takes each of those words for one more address, and reports 000."""
+    lex = shlex.shlex(OWN_NODE.sub(origin, cmd), posix=True, punctuation_chars="|>")
+    lex.whitespace_split = True
+    argv = []
+    for word in lex:
+        if word.startswith("|"):
+            break
+        if word.startswith(">"):
+            next(lex, None)
+            continue
+        argv.append(word)
+    return argv
+
+
 def _run_once(cmd: str, origin: str, timeout: int = 90):
-    cmd = re.sub(r"https?://emem\.dev", origin, cmd)
-    cmd = cmd.split("|")[0].strip()          # drop a trailing | jq
     try:
-        argv = shlex.split(cmd)
+        argv = curl_argv(cmd, origin)
     except ValueError as e:
         return None, f"unparseable: {e}"
     # force a body-only, status-reporting invocation

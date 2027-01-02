@@ -29,6 +29,16 @@ class Verdicts(unittest.TestCase):
         self.assertFalse(ec.model_refused(ec.verdict("200", BROKEN)))
         self.assertFalse(ec.model_refused(ec.verdict("502", "")))
 
+    def test_curl_gets_the_address_and_nothing_after_it(self):
+        for cmd, want in (
+            ('curl -s "https://emem.dev/v1/tree/x?row=3" > row.json', ["curl", "-s", "http://o/v1/tree/x?row=3"]),
+            ("curl -s https://emem.dev/v1/rlvr/decks   # open, no account", ["curl", "-s", "http://o/v1/rlvr/decks"]),
+            ("curl -s http://127.0.0.1:5051/v1/demos | jq -c 'keys'", ["curl", "-s", "http://o/v1/demos"]),
+            ("curl https://emem.dev/v1/ask -d '{\"q\":\"a > b | c # d\"}'", ["curl", "http://o/v1/ask", "-d", '{"q":"a > b | c # d"}']),
+            ("curl https://emem.dev.example/x", ["curl", "https://emem.dev.example/x"]),
+        ):
+            self.assertEqual(ec.curl_argv(cmd, "http://o"), want)
+
     def run_with(self, body):
         cmd = "curl -s https://emem.dev/v1/bands"
         page = ec.REPO / "README.md"
