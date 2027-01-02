@@ -7,6 +7,12 @@ to verify.
 
 ## [Unreleased]
 
+### Plugins 2.5.9: the tool names of `/mcp` since 2 January 2027
+
+- Since release 7.9.35 each account tool on `/mcp` does one operation, so a client can let an agent read without letting it delete. `emem_files`, `emem_org`, `emem_watch`, `emem_pack` and `emem_web` are now tools such as `emem_files_read` and `emem_files_remove`. The old five names no longer run on `/mcp`.
+- The skills and the README use the new names. `/mcp` lists 104 tools.
+- All plugins and `server.json` carry the number 2.5.9.
+
 ### Plugins 2.5.8: nothing is fetched, installed or run
 
 - No skill points an agent at a program of ours to download and run. The links to the reference verifiers, to the finished map example and to the guard's self-host procedure are out of the skills. The programs themselves are still in the repository.

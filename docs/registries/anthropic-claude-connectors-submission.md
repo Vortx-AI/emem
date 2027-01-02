@@ -1,6 +1,6 @@
 # Submit emem to the Anthropic Connectors Directory
 
-> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 2 January 2027: `/mcp` signs in with OAuth and lists 104 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
 
 This page is a checklist for the person who submits emem to the Claude
 Connectors Directory. It lists what the server already does, the listing
@@ -132,7 +132,7 @@ Core tools:
 Use cases: climate risk, crop monitoring, deforestation checks, wildfire
 and flood mapping, multi-agent fact sharing, audit reports.
 
-64 tools on /mcp after sign-in. Apache-2.0.
+104 tools on /mcp after sign-in. Apache-2.0.
 ```
 
 The old description said "no rate limits for reads". That is false: the

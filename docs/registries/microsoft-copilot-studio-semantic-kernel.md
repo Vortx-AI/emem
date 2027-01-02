@@ -1,6 +1,6 @@
 # Microsoft Copilot and Semantic Kernel listings
 
-> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 1 January 2027: `/mcp` signs in with OAuth and lists 64 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
+> **Since 1 December 2026 emem.dev asks for a free account on every MCP connection and on most REST reads.** Checked again on 2 January 2027: `/mcp` signs in with OAuth and lists 104 tools. Where this page says that reads need no account, it describes the state before that day, or a node that you run yourself.
 
 This page records how emem can reach three Microsoft surfaces, and the state of
 each path. We checked all states, counts and Microsoft requirements on

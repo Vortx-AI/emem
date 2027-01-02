@@ -27,10 +27,11 @@ Markdown, JSON and an icon. It installs nothing else.
 The file `.mcp.json` points to `https://emem.dev/mcp`. It uses
 streamable HTTP and OAuth 2.1: on first use Claude Code opens a browser to
 sign in and to choose what the connection may do (read, write private notes,
-share, publish, manage organisations). One `tools/list` call there returns 64
+share, publish, manage organisations). One `tools/list` call there returns 104
 tools on one page: the 18-tool core loop, the account tools, the private
-note verbs and the tools that the skills call (read on 30 December
-2026). `https://emem.dev/mcp` and
+note verbs and the tools that the skills call (read on 2 January
+2027). Each account tool does one operation: reading, adding and removing a
+file are three tools. `https://emem.dev/mcp` and
 `https://emem.dev/mcp/full` sign in the same way. On emem.dev the REST reads
 (ask, recall) need an account too; the website, the transparency log and the
 receipt verifier stay open without one. After an
@@ -138,7 +139,7 @@ check each number without trusting the prose.
 
 ## Third-party services
 
-Web search (`emem_web`) uses your own Brave Search, Tavily, Exa or SerpApi
+Web search (`emem_web_search`) uses your own Brave Search, Tavily, Exa or SerpApi
 key, saved in your account. Without one, web search is off. The search
 words go to the provider you chose.
 

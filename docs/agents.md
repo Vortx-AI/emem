@@ -69,7 +69,7 @@ The "Tier" column tells you which `tools/list` shows the tool.
 shows all tools, `core` and `extended`. The server runs any tool through `tools/call` on
 both endpoints. But many hosts let the model call only the tools that they listed, and
 refuse the rest with "No such tool available". That refusal comes from the host, not from
-emem. On emem.dev an OAuth sign-in lists 64 tools on `/mcp` and runs only those; an API
+emem. On emem.dev an OAuth sign-in lists 104 tools on `/mcp` and runs only those; an API
 key runs any tool by name. On such a host, connect `/mcp/full` and let the host follow `nextCursor` through the
 pages, or send the body to the REST route.
 
