@@ -18,6 +18,9 @@ name: publish-pypi-langmem
 #                          publish of a version)
 #   * release published  - cut a GitHub Release and the version in
 #                          sdks/emem-langmem/pyproject.toml is published
+#   * tag emem-langmem-v* - this package alone, without a release of the
+#                          others; the tag must name the version in
+#                          pyproject.toml
 #
 # Versions are immutable on PyPI; bump sdks/emem-langmem/pyproject.toml
 # before publishing a new release. `src/emem_langmem/__init__.py` does not
@@ -41,6 +44,8 @@ on:
         default: false
   release:
     types: [published]
+  push:
+    tags: ['emem-langmem-v*']
 
 permissions:
   contents: read
@@ -61,6 +66,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+
+      - name: the tag names the version
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          V=$(python -c "import tomllib;print(tomllib.load(open('sdks/emem-langmem/pyproject.toml','rb'))['project']['version'])")
+          [ "$TAG" = "emem-langmem-v$V" ] || { echo "tag $TAG, version $V"; exit 1; }
 
       - name: build sdist + wheel
         working-directory: sdks/emem-langmem

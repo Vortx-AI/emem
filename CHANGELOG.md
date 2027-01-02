@@ -47,6 +47,8 @@ These are the numbers in this repository. PyPI and npm can still have the versio
 - ememdev: the last turn of a desk run has `info["valid"]`, and `Episode.no_answer()` gives the reason when it is false. `ememdev.rlvr.settle` holds second versions of the desk pays, in which a run without an answer is paid less than any answer. The first versions stay the default, and pays by two versions are not to be compared.
 - ememdev: in a replay, a task that was lost because the reads of the episode or of the plan were spent, or because the server failed, counts 0, as an abstention does. It counted the floor.
 - emem-langmem: a note too large for one MCP reply is read from its own address and checked against its `file_cid`. `mget` gave `None` for it, as for a key that does not exist.
+- emem-langmem: a private note too large for one MCP reply is read whole, from the text block or with `resources/read`, and checked against its `file_cid`.
+- emem-langmem: `async with` and `await store.aclose()` close both clients. `close()` also closes the async client when no event loop runs.
 - emem-langmem: bytes that are not text come back as the same bytes. A value that an older version wrote stays base64 text.
 
 ### Plugins 2.5.6: tools first, and no key in the chat

@@ -7,12 +7,12 @@ block. The block binds the write to an ed25519 key:
     sig = ed25519(blake3(b"emem.memory_write.v2|" + verb + b"|"
                          + path + b"|" + body_hash + b"|" + base))
 
-`base` is the `file_cid` now at `path`, or `absent` when nothing is there.
-The v1 preimage (no `base`) is retired: the responder refuses it.
-
 and travels on the wire as::
 
     "attester": {"pubkey_b32": "<52 chars>", "sig_b32": "<103 chars>"}
+
+`base` is the `file_cid` now at `path`, or `absent` when nothing is there.
+The v1 preimage (no `base`) is retired: the responder refuses it.
 
 Both fields are base32-nopad, lowercase. The preimage shape is fixed so
 a client signs offline with no server round-trip. This module mirrors

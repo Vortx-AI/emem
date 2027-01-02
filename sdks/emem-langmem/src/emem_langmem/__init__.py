@@ -23,11 +23,11 @@ where the agent's other secrets live.
 
 `EmemStore` implements the four `BaseStore` verbs (`mget`, `mset`,
 `mdelete`, `yield_keys`) by issuing MCP `tools/call` requests to the
-emem responder against the six Anthropic memory-tool verbs (`memory_view`,
-`memory_create`, `memory_str_replace`, `memory_insert`, `memory_delete`,
-`memory_rename`). Every write is content-addressed and countersigned by
-the responder; every read carries a receipt verifiable offline at the
-responder's `/verify` page.
+emem responder. It uses three of its memory tools: `emem_memory_view`,
+`emem_memory_create` and `emem_memory_delete`. Every write is
+content-addressed and countersigned by the responder. The responder sends
+that receipt with each read of the note; the store drops it, because
+`BaseStore` has no place for it.
 
 `EmemSigner` is public for callers who drive the memory tools directly
 and need the same `attester` block.

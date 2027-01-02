@@ -37,6 +37,7 @@ it from `GET <base_url>/memories/...` and checks it against its `file_cid`.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -171,6 +172,33 @@ def _omitted_cid(view: dict, path: str) -> Optional[str]:
             f"{path} is too large for one MCP reply, and the reply names no file_cid"
         )
     return cid
+
+
+def _is_private(view: dict) -> bool:
+    """A private note of an account is not at a public address."""
+    return view.get("visibility") == "private"
+
+
+def _resource_call(view: dict, path: str) -> dict:
+    """The MCP request that the reply names for the whole text."""
+    named = view["_emem_truncation"].get("resource")
+    if not isinstance(named, dict) or named.get("method") != "resources/read":
+        raise EmemStoreError(
+            f"{path} is too large for one MCP reply, and the reply names no call that returns it"
+        )
+    return {
+        "jsonrpc": "2.0",
+        "id": str(uuid.uuid4()),
+        "method": "resources/read",
+        "params": named.get("params") or {},
+    }
+
+
+def _resource_text(envelope: dict, path: str) -> bytes:
+    try:
+        return envelope["result"]["contents"][0]["text"].encode("utf-8")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise EmemStoreError(f"{path}: resources/read returned no text") from None
 
 
 def _checked_body(body: bytes, cid: str, path: str) -> _V:
@@ -314,6 +342,11 @@ class EmemStore(BaseStore[_K, _V]):
             if cid is None:
                 out.append(_decode_value(resp.get("content")))
                 continue
+            if _is_private(resp):
+                r = self._client.post(f"{self.base_url}/mcp", json=_resource_call(resp, path))
+                _raise_for_status(r)
+                out.append(_checked_body(_resource_text(r.json(), path), cid, path))
+                continue
             r = self._client.get(self._note_url(path), headers={"accept": "text/markdown"})
             _raise_for_status(r)
             out.append(_checked_body(r.content, cid, path))
@@ -419,6 +452,13 @@ class EmemStore(BaseStore[_K, _V]):
             if cid is None:
                 out.append(_decode_value(resp.get("content")))
                 continue
+            if _is_private(resp):
+                r = await self._async_client.post(
+                    f"{self.base_url}/mcp", json=_resource_call(resp, path)
+                )
+                _raise_for_status(r)
+                out.append(_checked_body(_resource_text(r.json(), path), cid, path))
+                continue
             r = await self._async_client.get(
                 self._note_url(path), headers={"accept": "text/markdown"}
             )
@@ -483,20 +523,36 @@ class EmemStore(BaseStore[_K, _V]):
     # ---------- lifecycle ----------
 
     def close(self) -> None:
+        """Close the sync client, and the async one when no event loop runs in
+        this thread. In async code, `await store.aclose()` instead."""
+        self._client.close()
+        if self._async_client is None:
+            return
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            try:
+                asyncio.run(self._async_client.aclose())
+            except Exception:
+                pass  # its connections belonged to a loop that has ended
+
+    async def aclose(self) -> None:
+        """Close both clients from async code."""
         self._client.close()
         if self._async_client is not None:
-            try:
-                import asyncio
-
-                asyncio.get_event_loop().run_until_complete(self._async_client.aclose())
-            except Exception:
-                pass
+            await self._async_client.aclose()
 
     def __enter__(self) -> "EmemStore":
         return self
 
     def __exit__(self, *_exc: object) -> None:
         self.close()
+
+    async def __aenter__(self) -> "EmemStore":
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        await self.aclose()
 
 
 # ---------- helpers ----------
@@ -613,9 +669,18 @@ def _unwrap_mcp(envelope: dict, tool: str, *, signer: Optional[EmemSigner] = Non
         raise EmemStoreError(message)
     # MCP `tools/call` wraps the tool's actual return inside
     # `result.content[0].text` (text content) or `result.structuredContent`.
-    if "structuredContent" in result:
-        return result["structuredContent"]
+    # Near the size limit the structured copy is marked `_emem_truncation`, and
+    # the text block then holds more: for one, the text of a note.
+    copy = result.get("structuredContent")
     content = result.get("content")
+    if isinstance(copy, dict) and isinstance(copy.get("_emem_truncation"), dict):
+        try:
+            whole = json.loads(content[0]["text"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            return copy
+        return whole if isinstance(whole, dict) else copy
+    if "structuredContent" in result:
+        return copy
     if isinstance(content, list) and content:
         first = content[0]
         if first.get("type") == "text":

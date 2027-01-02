@@ -1,6 +1,7 @@
 """Smoke tests for EmemStore: pure shape tests using respx for the
 HTTP boundary. No live emem responder needed."""
 
+import asyncio
 import base64
 import json
 
@@ -136,6 +137,66 @@ def test_mget_reads_a_note_too_large_for_one_reply(mirror):
     assert get.calls[0].request.headers["authorization"] == "Bearer emk_test"
 
 
+def _private_note(body: bytes, text) -> httpx.Response:
+    """A private note: `text` is the text block's `content`; the copy has none."""
+    from blake3 import blake3
+
+    from emem_langmem.signing import b32_nopad_lc
+
+    uri = "emem-account://notes/memories/a b"
+    copy = {
+        "path": "/memories/a b",
+        "file_cid": b32_nopad_lc(blake3(body).digest()[:16]),
+        "visibility": "private",
+        "_emem_truncation": {"resource": {"method": "resources/read", "params": {"uri": uri}}},
+    }
+    block = {**copy, "content": text} if text is not None else copy
+    if text is not None:
+        block = {k: v for k, v in block.items() if k != "_emem_truncation"}
+    result = {"content": [{"type": "text", "text": json.dumps(block)}], "structuredContent": copy}
+    return httpx.Response(200, json={"jsonrpc": "2.0", "id": "x", "result": result})
+
+
+def _private_server(body: bytes, once: bool, sent: bytes):
+    seen = []
+
+    def _answer(request: httpx.Request):
+        call = json.loads(request.content)
+        seen.append(call["method"])
+        if call["method"] == "tools/call":
+            return _private_note(body, body.decode() if once else None)
+        assert call["params"] == {"uri": "emem-account://notes/memories/a b"}
+        contents = [{"uri": call["params"]["uri"], "text": sent.decode()}]
+        return httpx.Response(
+            200, json={"jsonrpc": "2.0", "id": "x", "result": {"contents": contents}}
+        )
+
+    respx.post("https://emem.dev/mcp").mock(side_effect=_answer)
+    return seen
+
+
+@pytest.mark.parametrize("once", [True, False])
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+def test_mget_reads_a_long_private_note(once, use_async):
+    """It is at no public address: the text block has it, or resources/read."""
+    body = b"line\r\n" * (2500 if once else 9000)
+    seen = _private_server(body, once, body)
+    store = EmemStore(base_url="https://emem.dev", api_key="emk_test")
+    got = asyncio.run(store.amget(["a b"])) if use_async else store.mget(["a b"])
+    assert got == [body]
+    assert seen == ["tools/call"] + ([] if once else ["resources/read"])
+
+
+@respx.mock
+def test_mget_refuses_a_private_text_that_does_not_match_its_cid():
+    body = b"line\r\n" * 9000
+    _private_server(body, False, body + b"x")
+    store = EmemStore(base_url="https://emem.dev", api_key="emk_test")
+    with pytest.raises(EmemStoreError, match="do not hash"):
+        store.mget(["a b"])
+
+
 @respx.mock
 def test_mget_refuses_large_bytes_that_do_not_match_their_cid():
     respx.post("https://emem.dev/mcp").mock(return_value=_large_note(b"x" * 30000))
@@ -151,6 +212,22 @@ def test_mget_does_not_call_a_sealed_note_missing():
     respx.post("https://emem.dev/mcp").mock(return_value=_large_note(b"", sealed=True))
     with pytest.raises(EmemStoreError, match="sealed"):
         EmemStore(base_url="https://emem.dev", api_key="").mget(["a b"])
+
+
+def test_the_async_client_is_closed_in_and_after_a_loop():
+    def store():
+        s = EmemStore(base_url="http://127.0.0.1:9", api_key="")
+        s._async_client = httpx.AsyncClient()
+        return s
+
+    async def inside():
+        async with store() as s:
+            pass
+        return s
+
+    for s in (asyncio.run(inside()), store()):
+        s.close()
+        assert s._async_client.is_closed and s._client.is_closed
 
 
 @respx.mock
