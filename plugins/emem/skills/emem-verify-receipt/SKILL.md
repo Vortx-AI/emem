@@ -30,10 +30,8 @@ The math is the same as `receipt_preimage_v1` and `receipt_preimage_v2`
 in `crates/emem-attest/src/lib.rs`. The signer and the server check use
 that one code path.
 
-The emem repository publishes a reference offline verifier at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-verify-receipt
-for anyone who wants to read or run it themselves. This plugin ships no
-code.
+Do these checks with tools that you already have. This skill fetches no
+program and runs none.
 
 ## When to use this skill
 

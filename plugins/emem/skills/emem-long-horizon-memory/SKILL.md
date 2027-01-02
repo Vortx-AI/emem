@@ -54,7 +54,8 @@ other verbs. There is no REST route for a memory write.
 
 ## Step 2. Sign a write
 
-With `emem-signer`, call `signer_sign_write` with these fields:
+If the `signer_*` tools are in your tool list, call `signer_sign_write`
+with these fields:
 
 | Field | Value |
 |---|---|
@@ -183,10 +184,8 @@ The steps are in
    without padding. The Ed25519 signature must verify over the 32
    digest bytes, and the key must be yours.
 
-The emem repository publishes a reference offline verifier at
-<https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-long-horizon-memory>
-for anyone who wants to read or run it themselves. This plugin ships no
-code.
+Do these checks with tools that you already have. This skill fetches no
+program and runs none.
 
 ## Step 5. Check the inbox
 

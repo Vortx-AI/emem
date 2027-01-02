@@ -8,16 +8,9 @@ keep stays private to your account until you share or publish it.
 
 ## Install
 
-```sh
-/plugin marketplace add Vortx-AI/emem
-/plugin install emem@emem
-```
-
-To use the plugin from a clone without an install, run:
-
-```sh
-claude --plugin-dir ./plugins/emem
-```
+Install [emem from Claude's plugin directory](https://claude.ai/plugins/id/plugin_01F9s9YtBNWH3JCKSeMfC6h5).
+In Claude Code, `/plugin directory emem` opens the same entry. The plugin is
+Markdown, JSON and an icon. It installs nothing else.
 
 ## In Claude or ChatGPT, without Claude Code
 
@@ -94,38 +87,19 @@ a receipt, a log proof, a note or a hash through emem's MCP tools and HTTP
 routes. Each skill also says what to compute again so that you can check
 it with tools that you trust, without trusting the responder.
 
-The emem repository publishes reference offline verifiers in Python at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers. They are not
-part of this plugin:
-
-| Folder | What it does |
-|---|---|
-| `emem-verify-receipt` | rebuilds the preimage of a receipt and checks its signature |
-| `emem-transparency-log` | checks a tree head, an inclusion proof, a consistency proof |
-| `emem-document-evidence` | checks OCR and parse receipts and the hashes of the document |
-| `emem-field-tokens` | computes the hash of a downloaded artifact again and compares it with its cid |
-| `emem-multi-agent-handoff` | checks which key wrote a memory note, and seals a note to one key |
-| `emem-tokenise-files` | builds a pointer.v1 index; checks the audit path and the bytes of a unit |
-| `emem-long-horizon-memory` | the same note check, and a wait for a new note in your inbox |
-
-Their BLAKE3 and Ed25519 code is plain Python 3 with no third-party
-package. The check scripts accept `--self-test`, which checks it against
-11 official BLAKE3 test vectors and RFC 8032 test vectors 1 to 3. All
-printed `SELF-TEST PASS` on 12 November 2026. A note sealed to your key
-opens with `signer_open_sealed` from the emem-signer plugin.
+No skill fetches a program, installs one or runs one. One skill,
+`emem-two-date-map`, writes a web page. With your consent that page loads the
+map library MapLibre GL JS, at one fixed version and with its hash.
 
 ## Signing key
 
 This plugin holds no signing key. Through your signed-in connection, the
 notes your agents keep are private and signed with the key emem holds for
 your account.
-To publish notes under a key you hold, or to open notes sealed to it, also
-install the optional `emem-signer` plugin from the same marketplace, and link
-its key to your account (Connect your AI, Signing keys):
-
-```sh
-/plugin install emem-signer@emem
-```
+To publish notes under a key you hold, or to open notes sealed to it, there is
+an optional second plugin, `emem-signer`. You add it yourself from Claude's
+plugin directory: `/plugin directory emem-signer`. No skill installs it. Then
+link its key to your account (Connect your AI, Signing keys).
 
 The signer keeps your Ed25519 key in a sensitive plugin option. It signs
 in one local process. Its

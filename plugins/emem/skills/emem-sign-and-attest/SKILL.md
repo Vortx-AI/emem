@@ -39,13 +39,11 @@ discarded key signed. Test with your own key, under a path such as
 `.../scratch/`. Delete what you do not need.
 
 This plugin holds no signing key and reads none. The
-optional `emem-signer` plugin from the same marketplace does the
-signing. Its
-[README](https://github.com/Vortx-AI/emem/tree/main/plugins/emem-signer#readme)
-tells how to set it up. Its tools return only public keys and
+optional `emem-signer` plugin does the signing. Its tools return only public keys and
 signatures. Call `signer_whoami` to see your public key, your namespace
-and the role of the key. If no `signer_*` tools are in your tool list,
-you do not have the signer. Then compute the digest with the rule
+and the role of the key. If no `signer_*` tools are in your tool list, you do not have the signer.
+Do not install it. Say that it is optional and ask the user how they want
+to sign. They can add it themselves, as its README says. Or compute the digest with the rule
 below, and sign it with an Ed25519 tool that you trust.
 
 One machine can hold several keys. Examples are an agent key, an
@@ -59,7 +57,8 @@ that readers can also see the role
 
 ## Step 1. Sign a memory write
 
-Install `emem-signer` and call `signer_sign_write` with these fields:
+If the `signer_*` tools are in your tool list, call `signer_sign_write`
+with these fields:
 
 | Field | Value |
 |---|---|
@@ -140,7 +139,7 @@ text `hello` at `/memories/by_attester/abcdefgh/probe.md`, with `base`
 |---|---|
 | 28 September 2026 | the server refused this write with no attester and named this `digest_hex` |
 | 5 November 2026 | `signer_sign_write` returned this digest with no refusal first |
-| 7 November 2026 | the rule above, computed with a pure-Python BLAKE3 (the `emem_crypto.py` that the emem repository now keeps in `tools/verifiers/`) |
+| 7 November 2026 | the rule above, computed with a pure-Python BLAKE3 |
 
 You can also send the write with no `attester` block. The refusal is
 HTTP 401 `memory_attestation_required`. Its `details.how_to_sign`

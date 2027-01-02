@@ -129,10 +129,8 @@ No emem route hashes the whole file for you. The resolve route in
 step 5 reads only sample pixels. This hash is the check that does not
 depend on emem: it needs only the bytes and the cid.
 
-The emem repository publishes a reference offline verifier at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-field-tokens
-for anyone who wants to read or run it themselves. This plugin ships no
-code.
+Do these checks with tools that you already have. This skill fetches no
+program and runs none.
 
 The file format is `application/x.emem-grid-f32.v1`. It has a 64-byte
 header, then a little-endian f32 array. The header starts with the
