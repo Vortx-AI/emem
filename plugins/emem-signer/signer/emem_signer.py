@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emem_crypto import blake3  # noqa: E402
 from emem_sealed import SealedError, open_sealed  # noqa: E402
 
-VERSION = "2.5.7"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
+VERSION = "2.5.8"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
 SIGNED_BODY_VERBS = ("create", "str_replace", "insert")
 WITNESS_ROLE = re.compile(r"\bwitness\b", re.I)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
