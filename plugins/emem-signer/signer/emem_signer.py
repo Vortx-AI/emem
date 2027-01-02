@@ -2,18 +2,20 @@
 """A local MCP server that signs the emem memory writes an agent composes.
 
 The signing seed reaches this process only through its environment, as
-EMEM_SIGNING_SEED_HEX, which Claude Code fills from the emem-signer
+CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX, which Claude Code fills from the
 plugin's sensitive `signing_seed_hex` option. Nothing here reads the
 user's files, writes the seed anywhere, or sends it over the network: the
 seed stays in this process. The tools return only public keys,
 signatures, and the plaintext of notes sealed to this key
 (emem.sealed.v1, emem_sealed.py beside this file).
 
-EMEM_SIGNING_ROLE comes from the optional, non-sensitive `signing_role`
-option: what the key is for (agent, witness, operator). One host can hold
-several keys, and a log witness key that signs ordinary notes makes the
-witness appear to speak. So a key whose role names a witness signs only
-paths that contain /witness, unless the call sets confirm_role.
+CLAUDE_PLUGIN_OPTION_SIGNING_ROLE comes from the optional, non-sensitive
+`signing_role` option: what the key is for (agent, witness, operator). The
+Claude plugin directory asks for this form of name for every option that a
+plugin hands to its server, so keep it. One host can hold several keys, and
+a log witness key that signs ordinary notes makes the witness appear to
+speak. So a key whose role names a witness signs only paths that contain
+/witness, unless the call sets confirm_role.
 
 No tool signs 32 bytes it cannot name. A digest is opaque, and on emem one
 signature over the wrong digest can authorise deleting every note under a
@@ -53,7 +55,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emem_crypto import blake3  # noqa: E402
 from emem_sealed import SealedError, open_sealed  # noqa: E402
 
-VERSION = "2.5.6"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
+VERSION = "2.5.7"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
+SEED_OPTION = "CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX"
+ROLE_OPTION = "CLAUDE_PLUGIN_OPTION_SIGNING_ROLE"
 SIGNED_BODY_VERBS = ("create", "str_replace", "insert")
 WITNESS_ROLE = re.compile(r"\bwitness\b", re.I)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -225,7 +229,7 @@ def no_package() -> str:
 def load_key():
     """The configured key, or (None, reason). An option left empty, or a
     placeholder Claude Code did not substitute, is "not configured"."""
-    seed = os.environ.get("EMEM_SIGNING_SEED_HEX", "").strip()
+    seed = os.environ.get(SEED_OPTION, "").strip()
     if not seed or seed.startswith("${"):
         return None, NOT_CONFIGURED
     if not re.fullmatch(r"[0-9a-fA-F]{64}", seed):
@@ -239,7 +243,7 @@ def load_key():
 def load_role():
     """The configured role, or None. Empty, or a placeholder Claude Code did
     not substitute, is no role."""
-    role = os.environ.get("EMEM_SIGNING_ROLE", "").strip()
+    role = os.environ.get(ROLE_OPTION, "").strip()
     if not role or role.startswith("${"):
         return None
     return role

@@ -46,7 +46,7 @@ def digest(verb: str, path: str, text: str, base: str) -> bytes:
 
 def run(env: dict, lines: list) -> tuple[list, str]:
     """(replies, raw output) for raw lines on the server's standard input."""
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("EMEM_SIGNING", "CLAUDE_PLUGIN"))}
+    e = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN")}
     e.update(env)
     data = b"".join((x if isinstance(x, bytes) else json.dumps(x, ensure_ascii=False).encode("utf-8")) + b"\n"
                     for x in lines)
@@ -74,6 +74,7 @@ def derivation(body_hash_hex: str) -> str:
     return blake3(b"emem.memory_write|derive|/v1/derive|" + bytes.fromhex(body_hash_hex)).hexdigest()
 
 
+SEED, ROLE = "CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX", "CLAUDE_PLUGIN_OPTION_SIGNING_ROLE"
 TEST_SEED = bytes(range(32)).hex()
 BODY_HASH = "2e50882f0abc04924abfe439ec035a560185412ff42b24f04eae5d7c970b069e"
 DERIVE_DIGEST = "5227aafdca3d19f4a982a07fc816360ddc421f62e9166c648f0aaad37ab1290f"
@@ -86,6 +87,13 @@ class Server(unittest.TestCase):
         manifest = json.loads((HERE.parent / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         replies, _ = run({}, [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}])
         self.assertEqual(replies[0]["result"]["serverInfo"]["version"], manifest["version"])
+
+    def test_each_option_arrives_under_the_name_the_directory_asks_for(self):
+        root = HERE.parent
+        options = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["userConfig"]
+        env = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["emem-signer"]["env"]
+        self.assertEqual(env, {f"CLAUDE_PLUGIN_OPTION_{k.upper()}": "${user_config.%s}" % k for k in options})
+        self.assertEqual({SEED, ROLE}, set(env))
 
     def test_only_the_tools_that_sign_are_not_read_only(self):
         tools, _, _ = call({}, [])
@@ -106,7 +114,7 @@ class Server(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "cryptography.py").write_text("raise ImportError('blocked for the test')\n", encoding="utf-8")
             data = str(Path(d) / "plugin data")
-            replies, raw = run({"PYTHONPATH": d, "EMEM_SIGNING_SEED_HEX": TEST_SEED, "CLAUDE_PLUGIN_DATA": data},
+            replies, raw = run({"PYTHONPATH": d, SEED: TEST_SEED, "CLAUDE_PLUGIN_DATA": data},
                                [tool(1, "signer_whoami", {})])
             said = json.loads(replies[0]["result"]["content"][0]["text"])
             self.assertFalse(said["configured"])
@@ -130,15 +138,15 @@ class Digest(unittest.TestCase):
 class Signer(unittest.TestCase):
     def setUp(self):
         self.seed = os.urandom(32).hex()
-        _, res, _ = call({"EMEM_SIGNING_SEED_HEX": self.seed}, [("signer_whoami", {})])
+        _, res, _ = call({SEED: self.seed}, [("signer_whoami", {})])
         self.pub = json.loads(res[0][0])["pubkey_b32"]
         self.path = f"/memories/by_attester/{self.pub[:8]}/scratch/note.md"
         self.text = "# note\n\nhello\n"
 
     def env(self, role=None):
-        e = {"EMEM_SIGNING_SEED_HEX": self.seed}
+        e = {SEED: self.seed}
         if role is not None:
-            e["EMEM_SIGNING_ROLE"] = role
+            e[ROLE] = role
         return e
 
     def test_unconfigured(self):
@@ -186,7 +194,7 @@ class Signer(unittest.TestCase):
 
     def test_the_signature_is_the_one_every_emem_client_makes(self):
         # The fixed vector of sdks/emem-py/tests/test_signing.py, which the server code is pinned to.
-        _, res, _ = call({"EMEM_SIGNING_SEED_HEX": TEST_SEED}, [("signer_sign_write", {
+        _, res, _ = call({SEED: TEST_SEED}, [("signer_sign_write", {
             "verb": "create", "path": "/memories/by_attester/aoqqpp7t/note.md", "text": "hello emem", "base": "absent"})])
         r = json.loads(res[0][0])
         self.assertEqual(r["pubkey_b32"], "aoqqpp7tzyil4hlq3umoos6atft6jvrqtosq2xy53sdgiesvgg4a")
@@ -274,7 +282,7 @@ class Signer(unittest.TestCase):
 
     def test_a_note_for_another_key_is_not_opened(self):
         other = os.urandom(32).hex()
-        _, res, _ = call({"EMEM_SIGNING_SEED_HEX": other}, [("signer_whoami", {})])
+        _, res, _ = call({SEED: other}, [("signer_whoami", {})])
         other_pub = json.loads(res[0][0])["pubkey_b32"]
         note = emem_sealed.seal(b"for the other key", other_pub, self.pub)
         _, res, raw = call(self.env(), [("signer_open_sealed", {"sealed_note": note})])
