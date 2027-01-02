@@ -70,6 +70,11 @@ CANON = {
     "mcp_tools": 120,
     "mcp_core": 18,
     "mcp_extended": 102,
+    # What a signed-in connection to /mcp of emem.dev lists since release 7.9.35,
+    # 2 January 2027: one tool for each operation of an account tool. The code in
+    # this repository has no accounts, so no registry here gives this number. It
+    # was read from tools/list of emem.dev.
+    "hosted_mcp_signed_in": 104,
     # The subset the ChatGPT app submission declares. A real quantity, not a
     # stale copy of `mcp_core`: the near-miss sweep flagged the bundle's "16
     # tools" as a drifted 18 because 16 is within its tolerance of 18, and the
@@ -468,7 +473,7 @@ def web_pages():
 # genuine subset does not trip it.
 NEAR_MISS_FAMILIES = (
     (r"(?:MCP\s+)?tools?", ("mcp_tools", "mcp_core", "mcp_extended",
-                            "chatgpt_declared")),
+                            "chatgpt_declared", "hosted_mcp_signed_in")),
     (r"bands?", ("cube_slots",)),
     (r"algorithms?", ("algorithms",)),
     (r"materializers?", ("materializer_wired",)),
@@ -605,6 +610,9 @@ def near_miss_claims(canon):
 # Prose that asserts a canonical quantity as a fact about this responder. Each
 # pattern names one CANON key and one way the docs phrase it.
 PROSE_CLAIMS = (
+    # The hosted node's signed-in list, in the guide and the registry packs.
+    ("hosted_mcp_signed_in", r"\blists (\d+) tools on `?/mcp"),
+    ("hosted_mcp_signed_in", r"signs in with OAuth and lists (\d+) tools"),
     # The FAQ answer once baked into the JSON-LD on / and the old long read: "Point
     # at https://emem.dev/mcp/full instead to have all 105 registered up front."
     # `_TOOL_CLAIMS` already carries a loose `all (\d+)` pattern and would have
