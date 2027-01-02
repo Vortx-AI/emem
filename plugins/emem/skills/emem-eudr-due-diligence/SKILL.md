@@ -149,8 +149,7 @@ jq '{verdict: .due_diligence_statement.verdict,
 
 With `method: "raster"`, `plot_fact_token` names the one signed fact
 that holds the plot's counts and areas. Put it in the Article 12 record.
-`tools/verifiers/emem-eudr-due-diligence/verify_plot.py` in the emem
-repository checks it against the plot's GeoJSON and recounts every pixel.
+Anyone can check it against the plot's GeoJSON and count the pixels again.
 With `method: "sampled"`, `per_cell_verdicts` gives the signed fact cids
 behind each cell.
 

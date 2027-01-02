@@ -31,8 +31,15 @@ into the chat. Then restart Claude Code.
 
 **3. Check it.** Ask Claude: "Which emem key do I sign with?" You get your
 public key and your namespace. If Python lacks the `cryptography` package,
-you get one command to run in a terminal. It installs the package from PyPI
-into this plugin's own folder.
+the answer names your Python and this plugin's own folder. Put both into
+this command and run it in your own terminal:
+
+```sh
+PYTHON -m pip install --only-binary :all: --target "FOLDER" cryptography==50.0.1
+```
+
+It installs version 50.0.1 from PyPI into that folder and changes nothing
+else. The plugin never runs it for you.
 
 **4. Link it.** To publish, link the public key to your account at
 [emem.dev](https://emem.dev): Connect your AI, then Signing keys. The
@@ -41,12 +48,7 @@ sends the signed note.
 
 To get the plugin, run `/plugin directory emem-signer` in Claude Code. Or
 add it on claude.ai, and it reaches Claude Code when you next start it with
-the same account. It is also in the emem marketplace:
-
-```sh
-/plugin marketplace add Vortx-AI/emem
-/plugin install emem-signer@emem
-```
+the same account.
 
 ## Three prompts to try
 
@@ -92,7 +94,7 @@ asks before it signs. Keep it asking.
 | No signer tools in Claude Code | Look for an error in `/plugin`. The signer needs `python3` on your PATH. |
 | `No signing key is configured` | Do step 2. |
 | `not 64 hex characters` | Paste the whole key again in Configure options. |
-| `does not have the cryptography package` | Run the command in the message, then ask again. On Debian or Ubuntu without pip, run `sudo apt install python3-cryptography`. |
+| `does not have the cryptography package` | Do step 3, then ask again. The `python3-cryptography` package of Debian or Ubuntu works too. |
 | `this write hashes to` | The note changed after Claude read it. Read it again, then sign. |
 | `Give body_hash_hex too` | Take both values from the same refusal. |
 | `This key's role is` | Sign ordinary notes with your agent key. |

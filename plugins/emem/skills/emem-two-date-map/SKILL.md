@@ -69,7 +69,17 @@ made:
    index, so that the index stays between -1 and 1. Show how many pixels
    that was. If both values are 0 or below, the pixel has no index.
 
-Use MapLibre GL JS with an open style, for example
+Ask the user first whether the page may load the map library MapLibre GL JS
+from unpkg.com. Load exactly this version, and keep the `integrity` hashes:
+a browser then refuses any other file.
+
+```html
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+```
+
+If the user says no, draw the two dates on a canvas without a base map.
+With MapLibre, use an open style, for example
 `https://tiles.openfreemap.org/styles/liberty`, and keep its credits.
 
 Show a switch between the two dates and the change, a colour key, the
@@ -88,8 +98,7 @@ Put these three lines on the page:
 - Two dates show a difference, not its cause.
 - Contains modified Copernicus Sentinel data.
 
-A finished example is at
-https://github.com/Vortx-AI/emem/tree/main/examples/two-date-map.
+
 
 ## Step 3: check it
 

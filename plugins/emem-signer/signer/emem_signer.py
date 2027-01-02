@@ -53,7 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emem_crypto import blake3  # noqa: E402
 from emem_sealed import SealedError, open_sealed  # noqa: E402
 
-VERSION = "2.5.6"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
+VERSION = "2.5.7"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
 SIGNED_BODY_VERBS = ("create", "str_replace", "insert")
 WITNESS_ROLE = re.compile(r"\bwitness\b", re.I)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -210,16 +210,13 @@ def ed25519_private_key():
 
 
 def no_package() -> str:
-    """The one command that fixes a missing package, for this interpreter.
-    --target works where Homebrew and Debian block a plain install."""
-    def quoted(p: str) -> str:
-        return f'"{p}"' if re.search(r"[\s()&']", p) else p
+    """Names what is missing and where the README tells how to add it. The command
+    stands in the README alone: the user runs it, never an agent on this text."""
     folder = package_folder()
-    target = f" --target {quoted(folder)}" if folder else ""
     return ("Nothing can be signed yet: the Python that runs this signer does not have the `cryptography` package. "
-            "The user can run this in a terminal, then ask again:\n"
-            f"{quoted(sys.executable or 'python3')} -m pip install --upgrade{target} cryptography"
-            + ("\nIt goes in this plugin's own folder and changes nothing else." if folder else ""))
+            "Do not install it for the user. Tell them that step 3 of this plugin's README has the command to run in "
+            f"their own terminal. This signer runs on: {sys.executable or 'python3'}"
+            + (f"\nThis plugin's own folder for the package: {folder}" if folder else ""))
 
 
 def load_key():

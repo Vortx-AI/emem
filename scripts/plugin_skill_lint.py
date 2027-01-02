@@ -39,6 +39,12 @@ Each rule is a finding a review made, or a mistake made while fixing one:
                   NUL byte, or extra files in .claude-plugin/ (the
                   directory held the plugin as LOCAL_CODE_FILE_TYPE,
                   2026-11-12; the verifiers moved to tools/verifiers/)
+  own-install     a skill, a README or the signer's own words that install or run
+                  something of ours or unpinned: a package manager without
+                  an exact version, a plugin or marketplace command, the
+                  guard's self-host procedure, a program on a moving branch,
+                  a library from a CDN without an integrity hash. The
+                  directory refused the plugin for it on 2027-01-02
   frontmatter     a skill whose frontmatter a strict YAML reader refuses, or
                   whose name is not its directory's. An unquoted description
                   with a colon and a space in it does not parse; three skills
@@ -224,6 +230,38 @@ for f in sorted(glob.glob(os.path.join(ROOT, "skills", "*", "SKILL.md"))):
         n = text[: text.index("`scripts/`")].count("\n") + 1
         findings.append((rel(f), n, "inventory", "names files under scripts/ that this skill does not ship"))
 
+OWN_INSTALL = [
+    (re.compile(r"/plugin (?:marketplace add|install)\b|claude plugin (?:marketplace|install)\b"), "installs a plugin; send the user to the directory entry"),
+    (re.compile(r"guard[/_]selfhost|crates/emem-guard/SKILL\.md"), "leads to a procedure that builds and runs our guard"),
+    (re.compile(r"(?:tree|blob|raw)/main/(?:tools|examples|scripts|crates)/|raw\.githubusercontent\.com/Vortx-AI"), "a program on a moving branch"),
+    (re.compile(r"\b(?:npx|bunx|uvx|pipx|docker (?:run|pull)|cargo install|brew install|git clone|apt(?:-get)? install|npm (?:i|install)|go install)\b"), "fetches and runs a package"),
+    (re.compile(r"^\s*(?:Then i|I)nstall (?:the (?:optional )?)?`emem", re.M), "tells the agent to install our plugin"),
+]
+
+
+def own_installs(text):
+    """(line, what) for each step that installs or runs something the review did not read."""
+    out = []
+    for pattern, what in OWN_INSTALL:
+        out += [(text.count("\n", 0, m.start()) + 1, what) for m in pattern.finditer(text)]
+    for n, line in enumerate(text.splitlines(), 1):
+        if re.search(r"\bpip3? install\b", line) and not re.search(r"\s[\w-]+==\d+(?:\.\d+)+\s*$", line):
+            out.append((n, "pip without an exact version"))
+        if re.search(r"<(?:script|link)\b[^>]*https?://", line) and not ("integrity=" in line and re.search(r"@\d+\.\d+\.\d+/", line)):
+            out.append((n, "a library without an exact version and an integrity hash"))
+    return out
+
+
+for bad in ("/plugin install emem-signer@emem", "GET https://emem.dev/v1/guard/selfhost", "x/tree/main/tools/verifiers/a", "npx thing",
+            "Install the optional `emem-signer` plugin.", "pip install cryptography", "pip install --upgrade cryptography>=3", '<script src="https://unpkg.com/a@5.1.2/a.js">'):
+    assert own_installs(bad), f"own-install does not see: {bad}"
+for good in ("pip install --target x cryptography==50.0.1", "Install emem from Claude's plugin directory", '<script src="https://unpkg.com/a@5.1.2/a.js" integrity="sha384-x">'):
+    assert not own_installs(good), f"own-install refuses: {good}"
+for f in sorted(glob.glob(os.path.join(PLUGINS, "*", "**", "*"), recursive=True)):
+    if f.endswith((".md", ".json", ".py")) and not os.path.basename(f).startswith("test_"):
+        for n, what in own_installs(open(f, encoding="utf-8").read()):
+            findings.append((rel(f), n, "own-install", what))
+
 manifest = os.path.join(ROOT, ".claude-plugin", "plugin.json")
 if "userConfig" in json.load(open(manifest, encoding="utf-8")):
     findings.append((rel(manifest), 1, "credential", "userConfig belongs in the emem-signer plugin"))
@@ -276,4 +314,4 @@ for f, n, rule, what in findings:
     print(f"{f}:{n}: {rule}: {what}")
 if findings:
     sys.exit(1)
-print("plugin skills: no undefined shell variables, sibling scripts, local reads, foreign hosts, piped execution, secret-shaped names, credentials, unshipped files, scanner-flagged curls or refused file types in the emem plugin; the frontmatter of every plugin's skills parses")
+print("plugin skills: no undefined shell variables, sibling scripts, local reads, foreign hosts, piped execution, secret-shaped names, credentials, unshipped files, own or unpinned installs, scanner-flagged curls or refused file types in the emem plugin; the frontmatter of every plugin's skills parses")

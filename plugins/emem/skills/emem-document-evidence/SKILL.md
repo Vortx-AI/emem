@@ -240,10 +240,8 @@ day, a parse of a three-row residue report sent as `text` was checked
 in this way. The text hash, the result hash in the JSON form above and
 the signature under that key all matched.
 
-The emem repository publishes a reference offline verifier at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-document-evidence
-for anyone who wants to read or run it themselves. This plugin ships no
-code.
+Do these checks with tools that you already have. This skill fetches no
+program and runs none.
 
 ## Example run on 7 November 2026
 

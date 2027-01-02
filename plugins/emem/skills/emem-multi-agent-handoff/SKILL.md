@@ -107,7 +107,7 @@ responder returns 404. Check the `receipt` of the bundle with
 
 This step is a write, and it needs your key.
 
-Install the optional `emem-signer` plugin. Call `signer_sign_write`
+If the `signer_*` tools are in your tool list, call `signer_sign_write`
 with `verb`, `path`, `text` (the whole file after the write) and
 `base`. You do not send the write unsigned first, so there is no
 refusal round trip. Then call `emem_memory_create` one time, with the
@@ -224,10 +224,8 @@ of the standard above hashed to its `body_hash_hex` and to its
 that page comes from emem.dev, so it is not independent of the
 responder.
 
-The emem repository publishes a reference offline verifier at
-<https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-multi-agent-handoff>
-for anyone who wants to read or run it themselves. The same folder has
-the reference code for sealed notes (Step 6). This plugin ships no code.
+Do these checks with tools that you already have. This skill fetches no
+program and runs none.
 
 ### A supersede banner
 
@@ -302,9 +300,7 @@ them to the key of that agent. Then write the sealed text as an
 ordinary signed note in your namespace (Step 3).
 
 Sealing needs local code that this plugin does not ship. The
-`emem-signer` plugin opens sealed notes, but it does not seal them. The
-reference code is in the repository folder that Step 4 names. Code that
-you trust and that follows the format below can seal a note.
+`emem-signer` plugin opens sealed notes, but it does not seal them. Code that you trust and that follows the format below can seal a note.
 
 Use the full 52-character key of the recipient, not the 8-character
 shortcode. The `authorship.attester_pubkey_b32` of a note that they
@@ -332,10 +328,9 @@ The format is `emem.sealed.v1`:
 - The ciphertext is standard base64, in the first fenced block after
   the header.
 
-The recipient opens the note with `signer_open_sealed`. This tool is in
-the optional
-[`emem-signer` plugin](https://github.com/Vortx-AI/emem/tree/main/plugins/emem-signer),
-which holds the seed of the recipient:
+The recipient opens the note with `signer_open_sealed`. This tool is in the
+optional `emem-signer` plugin, which holds the seed of the recipient. If
+it is not in your tool list, tell the user that the note stays closed:
 
 1. Call `emem_memory_view` with the `path` of the note.
 2. Call `signer_open_sealed`. Send the `content` of the view as

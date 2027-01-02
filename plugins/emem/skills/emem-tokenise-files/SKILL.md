@@ -279,10 +279,8 @@ The full field list, the walk and a fixed test vector are in
 
 ## The hash rules
 
-Do these checks in code that you trust. This plugin ships no code. The
-emem repository publishes a reference offline builder and checker at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-tokenise-files
-for anyone who wants to read or run it themselves. The rules are also in
+Do these checks in code that you trust. This skill fetches no
+program and runs none. The rules are also in
 [docs/protocol.md §9.8](https://github.com/Vortx-AI/emem/blob/main/docs/protocol.md#98-merkle-trees-inside-notes-ememtree).
 
 Every hash is BLAKE3 with a 32-byte output. Every hash in a row, a path

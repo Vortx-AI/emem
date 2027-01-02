@@ -102,7 +102,7 @@ class Server(unittest.TestCase):
         self.assertEqual(len(replies), len(bad) + 1)
         self.assertEqual(replies[-1], {"jsonrpc": "2.0", "id": 99, "result": {}})
 
-    def test_a_missing_package_gives_one_command_for_this_interpreter(self):
+    def test_a_missing_package_is_named_and_no_command_is_given(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "cryptography.py").write_text("raise ImportError('blocked for the test')\n", encoding="utf-8")
             data = str(Path(d) / "plugin data")
@@ -110,7 +110,9 @@ class Server(unittest.TestCase):
                                [tool(1, "signer_whoami", {})])
             said = json.loads(replies[0]["result"]["content"][0]["text"])
             self.assertFalse(said["configured"])
-            self.assertIn(f'-m pip install --upgrade --target "{os.path.join(data, "python")}" cryptography', said["reason"])
+            self.assertIn("step 3 of this plugin's README", said["reason"])
+            self.assertIn(os.path.join(data, "python"), said["reason"])
+            self.assertNotIn("pip", said["reason"])
             self.assertNotIn(TEST_SEED, raw)
 
 

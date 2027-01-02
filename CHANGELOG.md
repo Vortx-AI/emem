@@ -33,6 +33,14 @@ These are the numbers in this repository. PyPI and npm can still have the versio
 - emem-langmem: a note too large for one MCP reply is read from its own address and checked against its `file_cid`. `mget` gave `None` for it, as for a key that does not exist.
 - emem-langmem: bytes that are not text come back as the same bytes. A value that an older version wrote stays base64 text.
 
+### Plugins 2.5.7: nothing is fetched, installed or run
+
+- No skill points an agent at a program of ours to download and run. The links to the reference verifiers, to the finished map example and to the guard's self-host procedure are out of the skills. The programs themselves are still in the repository.
+- No skill says to install emem-signer. It says that the signer is optional and asks you.
+- emem-signer names a missing `cryptography` package and gives no command. Its README has the command, at version 50.0.1.
+- The two-date map asks before it loads MapLibre GL JS, and pins its version and hash. The example page pins them too.
+- The plugin lint refuses each of these from now on.
+
 ### Plugins 2.5.6: tools first, and no key in the chat
 
 - The 20 skills use the tools of your signed-in connection. None asks you to put an API key in the chat. A step that has no tool is left out and named, or you get the address to call in your own terminal.

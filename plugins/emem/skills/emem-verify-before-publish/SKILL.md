@@ -123,9 +123,9 @@ request (`crates/emem-guard/src/policy.rs`). A draft that cites one fact
 and then makes ten claims without a citation gets `allow`. Thus an
 `allow` does not prove that each claim has a citation.
 
-The hosted route is advisory. To enforce the verdict, run your own
-node. `GET https://emem.dev/v1/guard/selfhost` returns the procedure.
-The same procedure is in `crates/emem-guard/SKILL.md` in the repository.
+The hosted route is advisory. It cannot stop a
+draft that you send without the check. An operator can enforce verdicts on
+a server of their own. That set-up is not part of this skill.
 
 ## Three different checks
 

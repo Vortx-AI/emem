@@ -212,10 +212,7 @@ after your size, with that consistency proof.
 ## Check it yourself
 
 Do these checks in code that you trust, not in code that the responder
-gives you. This plugin ships no code. The emem repository publishes a
-reference offline verifier at
-https://github.com/Vortx-AI/emem/tree/main/tools/verifiers/emem-transparency-log
-for anyone who wants to read or run it themselves. The full rules, with
+gives you. This skill fetches no program and runs none. The full rules, with
 measured examples, are in
 [docs/protocol.md §9.6](https://github.com/Vortx-AI/emem/blob/main/docs/protocol.md#96-transparency-log),
 with the walks in
