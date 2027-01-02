@@ -22,9 +22,6 @@
   "privacyPolicyUrl": "https://emem.dev/privacy",
   "supportUrl": "https://emem.dev/support",
   "termsOfServiceUrl": "https://emem.dev/terms",
-  "network": {
-    "hosts": []
-  },
   "userConfig": {
     "signing_seed_hex": {
       "type": "string",

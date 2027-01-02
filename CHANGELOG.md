@@ -7,6 +7,13 @@ to verify.
 
 ## [Unreleased]
 
+### Plugins 2.5.7: the signer takes its key under the name the Claude directory asks for
+
+- emem-signer reads its key and its role from `CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX` and `CLAUDE_PLUGIN_OPTION_SIGNING_ROLE`. The Claude plugin directory asks for this form of name for every option that a plugin hands to its server. The key that you saved in Claude Code stays. If you start the signer yourself, use the new names: it no longer reads `EMEM_SIGNING_SEED_HEX` and `EMEM_SIGNING_ROLE`.
+- The signer's manifest has no `network` field any more, because the directory does not know that field. The signer still makes no network calls.
+- `emem-urban` says that the two GHSL band rows need a node built in December 2026 or later.
+- All plugins and `server.json` carry the number 2.5.7.
+
 ### emem-signer 2.5.4, the Claude Code plugin alone
 
 - Security: in every earlier version, `signer_sign_digest` signed any 32 bytes. That included the digest that authorises deleting every note under your key. It now needs `body_hash_hex` from the same refusal, and signs only the digest of a derivation. **If you have the signer, update it:** run `claude plugin marketplace update emem`, then `claude plugin update emem-signer@emem`. Your key stays.
