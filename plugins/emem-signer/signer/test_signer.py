@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -93,7 +94,10 @@ class Server(unittest.TestCase):
         options = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["userConfig"]
         env = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["emem-signer"]["env"]
         self.assertEqual(env, {f"CLAUDE_PLUGIN_OPTION_{k.upper()}": "${user_config.%s}" % k for k in options})
-        self.assertEqual({SEED, ROLE}, set(env))
+        # The server names each variable in full where it reads it, and reads no other.
+        source = (HERE / "emem_signer.py").read_text(encoding="utf-8")
+        reads = re.findall(r'os\.environ(?:\.get\("([A-Z_]+)")?', source)
+        self.assertEqual(sorted(reads), sorted([*env, "CLAUDE_PLUGIN_DATA"]))
 
     def test_only_the_tools_that_sign_are_not_read_only(self):
         tools, _, _ = call({}, [])

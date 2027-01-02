@@ -56,8 +56,6 @@ from emem_crypto import blake3  # noqa: E402
 from emem_sealed import SealedError, open_sealed  # noqa: E402
 
 VERSION = "2.5.7"  # the same as .claude-plugin/plugin.json; test_signer.py compares them
-SEED_OPTION = "CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX"
-ROLE_OPTION = "CLAUDE_PLUGIN_OPTION_SIGNING_ROLE"
 SIGNED_BODY_VERBS = ("create", "str_replace", "insert")
 WITNESS_ROLE = re.compile(r"\bwitness\b", re.I)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -229,7 +227,7 @@ def no_package() -> str:
 def load_key():
     """The configured key, or (None, reason). An option left empty, or a
     placeholder Claude Code did not substitute, is "not configured"."""
-    seed = os.environ.get(SEED_OPTION, "").strip()
+    seed = os.environ.get("CLAUDE_PLUGIN_OPTION_SIGNING_SEED_HEX", "").strip()
     if not seed or seed.startswith("${"):
         return None, NOT_CONFIGURED
     if not re.fullmatch(r"[0-9a-fA-F]{64}", seed):
@@ -243,7 +241,7 @@ def load_key():
 def load_role():
     """The configured role, or None. Empty, or a placeholder Claude Code did
     not substitute, is no role."""
-    role = os.environ.get(ROLE_OPTION, "").strip()
+    role = os.environ.get("CLAUDE_PLUGIN_OPTION_SIGNING_ROLE", "").strip()
     if not role or role.startswith("${"):
         return None
     return role
