@@ -33,11 +33,16 @@ class Verdicts(unittest.TestCase):
         for cmd, want in (
             ('curl -s "https://emem.dev/v1/tree/x?row=3" > row.json', ["curl", "-s", "http://o/v1/tree/x?row=3"]),
             ("curl -s https://emem.dev/v1/rlvr/decks   # open, no account", ["curl", "-s", "http://o/v1/rlvr/decks"]),
-            ("curl -s http://127.0.0.1:5051/v1/demos | jq -c 'keys'", ["curl", "-s", "http://o/v1/demos"]),
             ("curl https://emem.dev/v1/ask -d '{\"q\":\"a > b | c # d\"}'", ["curl", "http://o/v1/ask", "-d", '{"q":"a > b | c # d"}']),
             ("curl https://emem.dev.example/x", ["curl", "https://emem.dev.example/x"]),
         ):
             self.assertEqual(ec.curl_argv(cmd, "http://o"), want)
+
+    def test_a_command_for_your_own_machine_goes_nowhere_else(self):
+        for cmd in ("curl -s http://127.0.0.1:5051/v1/demos | jq -c 'keys'", "curl http://localhost:5051/health",
+                    'curl -H "authorization: Bearer $(cat token)" https://emem.dev/v1/bands'):
+            self.assertFalse(ec.runnable(cmd)[0], cmd)
+        self.assertTrue(ec.runnable("curl -s https://emem.dev/v1/bands")[0])
 
     def run_with(self, body):
         cmd = "curl -s https://emem.dev/v1/bands"

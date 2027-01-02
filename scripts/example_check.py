@@ -275,6 +275,10 @@ def runnable(cmd: str):
     """(ok, why-not). Placeholders are a reason, not a silent skip."""
     if PLACEHOLDER.search(cmd):
         return False, "carries a placeholder"
+    if LOCAL.search(cmd):
+        return False, "is for a node on your own machine"
+    if "$(" in cmd or "$1" in cmd:
+        return False, "needs a shell"
     if re.search(r"(?:-d|--data(?:-binary)?)\s+@", cmd):
         return False, "sends a local file an earlier step writes"
     if "|" in cmd and "jq" not in cmd:
@@ -333,14 +337,15 @@ def run_one(cmd: str, origin: str, timeout: int = 90):
     return status, body
 
 
-# The address a node of your own has in the docs. The routes are the same.
-OWN_NODE = re.compile(r"https?://(?:emem\.dev|127\.0\.0\.1:5051|localhost:5051)(?![\w.])")
+HOSTED = re.compile(r"https?://emem\.dev(?![\w.])")
+# An operator's command for the machine they sit at. It is never sent elsewhere.
+LOCAL = re.compile(r"https?://(?:127\.0\.0\.1|localhost|\[::1\])[:/]")
 
 
 def curl_argv(cmd: str, origin: str) -> list[str]:
     """The curl call of an example: no pipe, comment or `> file` after it.
     curl takes each of those words for one more address, and reports 000."""
-    lex = shlex.shlex(OWN_NODE.sub(origin, cmd), posix=True, punctuation_chars="|>")
+    lex = shlex.shlex(HOSTED.sub(origin, cmd), posix=True, punctuation_chars="|>")
     lex.whitespace_split = True
     argv = []
     for word in lex:
